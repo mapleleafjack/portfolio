@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Main Poi — Poi Controller · Design Review</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="title-block">
+      <h1>Main Poi <span class="sub">/ Poi Controller</span></h1>
+      <p class="tagline">ESPoiSimple · Board <strong>PCB2</strong> · V1.0 · Schematic dated 2026-10-22</p>
+    </div>
+    <span class="review-badge">DESIGN REVIEW</span>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<main>
+
+  <!-- ============ 3D BOARD EXPLORER ============ -->
+  <section class="panel" id="board-section">
+    <div class="panel-head">
+      <h2>Interactive board explorer</h2>
+      <div class="viewer-controls">
+        <label class="toggle"><input type="checkbox" id="labels"> labels</label>
+        <label class="toggle"><input type="checkbox" id="battery"> battery (602030 LiPo)</label>
+        <label class="toggle"><input type="checkbox" id="autorotate" checked> auto-rotate</label>
+        <button id="reset-view" class="btn">Reset view</button>
+      </div>
+    </div>
+    <div class="explorer-layout">
+      <aside class="explorer-side">
+        <p class="side-label">Functional blocks</p>
+        <div id="explorer-groups" class="explorer-groups"></div>
+        <div id="inspector" class="inspector">
+          <p class="muted">Hover the board to identify parts.<br>Click a block to isolate its components — click a component for full details.</p>
+        </div>
+      </aside>
+      <div id="viewer3d" class="viewer3d">
+        <div id="viewer-status" class="viewer-status">Loading 3D model…</div>
+        <div id="viewer-tooltip" class="viewer-tooltip" hidden></div>
+        <img id="viewer-fallback" src="assets/pcb-2d.png" alt="PCB 2D layout" hidden>
+      </div>
+    </div>
+    <p class="hint">Drag to orbit · scroll to zoom · right-drag to pan · click a highlighted volume to inspect the part</p>
+  </section>
+
+  <!-- ============ ENCLOSURE ============ -->
+  <section class="panel" id="enclosure-section">
+    <div class="panel-head">
+      <h2>Enclosure</h2>
+      <div class="viewer-controls">
+        <label class="toggle"><input type="checkbox" id="enc-shell" checked> tube</label>
+        <label class="toggle"><input type="checkbox" id="enc-cap" checked> bungs + eyebolt</label>
+        <label class="toggle"><input type="checkbox" id="enc-rings" checked> foam collars</label>
+        <label class="toggle"><input type="checkbox" id="enc-board" checked> PCB</label>
+        <label class="toggle"><input type="checkbox" id="enc-battery" checked> battery</label>
+        <label class="toggle"><input type="checkbox" id="enc-explode"> exploded</label>
+        <label class="toggle"><input type="checkbox" id="enc-auto" checked> auto-rotate</label>
+        <button id="enc-reset" class="btn">Reset view</button>
+      </div>
+    </div>
+    <div class="explorer-layout">
+      <aside class="explorer-side">
+        <div class="inspector">
+          <h4>Stock-parts capsule</h4>
+          <p class="insp-part">Clear tube 32 × 28 mm, cut to 90 mm</p>
+          <p class="insp-meta">No custom parts · about €10–20 per poi</p>
+          <table class="bom">
+            <tr><td>Clear PC / PETG / acrylic tube 32 OD × 28 ID, 90 mm</td></tr>
+            <tr><td>2× tapered rubber bung, 26→30 mm (28 mm bore)</td></tr>
+            <tr><td>M4 eyebolt + 16 mm washer + nyloc nut</td></tr>
+            <tr><td>EVA / neoprene foam 2–3 mm (3 collars)</td></tr>
+            <tr><td>Frosted window film or vellum (diffuser)</td></tr>
+            <tr><td>Clear cable tie per bung (retention)</td></tr>
+          </table>
+          <p class="muted"><b>Assembly:</b> drill the tail bung for the eyebolt, tighten it down on the inside washer, wrap the PCB + battery in the foam collars (cut windows over the 4 LEDs), slide it into the tube, then push both bungs in.</p>
+          <p class="muted"><b>Opening:</b> pull the tail bung and slide the stack out. Polycarbonate or PETG survives drops better than acrylic.</p>
+          <p class="muted"><a href="assets/poi_enclosure.scad" download>poi_enclosure.scad</a> — fit-check model; <code>PART="plug"</code> prints a bung if you prefer.</p>
+        </div>
+      </aside>
+      <div id="enc-viewer" class="viewer3d">
+        <div id="enc-status" class="viewer-status">Loading enclosure…</div>
+      </div>
+    </div>
+    <p class="hint">Drag to orbit · scroll to zoom · right-drag to pan</p>
+  </section>
+
+  <!-- ============ FUNCTIONAL GROUPS ============ -->
+  <section class="panel" id="groups-section">
+    <div class="panel-head"><h2>Functional blocks</h2></div>
+    <div class="groups-layout">
+      <nav class="group-nav" id="group-nav"></nav>
+      <article class="group-detail" id="group-detail"></article>
+    </div>
+  </section>
+
+  <!-- ============ NET EXPLORER ============ -->
+  <section class="panel" id="nets-section">
+    <div class="panel-head">
+      <h2>Net explorer</h2>
+      <input type="search" id="net-filter" class="net-filter" placeholder="Filter nets…">
+    </div>
+    <div class="nets-layout">
+      <div class="net-list" id="net-list"></div>
+      <div class="net-detail" id="net-detail"><p class="muted">Select a net to see every pin it connects.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ SCHEMATIC SHEETS ============ -->
+  <section class="panel" id="sheets-section">
+    <div class="panel-head"><h2>Schematic sheets</h2></div>
+    <div class="sheet-tabs" id="sheet-tabs"></div>
+    <div class="sheet-viewer" id="sheet-viewer"></div>
+    <p class="hint">Drag to pan · scroll to zoom · double-click to reset</p>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <p>Generated for design review · 2026-10-25 · Sources: EasyEDA Pro project “Poi Controller”
+     (schematic V1.0, 2026-10-22), netlist &amp; 3D exports of PCB2 (2026-10-25).</p>
+</footer>
+
+<script src="assets/vendor/three.min.js"></script>
+<script src="assets/vendor/OBJLoader.js"></script>
+<script src="assets/vendor/MTLLoader.js"></script>
+<script src="assets/vendor/OrbitControls.js"></script>
+<script src="assets/board3d.js"></script>
+<script src="assets/layout.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/enclosure.js"></script>
+</body>
+</html>
