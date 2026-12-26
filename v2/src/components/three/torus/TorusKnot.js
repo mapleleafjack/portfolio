@@ -4,25 +4,34 @@
 // 'explore' (centered, full detail with field lines & particles).
 //
 // Delegates to:
-//   TorusKnotData   — constants, presets, lattice config
-//   TorusKnotMath   — pure knot geometry functions
-//   TorusKnotParticles — particle system management
-//   TorusKnotMarker    — draggable marker & cross-section disc
+//   src/torus/data/presets.js  — presets and default parameters
+//   src/torus/model/knot.js    — pure knot geometry functions
+//   ./sceneConfig.js           — orbit, scale and lattice constants
+//   ./TorusKnotParticles.js    — particle system management
+//   ./TorusKnotMarker.js       — draggable marker & cross-section disc
 // ──────────────────────────────────────────────────────────
 
 import * as THREE from 'three';
 import {
-  DEFAULT_STATE, PRESETS, LATTICE_LAYERS,
+  DEFAULT_STATE, POLOIDAL_FLOW_COLOR, TOROIDAL_FLOW_COLOR,
+} from '../../../torus/data/presets';
+import {
+  LATTICE_LAYERS,
   ORBIT_RADIUS, ORBIT_PERIOD, ORBIT_Y_AMP, ORBIT_Y_PERIOD,
   PREVIEW_SCALE, EXPLORE_SCALE,
-} from './TorusKnotData';
+} from './sceneConfig';
 import {
   knotCurvePoint, surfacePoint, surfaceNormal,
   sampleKnotFrames, getFrame, computeCurvatureSamples,
-} from './TorusKnotMath';
+} from '../../../torus/model/knot';
 import TorusKnotParticles from './TorusKnotParticles';
 import TorusKnotMarker from './TorusKnotMarker';
 import { getAccentColor, isDarkMode, onThemeChange } from '../shared';
+
+// A hint of the toroidal flow (energy stream) colour in the galaxy preview
+// wireframe — enough to tie the miniature to the explore field lines without
+// breaking the monochrome line-art look.
+const PREVIEW_FLOW_TINT = 0.6;
 
 export default class TorusKnot {
   /**
@@ -45,8 +54,6 @@ export default class TorusKnot {
 
     // ── Internal state ──────────────────────────────────
     this._state = { ...DEFAULT_STATE, ...params };
-    this._state.morphPresets = DEFAULT_STATE.morphPresets;
-    this._activePreset = params.activePreset != null ? params.activePreset : -1;
 
     // ── Mode & transition ──────────────────────────────
     this._mode = 'preview';        // 'preview' | 'explore'
@@ -106,15 +113,29 @@ export default class TorusKnot {
   //  MODE MANAGEMENT
   // ═══════════════════════════════════════════════════════
 
-  /** Switch between 'preview' and 'explore' (triggers smooth transition). */
-  setMode(mode) {
+  /**
+   * Switch between 'preview' and 'explore' (triggers smooth transition).
+   * Pass { instant: true } to jump straight to the final state (deep links).
+   */
+  setMode(mode, { instant = false } = {}) {
     if (mode !== 'preview' && mode !== 'explore') return;
     const wasExplore = this._mode === 'explore';
     this._mode = mode;
     this._targetModeProgress = mode === 'explore' ? 1 : 0;
+    if (instant) {
+      this._modeProgress = this._targetModeProgress;
+      if (mode === 'explore') {
+        this.group.position.set(0, 0, 0);
+        this.group.scale.setScalar(EXPLORE_SCALE);
+      }
+    }
     // Lazy-build explore geometry on first transition to explore
     if (mode === 'explore' && !wasExplore && !this._exploreBuilt) {
       this._buildExplore();
+    }
+    if (instant && this._exploreBuilt) {
+      this._lastVisibilityProgress = -1;
+      this._applyModeVisibility(this._modeProgress);
     }
   }
 
@@ -193,7 +214,7 @@ export default class TorusKnot {
       Math.round(this._state.p), Math.round(this._state.q),
     );
     const wMat = new THREE.MeshBasicMaterial({
-      color: baseGray,
+      color: this._previewWireColor(),
       wireframe: true,
       transparent: true,
       opacity: 0.20,
@@ -229,6 +250,12 @@ export default class TorusKnot {
     this._glowMesh = new THREE.Mesh(glowGeo, glowMat);
     this._glowMat = glowMat;
     this.group.add(this._glowMesh);
+  }
+
+  /** Preview wireframe colour: theme grey with a hint of the toroidal flow. */
+  _previewWireColor() {
+    const base = this._previewBaseColor || new THREE.Color('#888888');
+    return base.clone().lerp(new THREE.Color(TOROIDAL_FLOW_COLOR), PREVIEW_FLOW_TINT);
   }
 
   // ═══════════════════════════════════════════════════════
@@ -284,7 +311,7 @@ export default class TorusKnot {
   }
 
   // ═══════════════════════════════════════════════════════
-  //  KNOT MATH (thin wrappers around TorusKnotMath)
+  //  KNOT MATH (thin wrappers around src/torus/model/knot.js)
   // ═══════════════════════════════════════════════════════
 
   _knotCurvePoint(t, p, q, R, r) {
@@ -487,7 +514,7 @@ export default class TorusKnot {
       if (pts.length < 2) continue;
       const geo = new THREE.BufferGeometry().setFromPoints(pts);
       const mat = new THREE.LineBasicMaterial({
-        color: '#5599dd', transparent: true,
+        color: POLOIDAL_FLOW_COLOR, transparent: true,
         opacity: 0,  // controlled by mode progress
         depthWrite: false,
       });
@@ -513,7 +540,7 @@ export default class TorusKnot {
       if (pts.length < 2) continue;
       const geo = new THREE.BufferGeometry().setFromPoints(pts);
       const mat = new THREE.LineBasicMaterial({
-        color: '#ff8844', transparent: true,
+        color: TOROIDAL_FLOW_COLOR, transparent: true,
         opacity: 0,  // controlled by mode progress
         depthWrite: false,
       });
@@ -561,7 +588,7 @@ export default class TorusKnot {
           .add(f.normal.clone().multiplyScalar(rr * Math.cos(angle)))
           .add(f.binormal.clone().multiplyScalar(rr * Math.sin(angle)));
         const arrowMat = new THREE.MeshStandardMaterial({
-          color: '#ff8844', emissive: '#cc4400', emissiveIntensity: 0.5,
+          color: TOROIDAL_FLOW_COLOR, emissive: '#cc4400', emissiveIntensity: 0.5,
           roughness: 0.4, transparent: true, opacity: 0,
         });
         this._dirArrowMaterials.push({ mat: arrowMat, targetOpacity: 1 });
@@ -588,7 +615,7 @@ export default class TorusKnot {
         const poloidalDir = f.binormal.clone().multiplyScalar(Math.cos(s))
           .addScaledVector(f.normal, -Math.sin(s)).normalize();
         const arrowMat = new THREE.MeshStandardMaterial({
-          color: '#5599dd', emissive: '#225588', emissiveIntensity: 0.5,
+          color: POLOIDAL_FLOW_COLOR, emissive: '#225588', emissiveIntensity: 0.5,
           roughness: 0.4, transparent: true, opacity: 0,
         });
         this._dirArrowMaterials.push({ mat: arrowMat, targetOpacity: 1 });
@@ -682,15 +709,15 @@ export default class TorusKnot {
 
   _applyPreviewHoverState(hovered) {
     if (!this._previewWireMat || !this._glowMat) return;
-    const baseGray = this._previewBaseColor || new THREE.Color('#888888');
+    const base = this._previewWireColor();
     if (hovered) {
       const accent = getAccentColor();
-      this._previewWireMat.color.copy(baseGray).lerp(accent, 0.7);
+      this._previewWireMat.color.copy(base).lerp(accent, 0.7);
       this._previewWireMat.opacity = 0.65;
       this._glowMat.color.copy(accent);
       this._glowMat.opacity = 0.12;
     } else {
-      this._previewWireMat.color.copy(baseGray);
+      this._previewWireMat.color.copy(base);
       this._previewWireMat.opacity = 0.20;
       this._glowMat.opacity = 0;
     }
@@ -773,11 +800,6 @@ export default class TorusKnot {
   /** Full rebuild from new parameter set. */
   rebuild(params = {}) {
     Object.assign(this._state, params);
-    // Preserve activePreset from explicit React-driven updates;
-    // engine-internal calls (applyPreset, resetToDefaults) set it before rebuild().
-    if ('activePreset' in params) {
-      this._activePreset = params.activePreset;
-    }
 
     // Check if any geometry-affecting params changed
     const geoKeys = ['p', 'q', 'radius', 'tube'];
@@ -806,7 +828,8 @@ export default class TorusKnot {
       this._buildPreviewBase();
     }
     // Note: colour-only changes no longer affect the preview wireframe
-    // (it stays grayscale). The explore solid still uses the colour param.
+    // (it keeps its themed grey + toroidal-flow tint). The explore solid still
+    // uses the colour param.
 
     // Rebuild explore layers only if they've been built
     if (this._exploreBuilt) {
@@ -827,52 +850,12 @@ export default class TorusKnot {
     this._applyModeVisibility(this._modeProgress);
   }
 
-  /** Apply a scientific preset by index. Returns the preset or null. */
-  applyPreset(idx) {
-    if (idx < 0 || idx >= PRESETS.length) return null;
-    if (idx === this._activePreset) {
-      // Deselect — reset to defaults
-      this._activePreset = -1;
-      this.resetToDefaults();
-      return null;
-    }
-    this._activePreset = idx;
-    const pr = PRESETS[idx].params;
-    Object.assign(this._state, {
-      p: pr.p, q: pr.q, radius: pr.radius, tube: pr.tube,
-      spinSpeed: pr.spinSpeed, color: pr.color,
-      metalness: pr.metalness, roughness: pr.roughness,
-      fieldLineCount: pr.fieldLineCount, particleSpeed: pr.particleSpeed,
-      morphValue: 0,
-    });
-    this._markerT = 0; this._markerS = Math.PI / 2;
-    this.rebuild();
-    return PRESETS[idx];
-  }
-
-  /** Reset all parameters to defaults. */
-  resetToDefaults() {
-    Object.assign(this._state, {
-      p: 2, q: 3, radius: 2.5, tube: 0.7, tubularSegments: 200, radialSegments: 24,
-      spinSpeed: 0, color: '#9944dd', metalness: 0.15, roughness: 0.5,
-      showWireframe: true, showFieldLines: true, showLattice: true,
-      fieldLineCount: 20, particleSpeed: 0.7, morphValue: 0,
-    });
-    this._markerT = 0; this._markerS = Math.PI / 2;
-    this._activePreset = -1;
-    this.rebuild();
-  }
-
   /** Get current state snapshot (for external panels). */
   getState() {
     const rest = { ...this._state };
-    delete rest.morphPresets;
-    return { ...rest, activePreset: this._activePreset };
+    delete rest.activePreset;
+    return rest;
   }
-
-  /** Static access to presets for React panels (backward compat). */
-  static get PRESETS() { return PRESETS; }
-  static get DEFAULT_STATE() { return DEFAULT_STATE; }
 
   // ═══════════════════════════════════════════════════════
   //  MARKER DRAGGING (for explore mode)
@@ -982,7 +965,7 @@ export default class TorusKnot {
     const baseGray = new THREE.Color(dark ? '#aaaaaa' : '#888888');
     this._previewBaseColor = baseGray.clone();
     if (this._previewWireMat) {
-      this._previewWireMat.color.copy(baseGray);
+      this._previewWireMat.color.copy(this._previewWireColor());
     }
     // Update explore solid / wire colors if they exist and are theme-aware
     if (this._exploreSolidMat) {

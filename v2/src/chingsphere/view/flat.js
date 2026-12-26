@@ -12,7 +12,7 @@ const VIEW_LONGITUDE = 240 * Math.PI / 180;
 const VIEW_WIDTH = 900;
 const VIEW_HEIGHT = 860;
 const MAX_ZOOM = 4;
-const MOBILE_QUERY = '(max-width: 780px)';
+const MOBILE_QUERY = '(max-width: 780px), (max-height: 500px)';
 const DRAG_THRESHOLD = 6;
 const LEFT_ASSOCIATED = new Set([60, 18, 55, 56, 17, 59]);
 const INTERNAL_OFFSETS = {
@@ -128,7 +128,7 @@ export function createFlatView({ container, model, callbacks }) {
       'aria-label': `#${hex.id} ${hex.name}, ${hex.yangCount} Yang`, 'aria-pressed': 'false',
     });
     node.style.setProperty('--node-color', levelColor(hex.yangCount));
-    node.append(svg('circle', { r: 28, class: 'flat-node__hit' }));
+    node.append(svg('circle', { r: 24, class: 'flat-node__hit' }));
     node.append(svg('circle', { r: 19, class: 'flat-node__ring' }));
     for (let row = 0; row < 6; row += 1) {
       const yLine = -12 + row * 3.7;

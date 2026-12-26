@@ -1,14 +1,14 @@
 // React overlay shown while the I Ching Sphere is in explore mode.
-// The inspector, tooltip and flat 2D diagram are the standalone chingsphere
+// The inspector, tooltip and flat 2D diagram are the chingsphere core's
 // DOM adapters (they receive model + view model + dispatch and never compute
 // semantics themselves), mounted into React-owned containers. Styles live in
 // src/styles/chingSphere.css, scoped under `.ching-ui`.
 
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { createInspector } from '../../../chingsphere/src/ui/inspector.js';
-import { createControls } from '../../../chingsphere/src/ui/controls.js';
-import { createTooltip } from '../../../chingsphere/src/ui/tooltip.js';
-import { createFlatView } from '../../../chingsphere/src/view/flat.js';
+import { createInspector } from '../../chingsphere/ui/inspector.js';
+import { createControls } from '../../chingsphere/ui/controls.js';
+import { createTooltip } from '../../chingsphere/ui/tooltip.js';
+import { createFlatView } from '../../chingsphere/view/flat.js';
 import {
   chingModel,
   chingStore,
@@ -50,7 +50,7 @@ export default function ChingSphereUI({ onClose }) {
   const pointer = useRef({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
   const initialised = useRef(false);
 
-  // Mount the DOM adapters once, mirroring chingsphere/src/main.js.
+  // Mount the DOM adapters once.
   useEffect(() => {
     const flatEl = flatRef.current;
     inspectorApi.current = createInspector({
@@ -71,7 +71,7 @@ export default function ChingSphereUI({ onClose }) {
     if (!initialised.current) {
       initialised.current = true;
       // On mobile the inspector and controls start collapsed so the visualization stays unobstructed.
-      if (window.matchMedia('(max-width: 780px)').matches) {
+      if (window.matchMedia('(max-width: 780px), (max-height: 500px)').matches) {
         const current = chingStore.getState();
         if (!current.inspectorMinimized) chingStore.dispatch(chingActions.toggleInspectorMinimized());
         if (!current.controlsMinimized) chingStore.dispatch(chingActions.toggleControlsMinimized());
@@ -123,7 +123,7 @@ export default function ChingSphereUI({ onClose }) {
     return () => window.removeEventListener('pointermove', onMove);
   }, []);
 
-  // Path playback timer (720 ms per step, same as the standalone app).
+  // Path playback timer (720 ms per step).
   useEffect(() => {
     if (!state.pathPlaying) return undefined;
     const timer = setInterval(() => {
@@ -133,13 +133,13 @@ export default function ChingSphereUI({ onClose }) {
         chingStore.dispatch(chingActions.stopPath());
         return;
       }
-      chingStore.dispatch(chingActions.advancePath(currentVm.path.steps.length));
+      chingStore.dispatch(chingActions.advancePath(currentVm.path.steps.length, currentVm.paths.length));
     }, 720);
     return () => clearInterval(timer);
   }, [state.pathPlaying]);
 
   return (
-    <div className="ching-ui">
+    <div className={`ching-ui${vm.selected ? ' ching-ui--selected' : ''}`}>
       <button type="button" className="ching-ui__back" onClick={onClose}>
         ← Back to Galaxy
       </button>

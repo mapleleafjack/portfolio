@@ -54,12 +54,6 @@ export default defineConfig(({ mode }) => {
         configureServer(server) {
           server.middlewares.use((req, res, next) => {
             const clean = req.url?.split('?')[0].replace(/\/+$/, '') || '';
-            // SPA route — without this, Vite's html fallback resolves the
-            // standalone v2/chingsphere/index.html for the trailing-slash URL.
-            if (clean === '/chingsphere') {
-              req.url = '/';
-              return next();
-            }
             const file = path.join(__dirname, 'public', clean, 'index.html');
             if (clean && clean !== '') {
               if (fs.existsSync(file)) {

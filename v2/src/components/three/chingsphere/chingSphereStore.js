@@ -1,15 +1,15 @@
 // Shared I Ching Sphere state for the galaxy scene and its React overlay.
 //
-// The pure model, reducer, actions, selectors and validation checks are
-// imported straight from the standalone `chingsphere/` project so both apps
-// share one source of truth. This module only adds the tiny observable store
-// and browser glue (click routing, lazy validation, camera reset registry).
+// The pure model, reducer, actions, selectors and validation checks come from
+// the shared `src/chingsphere/` core so the scene, overlay and tests share one
+// source of truth. This module only adds the tiny observable store and browser
+// glue (click routing, lazy validation, camera reset registry).
 
-import { createSphereModel } from '../../../../chingsphere/src/model/sphere.js';
-import { validateSphere } from '../../../../chingsphere/src/model/validation.js';
-import { createStore } from '../../../../chingsphere/src/state/store.js';
-import { appReducer, createInitialState, actions } from '../../../../chingsphere/src/state/appState.js';
-import { selectViewModel } from '../../../../chingsphere/src/state/selectors.js';
+import { createSphereModel } from '../../../chingsphere/model/sphere.js';
+import { validateSphere } from '../../../chingsphere/model/validation.js';
+import { createStore } from '../../../chingsphere/state/store.js';
+import { appReducer, createInitialState, actions } from '../../../chingsphere/state/appState.js';
+import { selectViewModel } from '../../../chingsphere/state/selectors.js';
 
 export const chingModel = createSphereModel();
 export const chingStore = createStore(appReducer, createInitialState());
@@ -33,7 +33,7 @@ export const chingController = {
 };
 
 /**
- * Selection routing for canvas clicks, mirroring chingsphere's main.js:
+ * Selection routing for canvas clicks:
  * "Path to…" pick mode consumes the click as destination, otherwise
  * clicking a hexagram selects it and clicking the background clears selection.
  */

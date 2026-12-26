@@ -1,80 +1,78 @@
-# I Ching Sphere
+# I Ching Sphere core
 
 Interactive Three.js visualisation of the 64 I Ching hexagrams as a six-dimensional binary hypercube projected onto a sphere, inspired by Lothar Teikemeier's Ichingsphere and József Drasny's Yi-Globe.
 
-The source is a plain-HTML app using ES modules and Three.js. Vite bundles it into a standalone static release. The core is deliberately split so it can be ported to React without rewriting the model, state, or Three.js scene.
+This folder is the shared core of the portfolio's I Ching Sphere: pure data/model/state plus the DOM adapters. The galaxy scene (`src/components/three/chingsphere/ChingSphere.js`), the explore overlay (`src/components/ui/ChingSphereUI.jsx`) and the Node tests all import from here. It started as a standalone plain-HTML app; the split below is why the model and state ported to React unchanged.
 
 ## Commands
 
+Run from `v2/` (Node.js 20.19+ or 22.12+):
+
 | Command | What it does |
 | --- | --- |
-| `npm install` | Installs the project dependencies. |
-| `npm run dev` | Starts the Vite development server on `http://127.0.0.1:5180`. |
-| `npm run build` | Builds a standalone production bundle into `dist/`. |
-| `npm test` | Runs all Node tests (`tests/`), including full specification validation. |
-
-Run these commands from `v2/chingsphere/` using Node.js 20.19+ within version 20, or 22.12+. Open the app through a web server, not `file://` (ES modules require HTTP). The portfolio site renders the integrated I Ching Sphere view at `/chingsphere`; Netlify does not build this app separately.
+| `npm test` | Runs the Node tests in `tests/`, including full specification validation. |
+| `npm run dev` | Starts the portfolio; the sphere floats in the galaxy scene and opens at `/chingsphere`. |
+| `npm run build` | Production build of the portfolio site. |
 
 ## Architecture & data flow
 
+Core paths are relative to `src/chingsphere/`; the consumers live in `src/components/`.
+
 ```
-src/data/trigrams.js ─┐
-src/data/hexagrams.js ┴─► model/sphere.js ──► model/validation.js
-                                │
-                                ▼
-                 state/appState.js  (reducer + actions)
-                                │
-                   state/store.js (dispatch/subscribe)
-                                │
-                 state/selectors.js  (view model + role map)
-                        ┌───────┴────────┐
-                        ▼                ▼
-                view/scene.js      ui/{inspector,tooltip}.js
-                (Three.js)         (plain DOM)
-                        └───────┬────────┘
-                                ▼
-                         src/main.js (wiring)
+data/trigrams.js ─┐
+data/hexagrams.js ┴─► model/sphere.js ──► model/validation.js
+                          │
+                          ▼
+               state/appState.js  (reducer + actions)
+                          │
+                 state/store.js (dispatch/subscribe)
+                          │
+               state/selectors.js  (view model + role map)
+                      ┌───────┴───────────────┐
+                      ▼                       ▼
+  three/chingsphere/ChingSphere.js      ui/{inspector,controls,tooltip}.js
+  (Three.js scene)                      view/flat.js (2D diagram, plain DOM)
+                      └───────┬───────────────┘
+                              ▼
+          ui/ChingSphereUI.jsx (React overlay wiring)
 ```
 
 ### React-portability rules (keep these true)
 
-1. **`src/data/` and `src/model/` are pure.** No DOM, no Three.js, no globals. They must run in Node (tests import them directly). All geometry and relationship logic lives here.
-2. **`src/state/` is plain data + pure functions.**
+1. **`data/` and `model/` are pure.** No DOM, no Three.js, no globals. They must run in Node (tests import them directly). All geometry and relationship logic lives here.
+2. **`state/` is plain data + pure functions.**
    - `appReducer(state, action)` is a drop-in for React `useReducer`.
    - `actions` are serialisable action objects.
    - `selectViewModel(model, state)` / `selectRoles(vm)` are drop-in for `useMemo` selectors.
-   - `store.js` is only a tiny observable wrapper; a React port replaces it with context/`useReducer`.
-3. **`src/view/` and `src/ui/` are disposable adapters.** They receive `(vm, state)` and dispatch actions; they never mutate state or compute I Ching semantics.
-   - React port: `main.js` → `<App>`; `view/scene.js` → `useEffect` wrapper calling `createSphereView` / `update` / `dispose`; `ui/*` render functions → components; `ui/dom.js` retired.
-4. **`src/view/theme.js` is shared visual language** (colours, sizes, world scale) used by both Three.js and DOM UI. It is the only `view/` module the UI imports.
-5. Vite bundles the release; the app itself uses no framework or CSS preprocessor.
+   - `store.js` is only a tiny observable wrapper; the overlay subscribes to it via `useSyncExternalStore` (wired in `src/components/three/chingsphere/chingSphereStore.js`).
+3. **`view/` and `ui/` are disposable adapters.** They receive `(vm, state)` and dispatch actions; they never mutate state or compute I Ching semantics. `ChingSphereUI.jsx` mounts them into React-owned containers; the Three.js scene itself lives in `src/components/three/chingsphere/ChingSphere.js`.
+4. **`view/theme.js` is shared visual language** (colours, sizes, world scale) used by both Three.js and DOM UI. It is the only `view/` module the UI imports.
+5. This core is framework-free (ES modules, plain DOM); the portfolio's React/Vite layer wraps it and owns all bundling.
 
 ## File map
 
 | File | Responsibility |
 | --- | --- |
-| `index.html` | App shell, canvas + panel mount points. |
-| `styles.css` | All UI styling (dark glass panels, glyph bars, tooltip, responsive rules). |
-| `src/main.js` | Composition root: builds model/store/view/UI, wires dispatch, path playback timer, tooltip, Esc key. Exposes `window.__ichingSphere` for debugging. |
-| `src/data/trigrams.js` | 8 trigrams (`lines` bottom→top), names, images, symbols, Chinese. |
-| `src/data/hexagrams.js` | 64 King Wen definitions: `id`, English `name`, `chinese`, `lines` (bottom→top, `1`=yang). Everything else is derived. |
-| `src/model/hexagrams.js` | Pure 6-bit algebra: key↔lines, flip, popcount, complement, reversal, nuclear, neighbours, permutations, shortest mutation paths, potential-path sub-cube. |
-| `src/model/geometry.js` | Latitude/longitude rules, resultant vectors, conceptual & display coordinates, internal/equatorial placement tables, level metadata. |
-| `src/model/sphere.js` | `createSphereModel()` — enriches definitions, resolves all relations, builds the 192 undirected mutation edges, levels, and exposes `pathsBetween` / `subcubeBetween` / `changedLines`. |
-| `src/model/validation.js` | `validateSphere(model)` — 16 checks covering every spec validation item. Used by the test suite and exposed for console inspection. |
-| `src/state/store.js` | Minimal `createStore(reducer, initialState)` with `getState` / `dispatch` / `subscribe`. |
-| `src/state/appState.js` | State shape, `ActionType`, `createInitialState`, `appReducer`, action creators. |
-| `src/state/selectors.js` | `selectViewModel` (selected/hovered/level/target/paths) and `selectRoles` (per-node highlight flags). |
-| `src/view/theme.js` | `WORLD_RADIUS`, `NODE` sizes, `COLORS`, `LEVEL_COLORS` (CSS hex strings). |
-| `src/view/textures.js` | Canvas → `CanvasTexture` generators: hexagram token, halo, label pill, line badge. |
-| `src/view/orbitControls.js` | Shared OrbitControls feel (damping, rotate/zoom/auto-rotate speeds, pan disabled) used by the standalone view and the portfolio torus / sphere explorers. |
-| `src/view/scene.js` | Three.js scene: guides, nodes, focus overlay (mutation beams + line badges, relation links, potential-path sub-cube, active path), hover overlay, pointer picking, OrbitControls, depth cue, resize/view offset. |
-| `src/ui/dom.js` | `el()` helper and DOM hexagram glyph builders. |
-| `src/ui/inspector.js` | Right-hand inspector: selected details / transform explorer / path player / prompt when nothing is selected. Includes in-place path-step patching during playback. |
-| `src/ui/controls.js` | Left-hand panel: always-visible relationship legend and display toggles. |
-| `src/ui/tooltip.js` | Cursor-following hover tooltip. |
+| `data/trigrams.js` | 8 trigrams (`lines` bottom→top), names, images, symbols, Chinese. |
+| `data/hexagrams.js` | 64 King Wen definitions: `id`, English `name`, `chinese`, `lines` (bottom→top, `1`=yang). Everything else is derived. |
+| `model/hexagrams.js` | Pure 6-bit algebra: key↔lines, flip, popcount, complement, reversal, nuclear, neighbours, permutations, shortest mutation paths, potential-path sub-cube. |
+| `model/geometry.js` | Latitude/longitude rules, resultant vectors, conceptual & display coordinates, internal/equatorial placement tables, level metadata. |
+| `model/sphere.js` | `createSphereModel()` — enriches definitions, resolves all relations, builds the 192 undirected mutation edges, levels, and exposes `pathsBetween` / `subcubeBetween` / `changedLines`. |
+| `model/validation.js` | `validateSphere(model)` — 16 checks covering every spec validation item. Used by the test suite and the overlay's lazy validation. |
+| `state/store.js` | Minimal `createStore(reducer, initialState)` with `getState` / `dispatch` / `subscribe`. |
+| `state/appState.js` | State shape, `ActionType`, `createInitialState`, `appReducer`, action creators. |
+| `state/selectors.js` | `selectViewModel` (selected/hovered/level/target/paths) and `selectRoles` (per-node highlight flags). |
+| `view/theme.js` | `WORLD_RADIUS`, `NODE` sizes, `COLORS`, `LEVEL_COLORS` (CSS hex strings). |
+| `view/orbitControls.js` | Shared OrbitControls feel (damping, rotate/zoom/auto-rotate speeds, pan disabled) used by the portfolio torus / sphere explorers. |
+| `view/flat.js` | Flat 2D diagram: `layoutFlatNodes()` positions and `createFlatView()` SVG rendering of nodes, clusters and edges, sharing selection and path highlighting with the 3D view. |
+| `ui/dom.js` | `el()` helper and DOM hexagram glyph builders. |
+| `ui/inspector.js` | Right-hand inspector: selected details / transform explorer / path player / prompt when nothing is selected. Includes in-place path-step patching during playback. |
+| `ui/controls.js` | Left-hand panel: always-visible relationship legend and display toggles. |
+| `ui/tooltip.js` | Cursor-following hover tooltip. |
 | `tests/sphere.test.js` | Node tests for data completeness, geometry, edges, relations, paths, display separation, and all 16 validation checks. |
 | `tests/state.test.js` | Node tests for reducer/selectors: selection reset, transform target, path orderings/playback, potential-path sub-cube, pick target, level focus, roles. |
+
+Rendering, textures, store wiring and styles live in the portfolio layer: `src/components/three/chingsphere/ChingSphere.js` (Three.js scene), `src/components/three/chingsphere/textures.js` (canvas textures), `src/components/three/chingsphere/chingSphereStore.js` (store + browser glue), `src/components/ui/ChingSphereUI.jsx` (React overlay) and `src/styles/chingSphere.css` (overlay styles).
 
 ## Conventions
 
@@ -124,7 +122,7 @@ src/data/hexagrams.js ┴─► model/sphere.js ──► model/validation.js
   | 5 | 12 | 17, 53 | 240° |
   | 6 | 42 | 21, 59 | 300° |
 
-- **Relations** (`src/model/hexagrams.js`): complement = flip all 6 bits; reversed = reverse bit order; nuclear = new lines `[l2, l3, l4, l3, l4, l5]`; mutation = flip one line. `model.pathsBetween(a, b)` enumerates all `k!` shortest mutation orderings for `k` differing lines (720 max). `model.subcubeBetween(a, b)` returns the `k`-dimensional sub-cube those orderings explore: `2^k` states, `2^k − 2` distinct intermediate hexagrams and `k·2^(k−1)` single-line edges (k = 1 → 0 intermediates, 2 → 2, 3 → 6, 4 → 14, 5 → 30, 6 → 62).
+- **Relations** (`model/hexagrams.js`): complement = flip all 6 bits; reversed = reverse bit order; nuclear = new lines `[l2, l3, l4, l3, l4, l5]`; mutation = flip one line. `model.pathsBetween(a, b)` enumerates all `k!` shortest mutation orderings for `k` differing lines (720 max). `model.subcubeBetween(a, b)` returns the `k`-dimensional sub-cube those orderings explore: `2^k` states, `2^k − 2` distinct intermediate hexagrams and `k·2^(k−1)` single-line edges (k = 1 → 0 intermediates, 2 → 2, 3 → 6, 4 → 14, 5 → 30, 6 → 62).
 
 ### Visual encoding
 
@@ -141,24 +139,24 @@ src/data/hexagrams.js ┴─► model/sphere.js ──► model/validation.js
 | Selected / hover / level | White halo (pulses) / light-blue halo / level-colour halo. |
 | Depth cue | Far-side glyphs are dimmed each frame; highlighted roles stay ≥ 86% opacity. |
 
-Relations use different colour **and** line style/shape so they stay distinguishable without colour perception. The legend (Relationship styles) and the Display toggles live in a persistent left-hand panel (`src/ui/controls.js`), independent of the right-hand inspector, so they stay visible whether or not a hexagram is selected.
+Relations use different colour **and** line style/shape so they stay distinguishable without colour perception. The legend (Relationship styles) and the Display toggles live in a persistent left-hand panel (`ui/controls.js`), independent of the right-hand inspector, so they stay visible whether or not a hexagram is selected.
 
 ### Interaction & state
 
 - `state` fields: `selectedId`, `hoveredId`, `lineMask` (bits toggled relative to selection → target = `selected.key ^ lineMask`), `pathIndex`, `pathStep`, `pathPlaying`, `pickTarget`, `levelHover`, `levelLock`, `showAllEdges`, `showGuides`, `showLabels`, `autoRotate`, `inspectorMinimized`, `controlsMinimized`.
 - **Selection** shows 6 mutation edges + complement/reverse/nuclear links + labels, and dims unrelated nodes. Hover previews edges only when nothing is selected.
 - **Active transformation (1+ line changed):** the view switches to mutation-focus mode — only the path(s) of the transformation stay visible. Single-line mutation beams, relation links/labels and the optional all-edges network are hidden (level guides/rings and meridians remain, controlled by the Display toggle), as is the inspector’s relation section (the single-line mutations panel was removed). With 2+ lines the whole sub-cube of all orderings is drawn, with the active ordering highlighted on top; the path player still isolates and plays one ordering at a time.
-- **2D / 3D switch** selects the original rotatable sphere or a flat globe diagram. Curved bands represent Yin–Yang levels; internal hexagrams and equatorial pairs form grouped clusters. Positions are spread for readability, so the diagram is schematic rather than an exact projection. Selection, transformations, and paths are shared between views. On desktop the diagram scrolls inside its panel; on mobile (≤ 780 px) it fits the viewport and supports pinch-zoom, drag-to-pan and `− / Fit / +` buttons.
-- **Transform explorer**: six line buttons toggle bits in `lineMask`; target and paths are derived in the selector. The path player cycles orderings (`pathIndex`) and plays steps (`pathStep`, 720 ms interval in `main.js`). UI copy always states that orderings are equivalent with no implied chronological order.
-- **Path to…** sets `pickTarget`; the next canvas click sets `lineMask = selected.key ^ clicked.key`.
+- **2D / 3D switch** selects the original rotatable sphere or a flat globe diagram. Curved bands represent Yin–Yang levels; internal hexagrams and equatorial pairs form grouped clusters. Positions are spread for readability, so the diagram is schematic rather than an exact projection. Selection, transformations, and paths are shared between views. The diagram is centred in the viewport (shifting left of the inspector when its details are open); on mobile (≤ 780 px wide or ≤ 500 px tall) it fits the viewport and supports pinch-zoom, drag-to-pan and `− / Fit / +` buttons. In the portfolio explore view, the 3D camera stand-off is fitted to the viewport so the whole sphere stays centred and fills 80% of the smaller viewport dimension.
+- **Transform explorer**: six line buttons toggle bits in `lineMask`; changed rows show the original line ghosted before an arrow and the resulting line. The target card summarises changed lines, orderings and intermediates as chips; the path player cycles orderings (`pathIndex`), jumps to a step by tapping its node and plays steps (`pathStep`, 720 ms interval in `ChingSphereUI.jsx`). When the transformation has several orderings, playback automatically advances to the next ordering after reaching the target and loops through all of them until stopped; a single ordering stops at the target. UI copy always states that orderings are equivalent with no implied chronological order; the detailed explanation sits in a collapsible disclosure to keep the panel compact.
+- **Pick target** sets `pickTarget`; the next canvas click sets `lineMask = selected.key ^ clicked.key`.
 - **Inspector rendering**: hover/level changes never rebuild the inspector. During playback only the path DOM (node/edge classes, status text, buttons) is patched in place so buttons remain clickable.
-- **Minimizable panels**: the minimize button collapses the inspector into a single compact row showing an overview orb or selected hexagram glyph plus its title, and the controls panel into a “Legend & display” pill; tapping the row expands it again. On mobile (≤ 780 px) both start minimized so the sphere/diagram stays unobstructed.
+- **Minimizable panels**: the minimize button collapses the inspector into a single compact row showing an overview orb or selected hexagram glyph plus its title, and the controls panel into a “Legend & display” pill; tapping the row expands it again. On mobile (≤ 780 px wide or ≤ 500 px tall) both start minimized so the sphere/diagram stays unobstructed.
 - **Esc** order: cancel pick → clear selection → unlock level.
 - Canvas view offset (`+79 px` when wide) shifts the sphere away from the inspector.
 
 ## Validation
 
-`validateSphere(model)` returns 16 checks; `tests/sphere.test.js` asserts every one passes plus extra known-case tests, and the browser exposes the result on `window.__ichingSphere.validation` (no in-app panel). Check ids ↔ spec:
+`validateSphere(model)` returns 16 checks; `tests/sphere.test.js` asserts every one passes plus extra known-case tests, and `getChingValidation()` in `src/components/three/chingsphere/chingSphereStore.js` computes the same result lazily for the overlay (no in-app panel). Check ids ↔ spec:
 
 | Check id | Spec section | Invariant |
 | --- | --- | --- |
@@ -184,13 +182,12 @@ Rules for changing geometry: **never weaken a check** to make a layout change pa
 ## Change recipes
 
 - **Add or change a relation** (e.g. a new structural link):
-  1. Add the pure key function in `src/model/hexagrams.js`.
-  2. Resolve it on each hexagram in `src/model/sphere.js` (pass 2).
-  3. Add a validation check in `src/model/validation.js` and a test in `tests/sphere.test.js`.
-  4. Add a colour in `src/view/theme.js`, draw it in `rebuildFocus` in `src/view/scene.js`, include it in `selectRoles`/`updateNodes`, and add it to the legend / inspector in `src/ui/inspector.js`.
-- **Tune visuals**: colours and sizes are in `src/view/theme.js`; panel styling in `styles.css`. Keep the five relation styles distinguishable by colour **and** dash/curve.
-- **Add state or interaction**: extend `ActionType` + reducer + `actions` in `appState.js`, derive needed data in `selectors.js`, render in `ui/` and/or `ui/scene.js`, and add a reducer test in `tests/state.test.js`.
-- **Port to React**: keep `data/`, `model/`, `state/appState.js`, `state/selectors.js` untouched. Create an `App` component reading `useReducer(appReducer, createInitialState())`; memoise `selectViewModel(model, state)`; wrap `createSphereView` in a `useEffect` with `useRef(canvas)`; convert `ui/inspector.js` and `ui/tooltip.js` into components; move `styles.css` alongside.
+  1. Add the pure key function in `model/hexagrams.js`.
+  2. Resolve it on each hexagram in `model/sphere.js` (pass 2).
+  3. Add a validation check in `model/validation.js` and a test in `tests/sphere.test.js`.
+  4. Add a colour in `view/theme.js`, draw it in `_rebuildFocus` in `src/components/three/chingsphere/ChingSphere.js`, include it in `selectRoles`/`_updateNodes`, and add it to the legend / inspector in `ui/inspector.js`.
+- **Tune visuals**: colours and sizes are in `view/theme.js`; overlay panel styling in `src/styles/chingSphere.css`. Keep the five relation styles distinguishable by colour **and** dash/curve.
+- **Add state or interaction**: extend `ActionType` + reducer + `actions` in `state/appState.js`, derive needed data in `state/selectors.js`, render in `ui/` and/or `src/components/three/chingsphere/ChingSphere.js`, and add a reducer test in `tests/state.test.js`.
 
 ## Symbolic interpretation (kept in the UI/README, not encoded as hierarchy)
 
@@ -198,8 +195,8 @@ The geometry expresses polarity, balance and transformation. The vertical axis i
 
 ## Known decisions / limitations
 
-- The release bundles Three.js locally; it does not depend on a CDN or deployed `node_modules`.
+- Three.js is a normal dependency of the portfolio (`v2/package.json`); nothing here depends on a CDN.
 - The arrangement uses the **Ichingsphere-inspired** equatorial layout (primaries on an inner ring, associated pairs on the outer equator) rather than the flat Yi-Globe layout.
 - Cluster spreads are display-only; `conceptual` remains exact. The UI notes when a spread is applied.
 - For transformations with multiple changed lines, every ordering is drawn together as the potential-path sub-cube (fading with `k`: 4 edges at k = 2, 192 at k = 6) and one ordering is highlighted as the active path at a time (all orderings reachable via Prev/Next; 720 for a full 6-line change). Every sub-cube state is highlighted, but active-path states keep strong halos while the rest use fainter halos and lower brightness (fading further for 5–6 changed lines, where every hexagram is an intermediate state). A single-line transformation shows only its one mutation edge and target, with the same secondary elements hidden.
-- The validation result is not shown in the UI; the browser exposes `window.__ichingSphere = { model, store, validation, view, selectViewModel }` for console inspection.
+- The validation result is not shown in the UI; `getChingValidation()` in `src/components/three/chingsphere/chingSphereStore.js` exposes it for console inspection.

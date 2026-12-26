@@ -6,14 +6,14 @@
 //               orbiting the galaxy, clickable
 //   'explore' — centred full hexagram sphere with relations & paths
 //
-// Reuses the chingsphere model (hexagrams, geometry, state, theme) and the
+// Reuses the chingsphere core (hexagrams, geometry, state, theme) and the
 // shared scene/camera/orbit controls. Only the Three.js scene graph and
-// per-frame animation live here — the pure logic stays in chingsphere/.
+// per-frame animation live here — the pure logic stays in src/chingsphere/.
 // ──────────────────────────────────────────────────────────
 
 import * as THREE from 'three';
-import { WORLD_RADIUS, NODE, COLORS, levelColor } from '../../../../chingsphere/src/view/theme.js';
-import { selectRoles } from '../../../../chingsphere/src/state/selectors.js';
+import { WORLD_RADIUS, NODE, COLORS, levelColor } from '../../../chingsphere/view/theme.js';
+import { selectRoles } from '../../../chingsphere/state/selectors.js';
 import { makeGlyphTexture, makeHaloTexture, makeLabelTexture, makeBadgeTexture } from './textures.js';
 import { getAccentColor, onThemeChange } from '../shared';
 
@@ -28,7 +28,7 @@ const ORBIT_PERIOD = 70;
 const ORBIT_Y_AMP = 0.8;
 const ORBIT_Y_PERIOD = 24;
 const PREVIEW_SCALE = 0.09;   // world radius ≈ 0.45 — same footprint as the torus preview
-const EXPLORE_SCALE = 0.45;   // world radius ≈ 2.25 — framed by the 4.5 explore camera stand-off
+export const EXPLORE_SCALE = 0.45;   // world radius ≈ 2.25 — framed by the explore camera
 const PREVIEW_RING_OPACITY = 0.24;
 const PREVIEW_EQUATOR_OPACITY = 0.4;
 const PREVIEW_MERIDIAN_OPACITY = 0.15;
@@ -160,14 +160,28 @@ export default class ChingSphere {
   //  MODE MANAGEMENT
   // ═══════════════════════════════════════════════════════
 
-  /** Switch between 'preview' and 'explore' (triggers smooth transition). */
-  setMode(mode) {
+  /**
+   * Switch between 'preview' and 'explore' (triggers smooth transition).
+   * Pass { instant: true } to jump straight to the final state (deep links).
+   */
+  setMode(mode, { instant = false } = {}) {
     if (mode !== 'preview' && mode !== 'explore') return;
     const wasExplore = this._mode === 'explore';
     this._mode = mode;
     this._targetModeProgress = mode === 'explore' ? 1 : 0;
+    if (instant) {
+      this._modeProgress = this._targetModeProgress;
+      if (mode === 'explore') {
+        this.group.position.set(0, 0, 0);
+        this.group.scale.setScalar(EXPLORE_SCALE);
+      }
+    }
     if (mode === 'explore' && !wasExplore && !this._exploreBuilt) {
       this._buildExplore();
+    }
+    if (instant && this._exploreBuilt) {
+      this._lastVisibilityProgress = -1;
+      this._applyVisibility(this._modeProgress);
     }
   }
 

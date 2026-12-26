@@ -27,6 +27,7 @@ export default class ZoomTransition {
     this._zoomStartDist = 7.5;
     this._zoomStartCam = new THREE.Vector3();
     this._zoomFixedApproach = false;
+    this._zoomEndDist = 4.5;
     this._approachDir = new THREE.Vector3();
 
     // ── Zoom-out state ──
@@ -44,12 +45,14 @@ export default class ZoomTransition {
    * @param {THREE.Vector3} cameraPos — current camera world position
    * @param {THREE.Vector3} torusWorldPos — torus world position
    * @param {THREE.Vector3} [approachDir] — optional fixed approach direction (overrides the current view direction)
+   * @param {number} [endDist] — optional stand-off distance for fixed-approach zooms
    */
-  startZoomIn(cameraPos, torusWorldPos, approachDir = null) {
+  startZoomIn(cameraPos, torusWorldPos, approachDir = null, endDist = 4.5) {
     this._transitionElapsed = 0;
     this._exiting = false;
     this._zoomStartDist = cameraPos.distanceTo(torusWorldPos);
     this._zoomStartCam.copy(cameraPos);
+    this._zoomEndDist = endDist;
     this._zoomFixedApproach = Boolean(approachDir);
     if (approachDir) {
       this._approachDir.copy(approachDir).normalize();
@@ -86,7 +89,7 @@ export default class ZoomTransition {
    */
   updateZoomIn(dt, torusWorldPos, camera) {
     this._transitionElapsed += dt;
-    const endDist = 4.5;
+    const endDist = this._zoomEndDist;
     const duration = 0.85;
     const raw = Math.min(this._transitionElapsed / duration, 1.0);
     const eased = easeInOutCubic(raw);

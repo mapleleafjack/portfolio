@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────────────────
-// TorusKnotMath — pure functions for torus knot geometry.
-// All functions take explicit parameters (no `this`).
-// Used by TorusKnot.js, TorusKnotParticles.js, TorusKnotMarker.js.
+// Torus knot geometry — pure functions.
+// All functions take explicit parameters (no `this`). Used by the scene
+// (components/three/torus/TorusKnot.js) and the Node tests.
 // ──────────────────────────────────────────────────────────
 
 import * as THREE from 'three';

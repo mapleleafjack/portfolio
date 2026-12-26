@@ -1,7 +1,5 @@
 // Canvas-generated textures for node glyphs, halos, labels and line badges.
 // Browser-only (uses <canvas>).
-// Kept in sync with chingsphere/src/view/textures.js — the standalone app keeps
-// its own copy so it can bundle independently of the portfolio.
 
 import * as THREE from 'three';
 

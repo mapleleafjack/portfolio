@@ -1,8 +1,7 @@
 /*
  * Scoped styles for the I Ching Sphere overlay in the portfolio galaxy.
- * Generated from chingsphere/styles.css: every selector is prefixed with
- * `.ching-ui` and standalone-page rules (page shell, brand, hint) are dropped.
- * Regenerate when the standalone styles change.
+ * Every selector is scoped under `.ching-ui` (plus the small set of
+ * overlay-page rules: back button, title, hint).
  */
 
 .ching-ui {
@@ -90,7 +89,7 @@
   pointer-events: none;
 }
 
-@media (max-width: 780px) {
+@media (max-width: 780px), (max-height: 500px) {
   .ching-ui__title {
     display: none;
   }
@@ -172,10 +171,10 @@
 .ching-ui .flat-view {
 
   position: absolute;
-  top: 65px;
-  right: 390px;
-  bottom: 45px;
-  left: 24px;
+  top: 55px;
+  right: 0;
+  bottom: 55px;
+  left: 0;
   display: flex;
   overflow: auto;
 
@@ -199,11 +198,26 @@
 
 }
 
+@media (min-width: 781px) and (min-height: 501px) {
+
+  .ching-ui.ching-ui--selected .flat-view {
+
+    right: 390px;
+  
+  }
+
+  .ching-ui.ching-ui--selected:has(.controls:not(.is-minimized)) .flat-view {
+
+    left: 284px;
+  
+  }
+}
+
 .ching-ui .flat-diagram {
 
   display: block;
   flex: none;
-  width: max(680px, min(100%, (100vh - 110px) * 900 / 860));
+  width: min(100%, (100vh - 110px) * 900 / 860);
   height: auto;
   margin: auto;
 
@@ -1331,70 +1345,152 @@
 
   display: flex;
   flex-direction: column;
-  gap: 4px;
   margin-bottom: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(130, 160, 210, 0.14);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
 
 }
 
 .ching-ui .line-toggle {
 
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 5px 9px;
-  border: 1px solid rgba(130, 160, 210, 0.12);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.025);
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
   color: var(--text-dim);
+  text-align: left;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background 0.15s, color 0.15s;
+
+}
+
+.ching-ui .line-toggle + .line-toggle {
+
+  border-top: 1px solid rgba(130, 160, 210, 0.08);
 
 }
 
 .ching-ui .line-toggle:hover {
 
-  background: rgba(183, 156, 255, 0.09);
-  border-color: rgba(183, 156, 255, 0.4);
+  background: rgba(183, 156, 255, 0.08);
+
+}
+
+.ching-ui .line-toggle:focus-visible {
+
+  outline: none;
+  background: rgba(183, 156, 255, 0.12);
+  box-shadow: inset 0 0 0 2px rgba(183, 156, 255, 0.6);
+
+}
+
+.ching-ui .line-toggle:active {
+
+  background: rgba(183, 156, 255, 0.16);
 
 }
 
 .ching-ui .line-toggle.is-changed {
 
-  background: rgba(183, 156, 255, 0.12);
-  border-color: rgba(183, 156, 255, 0.55);
+  background: linear-gradient(90deg, rgba(183, 156, 255, 0.16), rgba(183, 156, 255, 0.05));
   color: var(--text);
+
+}
+
+.ching-ui .line-toggle.is-changed::before {
+
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--violet);
+  box-shadow: 0 0 10px rgba(183, 156, 255, 0.6);
 
 }
 
 .ching-ui .line-toggle__num {
 
-  width: 12px;
+  flex: none;
+  width: 14px;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--text-faint);
 
 }
 
-.ching-ui .line-toggle .line {
-
-  flex: 1;
-  height: 5px;
-  color: #dfe7f4;
-
-}
-
-.ching-ui .line-toggle.is-changed .line {
+.ching-ui .line-toggle.is-changed .line-toggle__num {
 
   color: #d9ccff;
 
 }
 
+.ching-ui .line-toggle__visual {
+
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+
+}
+
+.ching-ui .line-toggle__was {
+
+  display: flex;
+  flex: none;
+  width: 34px;
+  color: var(--text-dim);
+  opacity: 0.35;
+
+}
+
+.ching-ui .line-toggle__arrow {
+
+  flex: none;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--violet);
+
+}
+
+.ching-ui .line-toggle__now {
+
+  display: flex;
+  flex: 1;
+  min-width: 0;
+
+}
+
+.ching-ui .line-toggle .line {
+
+  width: 100%;
+  height: 5px;
+  color: #dfe7f4;
+
+}
+
+.ching-ui .line-toggle.is-changed .line-toggle__now .line {
+
+  color: #e6ddff;
+  filter: drop-shadow(0 0 5px rgba(183, 156, 255, 0.55));
+
+}
+
 .ching-ui .line-toggle__state {
 
-  width: 88px;
+  flex: none;
+  min-width: 70px;
   text-align: right;
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--text-faint);
   white-space: nowrap;
 
@@ -1406,22 +1502,58 @@
 
 }
 
+.ching-ui .line-toggle__from {
+
+  color: var(--text-faint);
+
+}
+
+.ching-ui .line-toggle__to {
+
+  color: #efe9ff;
+
+}
+
 .ching-ui .target {
 
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 9px;
-  padding: 9px 10px;
-  background: rgba(183, 156, 255, 0.07);
-  border: 1px solid rgba(183, 156, 255, 0.24);
+  gap: 11px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  background: linear-gradient(135deg, rgba(183, 156, 255, 0.11), rgba(53, 214, 255, 0.035));
+  border: 1px solid rgba(183, 156, 255, 0.28);
+  border-radius: 12px;
+
+}
+
+.ching-ui .target__badge {
+
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 50px;
+  height: 50px;
   border-radius: 10px;
+  border: 1px solid rgba(183, 156, 255, 0.24);
+  background: rgba(7, 11, 20, 0.5);
 
 }
 
 .ching-ui .target__text {
 
+  flex: 1;
   min-width: 0;
+
+}
+
+.ching-ui .target__eyebrow {
+
+  font-size: 9.5px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--violet);
 
 }
 
@@ -1431,15 +1563,7 @@
   align-items: baseline;
   gap: 6px;
   flex-wrap: wrap;
-
-}
-
-.ching-ui .target__label {
-
-  font-size: 9.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--violet);
+  margin-top: 1px;
 
 }
 
@@ -1453,25 +1577,49 @@
 
 .ching-ui .target__name {
 
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #f0ecff;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: #f4f1ff;
 
 }
 
 .ching-ui .target__cn {
 
-  font-size: 11px;
-  color: var(--text-faint);
+  font-size: 12px;
+  color: var(--text-dim);
 
 }
 
-.ching-ui .target__meta {
+.ching-ui .target__stats {
 
-  margin-top: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+
+}
+
+.ching-ui .stat-chip {
+
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(183, 156, 255, 0.12);
+  color: var(--text-dim);
+  font-size: 9.5px;
+  line-height: 1.55;
+  white-space: nowrap;
+
+}
+
+.ching-ui .stat-chip b {
+
   font-size: 10.5px;
-  line-height: 1.35;
-  color: var(--text-faint);
+  font-weight: 650;
+  color: #efe9ff;
+  font-variant-numeric: tabular-nums;
 
 }
 
@@ -1486,21 +1634,28 @@
 
 .ching-ui .transform-actions {
 
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 7px;
 
 }
 
 .ching-ui .btn {
 
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
   padding: 6px 11px;
   border: 1px solid rgba(140, 175, 225, 0.22);
-  border-radius: 8px;
+  border-radius: 9px;
   background: rgba(255, 255, 255, 0.06);
   color: var(--text);
+  font-family: inherit;
   font-size: 11.5px;
   font-weight: 550;
+  line-height: 1.2;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, opacity 0.15s;
 
@@ -1513,10 +1668,25 @@
 
 }
 
+.ching-ui .btn:focus-visible {
+
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(124, 177, 255, 0.55);
+
+}
+
 .ching-ui .btn:disabled {
 
   opacity: 0.4;
   cursor: default;
+
+}
+
+.ching-ui .btn__icon {
+
+  font-size: 11px;
+  line-height: 1;
+  opacity: 0.85;
 
 }
 
@@ -1566,18 +1736,31 @@
 
 .ching-ui .path {
 
-  margin-top: 11px;
-  padding-top: 11px;
+  margin-top: 13px;
+  padding-top: 12px;
   border-top: 1px dashed rgba(140, 170, 220, 0.18);
 
 }
 
-.ching-ui .note {
+.ching-ui .path__head {
 
-  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+
+}
+
+.ching-ui .path__title {
+
+  margin: 0;
   font-size: 10.5px;
-  line-height: 1.45;
-  color: var(--text-faint);
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  white-space: nowrap;
 
 }
 
@@ -1585,16 +1768,18 @@
 
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 6px;
 
 }
 
 .ching-ui .path-nav__label {
 
-  font-size: 11px;
+  min-width: 86px;
+  text-align: center;
+  font-size: 10.5px;
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 
 }
 
@@ -1603,20 +1788,42 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  margin-bottom: 8px;
+  gap: 5px;
+  margin-bottom: 9px;
 
 }
 
 .ching-ui .path-node {
 
-  padding: 2px 5px;
-  border-radius: 6px;
-  border: 1px solid rgba(140, 170, 220, 0.14);
-  background: rgba(255, 255, 255, 0.05);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 26px;
+  padding: 3px 7px;
+  border-radius: 7px;
+  border: 1px solid rgba(140, 170, 220, 0.16);
+  background: rgba(255, 255, 255, 0.04);
   color: var(--text-faint);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+
+}
+
+.ching-ui .path-node:hover {
+
+  color: var(--text);
+  border-color: rgba(183, 156, 255, 0.45);
+  background: rgba(183, 156, 255, 0.1);
+
+}
+
+.ching-ui .path-node:focus-visible {
+
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(139, 188, 255, 0.55);
 
 }
 
@@ -1639,24 +1846,125 @@
 
 .ching-ui .path-edge {
 
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 4px;
+  border-radius: 5px;
+  background: rgba(183, 156, 255, 0.1);
+  color: var(--violet);
   font-family: var(--mono);
   font-size: 9px;
-  color: var(--violet);
-  padding: 0 1px;
+  line-height: 1.4;
 
 }
 
 .ching-ui .path-edge.is-traversed {
 
   color: #ffffff;
+  background: rgba(183, 156, 255, 0.34);
+
+}
+
+.ching-ui .path-help {
+
+  margin-bottom: 9px;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--text-faint);
+
+}
+
+.ching-ui .path-help__summary {
+
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  color: var(--text-dim);
+  cursor: pointer;
+  list-style: none;
+
+}
+
+.ching-ui .path-help__summary::-webkit-details-marker {
+
+  display: none;
+
+}
+
+.ching-ui .path-help__summary::before {
+
+  content: "›";
+  display: inline-block;
+  color: var(--violet);
+  font-size: 13px;
+  line-height: 1;
+  transition: transform 0.15s;
+
+}
+
+.ching-ui .path-help[open] .path-help__summary::before {
+
+  transform: rotate(90deg);
+
+}
+
+.ching-ui .path-help__summary:hover {
+
+  color: var(--text);
+
+}
+
+.ching-ui .path-help__summary:focus-visible {
+
+  outline: 2px solid rgba(139, 188, 255, 0.55);
+  outline-offset: 2px;
+  border-radius: 4px;
+
+}
+
+.ching-ui .path-help__body {
+
+  margin: 4px 0 0;
 
 }
 
 .ching-ui .path-status {
 
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
   margin-bottom: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(130, 160, 210, 0.1);
+  background: rgba(255, 255, 255, 0.03);
   font-size: 11px;
   color: var(--text-dim);
+
+}
+
+.ching-ui .path-status__step {
+
+  flex: none;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--violet);
+  white-space: nowrap;
+
+}
+
+.ching-ui .path-status__name {
+
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
+  color: var(--text);
 
 }
 
@@ -1664,6 +1972,12 @@
 
   display: flex;
   gap: 7px;
+
+}
+
+.ching-ui .path-play .btn {
+
+  flex: 1;
 
 }
 
@@ -1750,15 +2064,9 @@
     width: 328px;
   
   }
-
-  .ching-ui .flat-view {
-
-    right: 350px;
-  
-  }
 }
 
-@media (max-width: 780px) {
+@media (max-width: 780px), (max-height: 500px) {
 
   .ching-ui .controls {
 
@@ -1783,7 +2091,7 @@
 
     top: 60px;
     right: 0;
-    bottom: 116px;
+    bottom: 60px;
     left: 0;
     overflow: hidden;
   
@@ -1860,6 +2168,94 @@
     left: 12px;
     width: auto;
     max-height: 46vh;
+  
+  }
+
+  .ching-ui .line-toggle {
+
+    min-height: 46px;
+    padding: 9px 11px;
+
+  }
+
+  .ching-ui .line-toggle__num, .ching-ui .line-toggle__state {
+
+    font-size: 11px;
+
+  }
+
+  .ching-ui .line-toggle__state {
+
+    min-width: 78px;
+
+  }
+
+  .ching-ui .line-toggle__was {
+
+    width: 38px;
+
+  }
+
+  .ching-ui .line-toggle .line {
+
+    height: 6px;
+
+  }
+
+  .ching-ui .target {
+
+    padding: 11px 12px;
+
+  }
+
+  .ching-ui .btn {
+
+    min-height: 44px;
+    font-size: 12px;
+
+  }
+
+  .ching-ui .icon-btn {
+
+    width: 36px;
+    height: 36px;
+
+  }
+
+  .ching-ui .path-node {
+
+    min-width: 42px;
+    min-height: 36px;
+    font-size: 11.5px;
+
+  }
+
+  .ching-ui .path-help__summary {
+
+    min-height: 32px;
+
+  }
+
+  .ching-ui .path-status {
+
+    padding: 8px 10px;
+    font-size: 11.5px;
+
+  }
+
+  .ching-ui .inspector.is-minimized {
+
+    top: 48px;
+    bottom: auto;
+    left: auto;
+    width: auto;
+    max-width: calc(100vw - 24px);
+  
+  }
+
+  .ching-ui .inspector-compact__sub {
+
+    display: none;
   
   }
 

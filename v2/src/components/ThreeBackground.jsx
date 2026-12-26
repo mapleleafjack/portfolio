@@ -4,7 +4,7 @@ import { getAccentColor, paramsChanged, cycleGalaxyColor, onThemeChange } from '
 import CubeField from './three/scene/CubeField';
 import LogoTrio from './three/scene/LogoTrio';
 import TorusKnot from './three/torus/TorusKnot';
-import ChingSphere from './three/chingsphere/ChingSphere';
+import ChingSphere, { EXPLORE_SCALE } from './three/chingsphere/ChingSphere';
 import {
   chingModel,
   chingStore,
@@ -17,6 +17,7 @@ import {
 import SceneCamera from './three/scene/SceneCamera';
 import GalaxyManager from './three/scene/GalaxyEffect';
 import FlyingSaucer from './three/scene/FlyingSaucer';
+import Slime from './three/scene/Slime';
 import CockpitController from './three/scene/CockpitController';
 import ZoomTransition from './three/interaction/ZoomTransition';
 import HoverManager from './three/interaction/HoverManager';
@@ -25,10 +26,28 @@ import ThemeToggle from './three/scene/ThemeToggle';
 import { useTheme } from '../context/ThemeContext';
 import useThreeScene from '../hooks/useThreeScene';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion';
+import { WORLD_RADIUS } from '../chingsphere/view/theme.js';
 
-// Canonical explore-camera direction for the I Ching Sphere — matches the
-// standalone app's CAMERA_HOME so the sphere opens on the same 3/4 view.
+// Canonical explore-camera direction for the I Ching Sphere — opens on a 3/4 view.
 const CHING_CAMERA_DIR = new THREE.Vector3(10.4, 6.8, 14.6).normalize();
+
+// The explore sphere renders at EXPLORE_SCALE × the model sphere radius.
+const CHING_EXPLORE_RADIUS = WORLD_RADIUS * EXPLORE_SCALE;
+
+// Sphere framing: centred in the viewport and filling 80% of its smaller dimension.
+function measureChingStage() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  return { vw, vh, cx: vw / 2, cy: vh / 2, radius: Math.min(vw, vh) * 0.4 };
+}
+
+// Camera distance at which the explore sphere projects to the stage's radius
+// for the given vertical field of view.
+function chingFitDistance(stage, fov) {
+  const tanHalfFov = Math.tan((fov * Math.PI) / 360);
+  const tanAlpha = (stage.radius / (stage.vh / 2)) * tanHalfFov;
+  return CHING_EXPLORE_RADIUS / Math.sin(Math.atan(tanAlpha));
+}
 
 /**
  * ThreeBackground — thin orchestrator for the full-screen 3D scene.
@@ -36,7 +55,7 @@ const CHING_CAMERA_DIR = new THREE.Vector3(10.4, 6.8, 14.6).normalize();
  * Responsibilities:
  *  - Create scene, camera, renderer, and sceneGroup
  *  - Wire together all managers (CubeField, LogoTrio, TorusKnot,
- *    ChingSphere, SceneCamera, GalaxyManager, FlyingSaucer,
+ *    ChingSphere, SceneCamera, GalaxyManager, FlyingSaucer, Slime,
  *    CockpitController, ZoomTransition, HoverManager)
  *  - Run the animation loop, calling each manager's update()
  *  - Handle click → zoom-in / saucer entry / marker drag
@@ -127,11 +146,13 @@ export default function ThreeBackground({
     }, 1200);
     const galaxyManager = new GalaxyManager(galaxyGroup);
     const saucer = new FlyingSaucer(galaxyGroup, cubeField.getCubes(), galaxyManager);
+    const slime = new Slime(galaxyGroup);
     const themeToggle = new ThemeToggle(galaxyGroup, () => toggleThemeRef.current?.());
     const previewObjects = {
       '/chingsphere': chingSphere.group,
       '/torus': torusKnot.group,
       '/flyingsaucer': saucer.group,
+      '/slime': slime.group,
       theme: themeToggle.group,
     };
 
@@ -217,13 +238,13 @@ export default function ThreeBackground({
     chingController.resetCamera = () => {
       if (!chingFocusedRef.current) return;
       const center = chingSphere.getWorldPosition();
-      camera.position.copy(center).addScaledVector(CHING_CAMERA_DIR, 4.5);
+      camera.position.copy(center).addScaledVector(CHING_CAMERA_DIR, chingFitDistance(measureChingStage(), camera.fov));
       orbitControls.target.copy(center);
       orbitControls.update();
     };
 
-    const hoverManager = new HoverManager(raycaster, cubeField, torusKnot, saucer, themeToggle, chingSphere);
-    const labelManager = new LabelManager(torusKnot, saucer, themeToggle, scene, camera, chingSphere);
+    const hoverManager = new HoverManager(raycaster, cubeField, torusKnot, saucer, themeToggle, chingSphere, slime);
+    const labelManager = new LabelManager(torusKnot, saucer, themeToggle, scene, camera, chingSphere, slime);
 
     // ── Wire cockpit callbacks ──────────────────────────
     cockpit.setOnRequestExit(() => onSaucerExitRef.current?.());
@@ -294,6 +315,16 @@ export default function ThreeBackground({
         e.stopPropagation();
         labelManager.dismissAll();
         themeToggle.handleClick();
+        return;
+      }
+
+      const slimeTargets = slime.getRayTargets();
+      const slimeHits = slimeTargets.length > 0 ? raycaster.intersectObjects(slimeTargets) : [];
+      if (slimeHits.length > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        labelManager.dismissAll();
+        slime.poke();
         return;
       }
 
@@ -398,35 +429,41 @@ export default function ThreeBackground({
     let t = 0;
     const _initialParams = torusParamsRef.current || {};
     let prevParams = { ..._initialParams };
-    let _wasFocused = false;
-    let _wasChingFocused = false;
+    const _initialFocused = torusFocusedRef.current;
+    const _initialChingFocused = chingFocusedRef.current;
+    let _wasFocused = _initialFocused;
+    let _wasChingFocused = _initialChingFocused;
     let _wasChing2d = false;
-    let _chingZoomDone = false;
+    let _chingZoomDone = _initialChingFocused;
     let _lastChingCursor = '';
 
-    // Keeps the I Ching Sphere centred in the space left of the inspector panel
-    // (the standalone app does the same with a camera view offset). The shift is
-    // animated so entering/leaving explore slides smoothly instead of jumping.
-    let _chingShiftX = 0;
-    let _chingShiftApplied = -1;
-    let _chingShiftW = 0;
-    let _chingShiftH = 0;
-    const _updateChingViewOffset = (active, delta) => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      // Inspector panel: right 22px + 362px wide → free area centre is 192px left of viewport centre.
-      const target = active && vw > 780 ? 192 : 0;
-      _chingShiftX += (target - _chingShiftX) * Math.min(8 * delta, 1);
-      if (Math.abs(target - _chingShiftX) < 0.5) _chingShiftX = target;
-      const dirty = _chingShiftX !== _chingShiftApplied
-        || (_chingShiftX > 0 && (vw !== _chingShiftW || vh !== _chingShiftH));
-      if (!dirty) return;
-      _chingShiftApplied = _chingShiftX;
-      _chingShiftW = vw;
-      _chingShiftH = vh;
-      if (_chingShiftX > 0.01) camera.setViewOffset(vw, vh, _chingShiftX, 0, vw, vh);
-      else camera.clearViewOffset();
-    };
+    // Deep links (/torus, /chingsphere) open straight into the settled explore
+    // view — the zoom transition only plays when arriving from the galaxy.
+    if (_initialChingFocused) {
+      chingSphere.setMode('explore', { instant: true });
+      const center = chingSphere.getWorldPosition();
+      camera.position.copy(center).addScaledVector(
+        CHING_CAMERA_DIR,
+        chingFitDistance(measureChingStage(), camera.fov),
+      );
+      orbitControls.target.copy(center);
+      zoomTransition.smoothLookTarget.copy(center);
+      orbitControls.minDistance = 2.8;
+      orbitControls.maxDistance = 16;
+      orbitControls.enabled = true;
+      orbitControls.update();
+      renderer.domElement.style.pointerEvents = 'auto';
+      chingSphere.update(0, 0, camera);
+    } else if (_initialFocused) {
+      torusKnot.setMode('explore', { instant: true });
+      const center = torusKnot.getWorldPosition();
+      camera.position.set(center.x, center.y, center.z + 4.5);
+      orbitControls.target.copy(center);
+      zoomTransition.smoothLookTarget.copy(center);
+      orbitControls.enabled = true;
+      orbitControls.update();
+      renderer.domElement.style.pointerEvents = 'auto';
+    }
 
     const animate = () => {
       animationId = requestAnimationFrame(animate);
@@ -519,13 +556,22 @@ export default function ThreeBackground({
         if (chingFocused) {
           orbitControls.enabled = false;
           orbitControls.autoRotate = false;
+          orbitControls.minDistance = 2.8;
+          orbitControls.maxDistance = 16;
           _chingZoomDone = false;
-          zoomTransition.startZoomIn(camera.position, chingSphere.getWorldPosition(), CHING_CAMERA_DIR);
+          zoomTransition.startZoomIn(
+            camera.position,
+            chingSphere.getWorldPosition(),
+            CHING_CAMERA_DIR,
+            chingFitDistance(measureChingStage(), camera.fov),
+          );
           renderer.domElement.style.pointerEvents = 'auto';
         } else {
           _chingZoomDone = false;
           orbitControls.enabled = false;
           orbitControls.autoRotate = false;
+          orbitControls.minDistance = 2.8;
+          orbitControls.maxDistance = 12;
           renderer.domElement.style.pointerEvents = cockpit.isActive ? 'auto' : 'none';
           renderer.domElement.style.cursor = '';
           _lastChingCursor = '';
@@ -554,7 +600,12 @@ export default function ThreeBackground({
           } else {
             // The zoom-in was paused by 2D mode — run it from the canonical angle.
             orbitControls.enabled = false;
-            zoomTransition.startZoomIn(camera.position, chingSphere.getWorldPosition(), CHING_CAMERA_DIR);
+            zoomTransition.startZoomIn(
+              camera.position,
+              chingSphere.getWorldPosition(),
+              CHING_CAMERA_DIR,
+              chingFitDistance(measureChingStage(), camera.fov),
+            );
           }
         }
       }
@@ -617,6 +668,7 @@ export default function ThreeBackground({
         torusKnot.update(t, dt);
         chingSphere.update(t, dt, camera);
         saucer.update(t, dt);
+        slime.update(t, dt);
         themeToggle.group.visible = false; // hide in cockpit
         themeToggle.update(dt);
 
@@ -700,13 +752,13 @@ export default function ThreeBackground({
       logoTrio.group.visible = !focused && !chingFocused;
 
       // ── Hover detection ──
-      const { hoveredCube, hitTorus, hitChing, hitSaucer, hitToggle } = hoverManager.update(
+      const { hoveredCube, hitTorus, hitChing, hitSaucer, hitSlime, hitToggle } = hoverManager.update(
         sceneCamera.pointer, camera, focused || chingFocused, _markerDragging, cockpit.isActive, previewKey,
       );
 
       // ── 3D hover labels (star-map style) ──
       labelManager.update(
-        { hitTorus, hitChing, hitSaucer, hitToggle },
+        { hitTorus, hitChing, hitSaucer, hitSlime, hitToggle },
         dt,
         focused || chingFocused || cockpit.isActive,
       );
@@ -745,6 +797,7 @@ export default function ThreeBackground({
         torusKnot.update(t, dt);
         chingSphere.update(t, dt, camera);
         saucer.update(t, dt);
+        slime.update(t, dt);
         themeToggle.update(dt);
       }
       torusKnot.setPreviewVisible(!chingFocused);
@@ -758,9 +811,6 @@ export default function ThreeBackground({
         torusKnot.rebuild(current);
         onTorusParamsChangeRef.current?.(torusKnot.getState());
       }
-
-      // ── Centre the sphere in the space left of the inspector ──
-      _updateChingViewOffset(chingFocused && !ching2d, stepDt);
 
       // ── Render with shake + bloom ──
       postProcessing.render(galaxyManager.getShake());
@@ -793,6 +843,7 @@ export default function ThreeBackground({
       sceneCamera.dispose();
       galaxyManager.dispose();
       saucer.dispose();
+      slime.dispose();
       cubeField.dispose();
       logoTrio.dispose();
       torusKnot.dispose();

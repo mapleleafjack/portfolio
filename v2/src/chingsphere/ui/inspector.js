@@ -121,6 +121,8 @@ function renderTransform(vm, state, model, dispatch, liveRef, getState) {
     const changed = Boolean(state.lineMask & (1 << lineIndex));
     const before = selected.lines[lineIndex];
     const after = displayLines[lineIndex];
+    const beforeState = before ? 'Yang' : 'Yin';
+    const afterState = after ? 'Yang' : 'Yin';
     lineToggles.push(
       el(
         'button',
@@ -128,15 +130,30 @@ function renderTransform(vm, state, model, dispatch, liveRef, getState) {
           class: `line-toggle${changed ? ' is-changed' : ''}`,
           type: 'button',
           'aria-pressed': changed ? 'true' : 'false',
-          title: `Flip line ${lineIndex + 1} (${before ? 'Yang' : 'Yin'} → ${after ? 'Yang' : 'Yin'})`,
+          'aria-label': `Line ${lineIndex + 1}: ${changed ? `${beforeState} flipped to ${afterState}` : afterState}`,
+          title: changed
+            ? `Flip line ${lineIndex + 1} back (${afterState} → ${beforeState})`
+            : `Flip line ${lineIndex + 1} (${beforeState} → ${after ? 'Yin' : 'Yang'})`,
           onClick: () => dispatch(actions.toggleLine(lineIndex)),
         },
         el('span', { class: 'line-toggle__num' }, String(lineIndex + 1)),
-        lineElement(after),
+        el(
+          'span',
+          { class: 'line-toggle__visual', 'aria-hidden': 'true' },
+          changed
+            ? [
+                el('span', { class: 'line-toggle__was' }, lineElement(before)),
+                el('span', { class: 'line-toggle__arrow' }, '→'),
+              ]
+            : null,
+          el('span', { class: 'line-toggle__now' }, lineElement(after)),
+        ),
         el(
           'span',
           { class: 'line-toggle__state' },
-          changed ? `${before ? 'Yang' : 'Yin'} → ${after ? 'Yang' : 'Yin'}` : after ? 'Yang' : 'Yin',
+          changed
+            ? [el('span', { class: 'line-toggle__from' }, beforeState), ' → ', el('span', { class: 'line-toggle__to' }, afterState)]
+            : afterState,
         ),
       ),
     );
@@ -146,26 +163,49 @@ function renderTransform(vm, state, model, dispatch, liveRef, getState) {
     ? el(
         'div',
         { class: 'target' },
-        glyphElement(displayLines, { color: levelColor(vm.target.yangCount), className: 'glyph--sm' }),
+        el(
+          'div',
+          { class: 'target__badge' },
+          glyphElement(displayLines, { color: levelColor(vm.target.yangCount), className: 'glyph--sm' }),
+        ),
         el(
           'div',
           { class: 'target__text' },
+          el('div', { class: 'target__eyebrow' }, 'Target'),
           el(
             'div',
             { class: 'target__top' },
-            el('span', { class: 'target__label' }, 'Target'),
             el('span', { class: 'target__id' }, `#${vm.target.id}`),
             el('span', { class: 'target__name' }, vm.target.name),
             el('span', { class: 'target__cn' }, vm.target.chinese),
           ),
           el(
             'div',
-            { class: 'target__meta' },
-            `${vm.changedLines.length} line${vm.changedLines.length === 1 ? '' : 's'} changed (${vm.changedLines.join(', ')}) · ${vm.paths.length} possible ordering${vm.paths.length === 1 ? '' : 's'}${vm.multi ? ` · ${vm.subcube.intermediateIds.length} intermediate states` : ''}`,
+            { class: 'target__stats' },
+            el(
+              'span',
+              { class: 'stat-chip', title: `Changed lines: ${vm.changedLines.join(', ')}` },
+              el('b', {}, String(vm.changedLines.length)),
+              vm.changedLines.length === 1 ? ' line' : ' lines',
+            ),
+            el(
+              'span',
+              { class: 'stat-chip', title: 'Equivalent orderings of the changed lines' },
+              el('b', {}, String(vm.paths.length)),
+              vm.paths.length === 1 ? ' ordering' : ' orderings',
+            ),
+            vm.multi
+              ? el(
+                  'span',
+                  { class: 'stat-chip', title: 'Distinct intermediate hexagrams across all orderings' },
+                  el('b', {}, String(vm.subcube.intermediateIds.length)),
+                  ' intermediate',
+                )
+              : null,
           ),
         ),
       )
-    : el('div', { class: 'hint-inline' }, 'Toggle any line to choose a transformation target, or use “Path to…” to pick one in the visualization.');
+    : el('div', { class: 'hint-inline' }, 'Flip a line above to set a destination, or pick one in the visualization.');
 
   const pickBanner = state.pickTarget
     ? el(
@@ -185,10 +225,29 @@ function renderTransform(vm, state, model, dispatch, liveRef, getState) {
     el(
       'div',
       { class: 'transform-actions' },
-      el('button', { class: 'btn btn--ghost', type: 'button', onClick: () => dispatch(actions.startPickTarget()) }, 'Path to…'),
-      state.lineMask !== 0
-        ? el('button', { class: 'btn btn--ghost', type: 'button', onClick: () => dispatch(actions.resetTransform()) }, 'Reset lines')
-        : null,
+      el(
+        'button',
+        {
+          class: 'btn',
+          type: 'button',
+          title: 'Choose the destination hexagram in the visualization',
+          onClick: () => dispatch(actions.startPickTarget()),
+        },
+        el('span', { class: 'btn__icon', 'aria-hidden': 'true' }, '◎'),
+        'Pick target',
+      ),
+      el(
+        'button',
+        {
+          class: 'btn btn--ghost',
+          type: 'button',
+          title: 'Clear the changed lines',
+          disabled: state.lineMask === 0,
+          onClick: () => dispatch(actions.resetTransform()),
+        },
+        el('span', { class: 'btn__icon', 'aria-hidden': 'true' }, '↺'),
+        'Reset lines',
+      ),
     ),
     pickBanner,
     pathBlock,
@@ -203,84 +262,123 @@ function renderPathPlayer(vm, state, model, dispatch, liveRef, getState) {
 
   const chip = (id, nodeIndex) => {
     const hex = model.byId.get(id);
-    const chipEl = el('span', { class: 'path-node', title: `#${hex.id} ${hex.name}` }, `#${hex.id}`);
+    const chipEl = el(
+      'button',
+      {
+        class: 'path-node',
+        type: 'button',
+        title: `Step ${nodeIndex} · #${hex.id} ${hex.name}`,
+        'aria-label': `Jump to step ${nodeIndex}: #${hex.id} ${hex.name}`,
+        onClick: () => dispatch(actions.setPathStep(nodeIndex, false)),
+      },
+      `#${hex.id}`,
+    );
     nodeEls.push({ el: chipEl, nodeIndex });
     return chipEl;
   };
 
   const chainParts = [chip(vm.path.hexagramIds[0], 0)];
   vm.path.steps.forEach((step, index) => {
-    const edgeEl = el('span', { class: 'path-edge' }, `L${step.line}`);
+    const edgeEl = el('span', { class: 'path-edge', title: `Change line ${step.line}`, 'aria-hidden': 'true' }, `L${step.line}`);
     edgeEls.push({ el: edgeEl, stepIndex: index });
     chainParts.push(edgeEl, chip(step.toId, index + 1));
   });
 
-  const orderingNav = el(
-    'div',
-    { class: 'path-nav' },
-    el(
-      'button',
-      {
-        class: 'icon-btn',
-        type: 'button',
-        title: 'Previous ordering',
-        'aria-label': 'Previous ordering',
-        disabled: count <= 1,
-        onClick: () => dispatch(actions.setPathIndex((vm.pathOrderIndex - 1 + count) % count)),
-      },
-      '‹',
-    ),
-    el('span', { class: 'path-nav__label' }, `Ordering ${vm.pathOrderIndex + 1} / ${count}`),
-    el(
-      'button',
-      {
-        class: 'icon-btn',
-        type: 'button',
-        title: 'Next ordering',
-        'aria-label': 'Next ordering',
-        disabled: count <= 1,
-        onClick: () => dispatch(actions.setPathIndex((vm.pathOrderIndex + 1) % count)),
-      },
-      '›',
-    ),
-  );
+  const orderingNav =
+    count <= 1
+      ? el('span', { class: 'path-nav__label' }, 'Only ordering')
+      : el(
+          'div',
+          { class: 'path-nav', role: 'group', 'aria-label': 'Path ordering' },
+          el(
+            'button',
+            {
+              class: 'icon-btn',
+              type: 'button',
+              title: 'Previous ordering',
+              'aria-label': 'Previous ordering',
+              onClick: () => dispatch(actions.setPathIndex((vm.pathOrderIndex - 1 + count) % count)),
+            },
+            '‹',
+          ),
+          el('span', { class: 'path-nav__label' }, `Ordering ${vm.pathOrderIndex + 1} / ${count}`),
+          el(
+            'button',
+            {
+              class: 'icon-btn',
+              type: 'button',
+              title: 'Next ordering',
+              'aria-label': 'Next ordering',
+              onClick: () => dispatch(actions.setPathIndex((vm.pathOrderIndex + 1) % count)),
+            },
+            '›',
+          ),
+        );
 
-  const statusEl = el('div', { class: 'path-status' });
+  const helpBlock =
+    count > 1
+      ? el(
+          'details',
+          { class: 'path-help' },
+          el('summary', { class: 'path-help__summary' }, `All ${count} orderings are equivalent`),
+          el(
+            'p',
+            { class: 'path-help__body' },
+            `No chronological order is implied. Every ordering — through ${vm.subcube.intermediateIds.length} distinct intermediate hexagrams — is shown together in the ${state.viewMode === '2d' ? 'diagram' : 'sphere'}.`,
+          ),
+        )
+      : null;
+
+  const statusStepEl = el('span', { class: 'path-status__step' });
+  const statusNameEl = el('span', { class: 'path-status__name' });
+  const statusEl = el('div', { class: 'path-status' }, statusStepEl, statusNameEl);
+
+  const playIcon = el('span', { class: 'btn__icon', 'aria-hidden': 'true' }, '▶');
+  const playLabel = el('span', {}, 'Play');
   const playBtn = el(
     'button',
     {
       class: 'btn btn--primary',
       type: 'button',
+      title: count > 1 ? 'Play all orderings in a loop' : 'Play this mutation path',
       onClick: () => {
         const currentState = getState();
         if (currentState.pathPlaying) dispatch(actions.stopPath());
         else dispatch(actions.playPath(len));
       },
     },
-    '▶ Play',
+    playIcon,
+    playLabel,
   );
   const resetBtn = el(
     'button',
     {
       class: 'btn btn--ghost',
       type: 'button',
+      title: 'Return to the start of this ordering',
       onClick: () => dispatch(actions.setPathStep(0, false)),
     },
-    '↺ Reset path',
+    el('span', { class: 'btn__icon', 'aria-hidden': 'true' }, '↺'),
+    'Reset path',
   );
   const playControls = el('div', { class: 'path-play' }, playBtn, resetBtn);
 
   function updatePath(vmNow, stateNow) {
     for (const { el: nodeEl, nodeIndex } of nodeEls) {
       nodeEl.classList.toggle('is-reached', nodeIndex <= vmNow.pathStep);
-      nodeEl.classList.toggle('is-current', nodeIndex === vmNow.pathStep);
+      const isCurrent = nodeIndex === vmNow.pathStep;
+      nodeEl.classList.toggle('is-current', isCurrent);
+      if (isCurrent) nodeEl.setAttribute('aria-current', 'step');
+      else nodeEl.removeAttribute('aria-current');
     }
     for (const { el: edgeEl, stepIndex } of edgeEls) {
       edgeEl.classList.toggle('is-traversed', stepIndex < vmNow.pathStep);
     }
     const current = vmNow.pathNode ?? vmNow.selected;
-    statusEl.textContent = `Step ${vmNow.pathStep} / ${vmNow.path.steps.length} · #${current.id} ${current.name}`;
-    playBtn.textContent = stateNow.pathPlaying ? '■ Stop' : '▶ Play';
+    statusStepEl.textContent = `Step ${vmNow.pathStep} of ${vmNow.path.steps.length}`;
+    statusNameEl.textContent = `#${current.id} ${current.name}`;
+    playIcon.textContent = stateNow.pathPlaying ? '■' : '▶';
+    playLabel.textContent = stateNow.pathPlaying ? 'Stop' : 'Play';
     resetBtn.disabled = vmNow.pathStep === 0 && !stateNow.pathPlaying;
   }
   updatePath(vm, state);
@@ -289,15 +387,9 @@ function renderPathPlayer(vm, state, model, dispatch, liveRef, getState) {
   return el(
     'div',
     { class: 'path' },
-    el(
-      'div',
-      { class: 'note' },
-      count === 1
-        ? 'A single-line mutation has exactly one ordering.'
-        : `All ${count} orderings of the ${len} changed lines are equivalent; no chronological order is implied. Every ordering — through ${vm.subcube.intermediateIds.length} distinct intermediate hexagrams — is shown together in the ${state.viewMode === '2d' ? 'diagram' : 'sphere'}.`,
-    ),
-    orderingNav,
+    el('div', { class: 'path__head' }, el('h4', { class: 'path__title' }, 'Mutation path'), orderingNav),
     el('div', { class: 'path-chain' }, chainParts),
+    helpBlock,
     statusEl,
     playControls,
   );

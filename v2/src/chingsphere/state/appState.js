@@ -143,11 +143,20 @@ export function appReducer(state, action) {
     case ActionType.ADVANCE_PATH: {
       if (!state.pathPlaying) return state;
       const length = action.pathLength ?? 0;
-      const nextStep = Math.min(state.pathStep + 1, length);
+      const count = Math.max(1, action.pathCount ?? 1);
+      if (state.pathStep < length) {
+        const nextStep = state.pathStep + 1;
+        return {
+          ...state,
+          pathStep: nextStep,
+          pathPlaying: count > 1 || nextStep < length,
+        };
+      }
+      // Every ordering has been played: loop on to the next one.
       return {
         ...state,
-        pathStep: nextStep,
-        pathPlaying: nextStep < length,
+        pathIndex: ((state.pathIndex + 1) % count + count) % count,
+        pathStep: 0,
       };
     }
     case ActionType.SET_LEVEL_HOVER: {
@@ -194,7 +203,7 @@ export const actions = {
   setPathStep: (step, playing) => ({ type: ActionType.SET_PATH_STEP, step, playing }),
   playPath: (pathLength) => ({ type: ActionType.PLAY_PATH, pathLength }),
   stopPath: () => ({ type: ActionType.STOP_PATH }),
-  advancePath: (pathLength) => ({ type: ActionType.ADVANCE_PATH, pathLength }),
+  advancePath: (pathLength, pathCount = 1) => ({ type: ActionType.ADVANCE_PATH, pathLength, pathCount }),
   setLevelHover: (level) => ({ type: ActionType.SET_LEVEL_HOVER, level }),
   setLevelLock: (level) => ({ type: ActionType.SET_LEVEL_LOCK, level }),
   toggleShowAllEdges: () => ({ type: ActionType.TOGGLE_SHOW_ALL_EDGES }),

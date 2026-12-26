@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createSphereModel } from '../src/model/sphere.js';
-import { appReducer, createInitialState, actions } from '../src/state/appState.js';
-import { selectViewModel, selectRoles } from '../src/state/selectors.js';
-import { layoutFlatNodes } from '../src/view/flat.js';
+import { createSphereModel } from '../model/sphere.js';
+import { appReducer, createInitialState, actions } from '../state/appState.js';
+import { selectViewModel, selectRoles } from '../state/selectors.js';
+import { layoutFlatNodes } from '../view/flat.js';
 
 const model = createSphereModel();
 
@@ -58,6 +58,24 @@ test('playback advances to the target and replays from the start', () => {
   state = appReducer(state, actions.playPath(2));
   assert.equal(state.pathStep, 0);
   assert.equal(state.pathPlaying, true);
+});
+
+test('playback loops through every ordering until stopped', () => {
+  // Two differing lines → 2 orderings, each 2 steps long.
+  let state = run([actions.select(41), actions.toggleLine(0), actions.toggleLine(3), actions.playPath(2)]);
+  for (let tick = 0; tick < 3; tick += 1) state = appReducer(state, actions.advancePath(2, 2));
+  assert.equal(state.pathIndex, 1);
+  assert.equal(state.pathStep, 0);
+  assert.equal(state.pathPlaying, true);
+
+  for (let tick = 0; tick < 3; tick += 1) state = appReducer(state, actions.advancePath(2, 2));
+  assert.equal(state.pathIndex, 0);
+  assert.equal(state.pathStep, 0);
+  assert.equal(state.pathPlaying, true);
+
+  const stopped = appReducer(state, actions.stopPath());
+  assert.equal(stopped.pathPlaying, false);
+  assert.equal(stopped.pathStep, 0);
 });
 
 test('picking a path destination uses the structural key mask', () => {

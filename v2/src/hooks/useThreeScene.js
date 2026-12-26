@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import PostProcessing from '../components/three/scene/PostProcessing';
-import { ORBIT_CONTROLS } from '../../chingsphere/src/view/orbitControls.js';
+import { ORBIT_CONTROLS } from '../chingsphere/view/orbitControls.js';
 
 /**
  * useThreeScene — creates and manages the Three.js scene lifecycle.

@@ -1,11 +1,12 @@
 /**
- * HoverManager — raycaster-based hover detection across cubes, torus, ching sphere, saucer, and theme toggle.
+ * HoverManager — raycaster-based hover detection across cubes, torus, ching sphere, saucer, slime, and theme toggle.
  *
  * Handles:
  *  - Shared raycaster hit-testing across all scene objects
  *  - Hover glow application on torus (preview mode only)
  *  - Hover glow application on ching sphere (preview mode only)
  *  - Hover glow application on flying saucer (preview mode only)
+ *  - Hover glow application on the floating slime (preview mode only)
  *  - Cursor style management (pointer, grabbing, default)
  *
  * Does NOT own the raycaster (shared, created by orchestrator).
@@ -18,14 +19,16 @@ export default class HoverManager {
    * @param {import('./FlyingSaucer').default} saucer
    * @param {import('./ThemeToggle').default} [themeToggle]
    * @param {import('./ChingSphere').default} [chingSphere]
+   * @param {import('./Slime').default} [slime]
    */
-  constructor(raycaster, cubeField, torusKnot, saucer, themeToggle = null, chingSphere = null) {
+  constructor(raycaster, cubeField, torusKnot, saucer, themeToggle = null, chingSphere = null, slime = null) {
     this._raycaster = raycaster;
     this._cubeField = cubeField;
     this._torusKnot = torusKnot;
     this._saucer = saucer;
     this._themeToggle = themeToggle;
     this._chingSphere = chingSphere;
+    this._slime = slime;
   }
 
   /**
@@ -37,7 +40,7 @@ export default class HoverManager {
    * @param {boolean} isCockpitActive — whether cockpit mode is active
    * @param {string|null} [previewTarget] — key of an object previewed from the nav
    *   ('/chingsphere', '/torus', '/flyingsaucer' or 'theme')
-   * @returns {{ hoveredCube: THREE.Object3D|null, hitTorus: boolean, hitChing: boolean, hitSaucer: boolean, hitToggle: boolean }}
+   * @returns {{ hoveredCube: THREE.Object3D|null, hitTorus: boolean, hitChing: boolean, hitSaucer: boolean, hitSlime: boolean, hitToggle: boolean }}
    */
   update(pointer, camera, isFocused, isMarkerDragging, isCockpitActive, previewTarget = null) {
     this._raycaster.setFromCamera(pointer, camera);
@@ -45,12 +48,14 @@ export default class HoverManager {
     const saucerTargets = this._saucer.getRayTargets();
     const toggleTargets = this._themeToggle ? this._themeToggle.getRayTargets() : [];
     const chingTargets = this._chingSphere ? this._chingSphere.getRayTargets() : [];
+    const slimeTargets = this._slime ? this._slime.getRayTargets() : [];
     const rayTargets = [
       ...visibleCubes,
       ...this._torusKnot.getRayTargets(),
       ...chingTargets,
       ...saucerTargets,
       ...toggleTargets,
+      ...slimeTargets,
     ];
     const intersects = this._raycaster.intersectObjects(rayTargets);
     const firstHit = intersects.length > 0 ? intersects[0].object : null;
@@ -59,17 +64,22 @@ export default class HoverManager {
     const hitChing = this._chingSphere ? this._chingSphere.isHit(firstHit) : false;
     const hitSaucer = firstHit && firstHit.userData && firstHit.userData.isSaucer;
     const hitToggle = this._themeToggle && toggleTargets.includes(firstHit);
-    const hoveredCube = !hitTorus && !hitChing && !hitSaucer && !hitToggle && firstHit ? firstHit : null;
+    const hitSlime = this._slime && slimeTargets.includes(firstHit);
+    const hoveredCube = !hitTorus && !hitChing && !hitSaucer && !hitToggle && !hitSlime && firstHit
+      ? firstHit
+      : null;
 
     // Nav hover preview lights up the matching object as if it were hovered.
     const activeTorus = (hitTorus || previewTarget === '/torus') && !isFocused;
     const activeChing = (hitChing || previewTarget === '/chingsphere') && !isFocused;
     const activeSaucer = (hitSaucer || previewTarget === '/flyingsaucer') && !isFocused && !isCockpitActive;
+    const activeSlime = (hitSlime || previewTarget === '/slime') && !isFocused && !isCockpitActive;
     const activeToggle = (hitToggle || previewTarget === 'theme') && !isFocused && !isCockpitActive;
 
     this._torusKnot.applyHover(activeTorus);
     if (this._chingSphere) this._chingSphere.applyHover(activeChing);
     this._saucer.applyHover(activeSaucer);
+    if (this._slime) this._slime.applyHover(activeSlime);
     if (this._themeToggle) this._themeToggle.applyHover(activeToggle);
 
     // Cursor management (pointer hits only so a keyboard-focused nav link
@@ -82,6 +92,8 @@ export default class HoverManager {
       document.body.style.cursor = 'pointer';
     } else if (hitChing && !isFocused && !isCockpitActive) {
       document.body.style.cursor = 'pointer';
+    } else if (hitSlime && !isFocused && !isCockpitActive) {
+      document.body.style.cursor = 'pointer';
     } else if (!hitTorus && !hoveredCube) {
       document.body.style.cursor = '';
     }
@@ -91,6 +103,7 @@ export default class HoverManager {
       hitTorus: activeTorus,
       hitChing: activeChing,
       hitSaucer: activeSaucer,
+      hitSlime: activeSlime,
       hitToggle: activeToggle,
     };
   }

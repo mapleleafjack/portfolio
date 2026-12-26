@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
-import { PRESETS, DEFAULT_STATE } from '../three/torus/TorusKnotData';
+import { MORPH_PRESETS, PRESETS } from '../../torus/data/presets';
+import { selectMorphPreset } from '../../torus/state/selectors';
 
 /**
  * Bottom control bar — light glassmorphic, matches app aesthetic.
@@ -47,13 +48,9 @@ export default function TorusControlsPanel({
     </div>
   );
 
-  const morphPresets = params.morphPresets || DEFAULT_STATE.morphPresets;
-  const morphIdx = (params.morphValue ?? 0) * (morphPresets.length - 1);
-  const morphLabel = () => {
-    const idx = Math.round(morphIdx);
-    const pr = morphPresets[Math.min(idx, morphPresets.length - 1)];
-    return pr ? `(${pr.p}, ${pr.q})` : '';
-  };
+  const morphValue = params.morphValue ?? 0;
+  const morphIdx = morphValue * (MORPH_PRESETS.length - 1);
+  const morphLabel = selectMorphPreset(morphValue).label;
 
   return (
     <>
@@ -122,19 +119,14 @@ export default function TorusControlsPanel({
         <div className="tc-controls-grid">
           <div className="tc-group tc-morph-group">
             <label>🧬 Morph Shape</label>
-            <input type="range" min={0} max={morphPresets.length - 1} step={0.001}
+            <input type="range" min={0} max={MORPH_PRESETS.length - 1} step={0.001}
               value={morphIdx}
               onChange={e => {
-                const raw = parseFloat(e.target.value);
-                const mv = raw / (morphPresets.length - 1);
-                const idxF = mv * (morphPresets.length - 1);
-                const lo = Math.floor(idxF), hi = Math.min(lo + 1, morphPresets.length - 1);
-                const frac = idxF - lo;
-                const newP = morphPresets[lo].p + (morphPresets[hi].p - morphPresets[lo].p) * frac;
-                const newQ = morphPresets[lo].q + (morphPresets[hi].q - morphPresets[lo].q) * frac;
-                onParamsChange?.({ morphValue: mv, p: newP, q: newQ });
+                const mv = parseFloat(e.target.value) / (MORPH_PRESETS.length - 1);
+                const { p, q } = selectMorphPreset(mv);
+                onParamsChange?.({ morphValue: mv, p, q });
               }} />
-            <span className="tc-val">{morphLabel()}</span>
+            <span className="tc-val">{morphLabel}</span>
           </div>
           {slider('p', 'p', 1, 9, 0.01, v => parseFloat(v).toFixed(2))}
           {slider('q', 'q', 1, 9, 0.01, v => parseFloat(v).toFixed(2))}

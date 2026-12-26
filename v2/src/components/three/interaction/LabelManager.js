@@ -1,7 +1,7 @@
 /**
  * LabelManager — star-map-style 3D hover labels via CSS2DRenderer.
  *
- * Each interactive object (torus, ching sphere, saucer, theme toggle) gets:
+ * Each interactive object (torus, ching sphere, saucer, slime, theme toggle) gets:
  *   - A thin connector line (THREE.Line) from the object to an offset point below
  *   - A CSS2DObject label with constant-size readable text
  *   - A tiny anchor dot at the object's position
@@ -36,6 +36,12 @@ const LABEL_DEFS = [
     name: 'Flying Saucer',
     offsetY: -0.45,
     dotColor: 0x88ccff,
+  },
+  {
+    key: 'slime',
+    name: 'Slime',
+    offsetY: -0.40,
+    dotColor: 0x7dffb0,
   },
   {
     key: 'toggle',
@@ -92,8 +98,9 @@ export default class LabelManager {
    * @param {THREE.Scene} mainScene — the main WebGL scene (for connector lines & dots)
    * @param {THREE.Camera} camera — the main perspective camera
    * @param {import('./ChingSphere').default} [chingSphere]
+   * @param {import('./Slime').default} [slime]
    */
-  constructor(torusKnot, saucer, themeToggle, mainScene, camera, chingSphere = null) {
+  constructor(torusKnot, saucer, themeToggle, mainScene, camera, chingSphere = null, slime = null) {
     this._torusKnot = torusKnot;
     this._saucer = saucer;
     this._themeToggle = themeToggle;
@@ -108,6 +115,7 @@ export default class LabelManager {
       torus: torusKnot,
       ching: chingSphere,
       saucer,
+      slime,
       toggle: themeToggle,
     };
 
@@ -206,7 +214,7 @@ export default class LabelManager {
   // ═══════════════════════════════════════════════════════
 
   /**
-   * @param {{ hitTorus: boolean, hitChing?: boolean, hitSaucer: boolean, hitToggle: boolean }} hoverState
+   * @param {{ hitTorus: boolean, hitChing?: boolean, hitSaucer: boolean, hitSlime?: boolean, hitToggle: boolean }} hoverState
    * @param {number} dt — delta time in seconds
    * @param {boolean} hideAll — force-hide all labels (explore mode / cockpit)
    */
@@ -215,6 +223,7 @@ export default class LabelManager {
       torus: hoverState.hitTorus,
       ching: hoverState.hitChing,
       saucer: hoverState.hitSaucer,
+      slime: hoverState.hitSlime,
       toggle: hoverState.hitToggle,
     };
 

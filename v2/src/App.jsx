@@ -8,7 +8,6 @@ import TorusInfoPanel from './components/ui/TorusInfoPanel';
 import TorusControlsPanel from './components/ui/TorusControlsPanel';
 import ChingSphereUI from './components/ui/ChingSphereUI';
 import { chingStore, chingActions } from './components/three/chingsphere/chingSphereStore';
-import { PRESETS as TORUS_PRESETS } from './components/three/torus/TorusKnotData';
 import { TorusProvider, useTorus } from './context/TorusContext';
 import { ThemeProvider } from './context/ThemeContext';
 
@@ -34,8 +33,9 @@ function AppContent() {
     openTorus,
     closeTorus,
     updateTorusParams,
-    applyPreset,
+    togglePreset,
     resetTorusParams,
+    syncEngineParams,
   } = useTorus();
 
   const navigate = useNavigate();
@@ -74,7 +74,7 @@ function AppContent() {
         closeTorus();
         return;
       }
-      // Ching sphere Esc order (matches the standalone app):
+      // Ching sphere Esc order:
       // cancel pick → clear selection → unlock level → leave explore.
       const state = chingStore.getState();
       if (state.pickTarget) chingStore.dispatch(chingActions.cancelPickTarget());
@@ -88,39 +88,15 @@ function AppContent() {
 
   // ── Engine state sync callback ──────────────────────
   const handleEngineStateChange = useCallback((engineState) => {
-    // Sync engine-driven state changes back to React (e.g. marker-driven geometry).
-    // activePreset is a React-only UI concern — never synced from the engine.
-    if (engineState) {
-      updateTorusParams({
-        p: engineState.p,
-        q: engineState.q,
-      });
-    }
-  }, [updateTorusParams]);
+    // Sync engine-driven state changes back to the store (e.g. marker-driven
+    // geometry). activePreset is a UI concern — never synced from the engine.
+    if (engineState) syncEngineParams({ p: engineState.p, q: engineState.q });
+  }, [syncEngineParams]);
 
   // ── Preset selection handler ────────────────────────
   const handlePresetSelect = useCallback((idx) => {
-    const presets = TORUS_PRESETS;
-    if (idx < 0 || idx >= presets.length) return;
-    if (idx === torusParams.activePreset) {
-      // Deselect — reset to defaults
-      resetTorusParams();
-    } else {
-      applyPreset(idx, presets[idx].params);
-    }
-  }, [torusParams.activePreset, applyPreset, resetTorusParams]);
-
-  // ── Param change from controls (sliders, toggles) ───
-  const handleParamsChange = useCallback((partial) => {
-    // Mark preset as deselected when user manually changes params
-    if (partial.p !== undefined || partial.q !== undefined
-        || partial.radius !== undefined || partial.tube !== undefined
-        || partial.color !== undefined) {
-      updateTorusParams({ ...partial, activePreset: -1 });
-    } else {
-      updateTorusParams(partial);
-    }
-  }, [updateTorusParams]);
+    togglePreset(idx);
+  }, [togglePreset]);
 
   return (
     <>
@@ -209,7 +185,7 @@ function AppContent() {
           <TorusControlsPanel
             params={torusParams}
             activePreset={torusParams.activePreset ?? -1}
-            onParamsChange={handleParamsChange}
+            onParamsChange={updateTorusParams}
             onPresetSelect={handlePresetSelect}
             onReset={resetTorusParams}
           />

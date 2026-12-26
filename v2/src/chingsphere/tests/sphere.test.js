@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createSphereModel } from '../src/model/sphere.js';
-import { validateSphere } from '../src/model/validation.js';
-import * as H from '../src/model/hexagrams.js';
-import * as G from '../src/model/geometry.js';
+import { createSphereModel } from '../model/sphere.js';
+import { validateSphere } from '../model/validation.js';
+import * as H from '../model/hexagrams.js';
+import * as G from '../model/geometry.js';
 
 const model = createSphereModel();
 const byId = (id) => model.byId.get(id);

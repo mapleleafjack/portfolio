@@ -11,10 +11,12 @@ src/
 ├── index.css             # Tailwind + CSS custom properties (theme tokens)
 ├── context/              # React contexts
 │   ├── ThemeContext.jsx   # Dark/light/system theme
-│   └── TorusContext.jsx   # Torus knot explorer state
+│   └── TorusContext.jsx   # React bridge over the torus store (useSyncExternalStore)
 ├── hooks/
 │   ├── usePrefersReducedMotion.js  # prefers-reduced-motion media query
 │   └── useThreeScene.js            # Three.js scene lifecycle hook
+├── chingsphere/          # I Ching Sphere core (data, model, state, DOM adapters, tests)
+├── torus/                # Torus knot core (presets, geometry, state, tests)
 ├── pages/                # Route-level page components (lazy-loaded)
 │   ├── Home.jsx
 │   ├── Work.jsx
@@ -34,8 +36,8 @@ src/
 │   │   └── ChingSphereUI.jsx  # I Ching Sphere explore overlay
 │   └── three/              # Three.js scene modules
 │       ├── shared.js        # Colour & theme utilities
-│       ├── torus/           # Torus knot explorer
-│       ├── chingsphere/     # I Ching Sphere scene object (model/state from ../chingsphere)
+│       ├── torus/           # Torus knot scene object (core in src/torus)
+│       ├── chingsphere/     # I Ching Sphere scene object (core in src/chingsphere)
 │       ├── scene/           # Scene objects (cubes, saucer, etc.)
 │       └── interaction/     # Hover, labels, zoom
 ├── styles/
@@ -45,7 +47,7 @@ src/
     └── colors.json          # Colour palette
 ```
 
-The standalone I Ching Sphere app lives in [`chingsphere/`](../chingsphere/README.md); the portfolio imports its pure model/state/adapters directly and opens the integrated explore view at `/chingsphere` (click the floating sphere in the galaxy or follow the direct link). The torus explorer and flying saucer cockpit are likewise addressable at `/torus` and `/flyingsaucer`.
+The I Ching Sphere core lives in [`src/chingsphere/`](./src/chingsphere/README.md); the galaxy scene and the explore overlay import its pure model/state/adapters directly and the explore view opens at `/chingsphere` (click the floating sphere in the galaxy or follow the direct link). The torus knot core lives in [`src/torus/`](./src/torus/README.md) (presets, pure geometry, reducer/store; `TorusContext` bridges the store into React) and its explorer opens at `/torus`. The flying saucer cockpit is likewise addressable at `/flyingsaucer`.
 
 ## Scripts
 
@@ -53,6 +55,7 @@ The standalone I Ching Sphere app lives in [`chingsphere/`](../chingsphere/READM
 - `npm run build` — Production build
 - `npm run preview` — Preview production build
 - `npm run lint` — Lint with ESLint
+- `npm test` — Run the chingsphere and torus core tests
 
 ## Site metadata
 

@@ -1,45 +1,18 @@
-import { createContext, useContext, useState, useCallback } from 'react';
+import { createContext, useCallback, useContext, useSyncExternalStore } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { PRESETS } from '../components/three/torus/TorusKnotData';
+import {
+  torusStore,
+  torusInitialState,
+  torusActions,
+} from '../components/three/torus/torusStore';
 
-// ── Random preset on each page load ────────────────────
-const PRESET_LIST = PRESETS || [];
-const randomPresetIdx = PRESET_LIST.length > 0
-  ? Math.floor(Math.random() * PRESET_LIST.length)
-  : -1;
-const randomPreset = randomPresetIdx >= 0 ? PRESET_LIST[randomPresetIdx] : null;
-
-const DEFAULT_TORUS_PARAMS = randomPreset
-  ? {
-      ...randomPreset.params,
-      tubularSegments: 200,
-      radialSegments: 24,
-      showWireframe: true,
-      showFieldLines: true,
-      showLattice: true,
-      morphValue: 0,
-      activePreset: randomPresetIdx,
-    }
-  : {
-      p: 2, q: 3,
-      radius: 2.5, tube: 0.7,
-      tubularSegments: 200, radialSegments: 24,
-      spinSpeed: 0,
-      color: '#9944dd',
-      metalness: 0.15, roughness: 0.5,
-      showWireframe: true,
-      showFieldLines: true,
-      showLattice: true,
-      fieldLineCount: 20,
-      particleSpeed: 0.7,
-      morphValue: 0,
-      activePreset: -1,
-    };
-
+// React bridge over the external torus store (`src/torus/state/`): the store
+// owns the state, this context exposes it via useSyncExternalStore and adds
+// the React Router navigation glue.
 const TorusContext = createContext(null);
 
 export function TorusProvider({ children }) {
-  const [torusParams, setTorusParams] = useState(DEFAULT_TORUS_PARAMS);
+  const torusParams = useSyncExternalStore(torusStore.subscribe, torusStore.getState);
   const navigate = useNavigate();
   const location = useLocation();
   const pathname = location.pathname.replace(/\/+$/, '') || '/';
@@ -50,20 +23,19 @@ export function TorusProvider({ children }) {
   const closeTorus = useCallback(() => navigate('/'), [navigate]);
 
   const updateTorusParams = useCallback((partial) => {
-    setTorusParams(prev => ({ ...prev, ...partial }));
+    torusStore.dispatch(torusActions.setParams(partial));
   }, []);
 
-  const applyPreset = useCallback((presetIdx, presetParams) => {
-    setTorusParams(prev => ({
-      ...prev,
-      ...presetParams,
-      activePreset: presetIdx,
-      morphValue: 0,
-    }));
+  const togglePreset = useCallback((index) => {
+    torusStore.dispatch(torusActions.togglePreset(index, torusInitialState));
   }, []);
 
   const resetTorusParams = useCallback(() => {
-    setTorusParams({ ...DEFAULT_TORUS_PARAMS });
+    torusStore.dispatch(torusActions.reset(torusInitialState));
+  }, []);
+
+  const syncEngineParams = useCallback((params) => {
+    torusStore.dispatch(torusActions.syncEngineParams(params));
   }, []);
 
   return (
@@ -73,8 +45,9 @@ export function TorusProvider({ children }) {
       openTorus,
       closeTorus,
       updateTorusParams,
-      applyPreset,
+      togglePreset,
       resetTorusParams,
+      syncEngineParams,
     }}>
       {children}
     </TorusContext.Provider>
@@ -87,5 +60,3 @@ export function useTorus() {
   if (!ctx) throw new Error('useTorus must be used within TorusProvider');
   return ctx;
 }
-
-export { DEFAULT_TORUS_PARAMS };
