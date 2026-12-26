@@ -50,6 +50,7 @@ export default class SceneCamera {
     this.isDragging = false;
     this.touchDragging = false;
     this._activePointerId = null;
+    this._activePointers = new Set();
     this._downPos = { x: 0, y: 0 };
     this._pointerMoved = false;
     this._lastDrag = { x: 0, y: 0 };
@@ -116,6 +117,7 @@ export default class SceneCamera {
       this.touchDragging = false;
       this._pointerMoved = false;
       this._activePointerId = null;
+      this._activePointers.clear();
     }
   }
 
@@ -257,6 +259,14 @@ export default class SceneCamera {
     if (!this._orbitEnabled || e.button !== 0) return;
     if (this._isInteractiveTarget(e.target)) return;
 
+    this._activePointers.add(e.pointerId);
+    if (this._activePointers.size > 1) {
+      // Multi-touch gesture (two-finger drag/pinch handled by touch events).
+      this.isDragging = false;
+      this._pointerMoved = true;
+      return;
+    }
+
     // Left-drag rotates the galaxy; a press that never travels becomes a click
     // on pointerup so selecting an object never fights orbiting.
     this._activePointerId = e.pointerId;
@@ -269,6 +279,7 @@ export default class SceneCamera {
   }
 
   _onPointerUp(e) {
+    this._activePointers.delete(e.pointerId);
     if (!this.isDragging) return;
     if (this._activePointerId !== null && e.pointerId !== undefined && e.pointerId !== this._activePointerId) return;
     const wasClick = !this._pointerMoved;
@@ -280,7 +291,7 @@ export default class SceneCamera {
   }
 
   _onDragMove(e) {
-    if (!this.isDragging) return;
+    if (!this.isDragging || this._activePointers.size > 1) return;
     if (this._activePointerId !== null && e.pointerId !== undefined && e.pointerId !== this._activePointerId) return;
     if (!this._pointerMoved) {
       const travelled = Math.hypot(e.clientX - this._downPos.x, e.clientY - this._downPos.y);

@@ -55,7 +55,7 @@ function InteractionHint() {
   return (
     <p className="interaction-hint text-xs mt-10">
       <span className="hint-desktop">✦ Drag to rotate · Scroll to zoom · Click an object to explore</span>
-      <span className="hint-touch">✦ Two-finger drag to rotate · Pinch to zoom · Tap an object to explore</span>
+      <span className="hint-touch">✦ Drag to rotate · Pinch to zoom · Tap an object to explore</span>
     </p>
   );
 }
