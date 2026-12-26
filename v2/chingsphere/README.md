@@ -10,10 +10,10 @@ The source is a plain-HTML app using ES modules and Three.js. Vite bundles it in
 | --- | --- |
 | `npm install` | Installs the project dependencies. |
 | `npm run dev` | Starts the Vite development server on `http://127.0.0.1:5180`. |
-| `npm run build` | Replaces `../public/chingsphere/` with the production release. Commit the generated files along with source changes. |
+| `npm run build` | Builds a standalone production bundle into `dist/`. |
 | `npm test` | Runs all Node tests (`tests/`), including full specification validation. |
 
-Run these commands from `v2/chingsphere/` using Node.js 20.19+ within version 20, or 22.12+. Open the app through a web server, not `file://` (ES modules require HTTP). The committed release is served at `/chingsphere/` by the portfolio site; Netlify does not build the app separately.
+Run these commands from `v2/chingsphere/` using Node.js 20.19+ within version 20, or 22.12+. Open the app through a web server, not `file://` (ES modules require HTTP). The portfolio site renders the integrated I Ching Sphere view at `/chingsphere`; Netlify does not build this app separately.
 
 ## Architecture & data flow
 
@@ -58,21 +58,23 @@ src/data/hexagrams.js ┴─► model/sphere.js ──► model/validation.js
 | `src/main.js` | Composition root: builds model/store/view/UI, wires dispatch, path playback timer, tooltip, Esc key. Exposes `window.__ichingSphere` for debugging. |
 | `src/data/trigrams.js` | 8 trigrams (`lines` bottom→top), names, images, symbols, Chinese. |
 | `src/data/hexagrams.js` | 64 King Wen definitions: `id`, English `name`, `chinese`, `lines` (bottom→top, `1`=yang). Everything else is derived. |
-| `src/model/hexagrams.js` | Pure 6-bit algebra: key↔lines, flip, popcount, complement, reversal, nuclear, neighbours, permutations, shortest mutation paths. |
+| `src/model/hexagrams.js` | Pure 6-bit algebra: key↔lines, flip, popcount, complement, reversal, nuclear, neighbours, permutations, shortest mutation paths, potential-path sub-cube. |
 | `src/model/geometry.js` | Latitude/longitude rules, resultant vectors, conceptual & display coordinates, internal/equatorial placement tables, level metadata. |
-| `src/model/sphere.js` | `createSphereModel()` — enriches definitions, resolves all relations, builds the 192 undirected mutation edges, levels, and exposes `pathsBetween` / `changedLines`. |
-| `src/model/validation.js` | `validateSphere(model)` — 15 checks covering every spec validation item. Used by tests **and** the in-app checklist. |
+| `src/model/sphere.js` | `createSphereModel()` — enriches definitions, resolves all relations, builds the 192 undirected mutation edges, levels, and exposes `pathsBetween` / `subcubeBetween` / `changedLines`. |
+| `src/model/validation.js` | `validateSphere(model)` — 16 checks covering every spec validation item. Used by the test suite and exposed for console inspection. |
 | `src/state/store.js` | Minimal `createStore(reducer, initialState)` with `getState` / `dispatch` / `subscribe`. |
 | `src/state/appState.js` | State shape, `ActionType`, `createInitialState`, `appReducer`, action creators. |
 | `src/state/selectors.js` | `selectViewModel` (selected/hovered/level/target/paths) and `selectRoles` (per-node highlight flags). |
 | `src/view/theme.js` | `WORLD_RADIUS`, `NODE` sizes, `COLORS`, `LEVEL_COLORS` (CSS hex strings). |
 | `src/view/textures.js` | Canvas → `CanvasTexture` generators: hexagram token, halo, label pill, line badge. |
-| `src/view/scene.js` | Three.js scene: guides, nodes, focus overlay (mutation beams + line badges, relation links, path/sub-cube), hover overlay, pointer picking, OrbitControls, depth cue, resize/view offset. |
+| `src/view/orbitControls.js` | Shared OrbitControls feel (damping, rotate/zoom/auto-rotate speeds, pan disabled) used by the standalone view and the portfolio torus / sphere explorers. |
+| `src/view/scene.js` | Three.js scene: guides, nodes, focus overlay (mutation beams + line badges, relation links, potential-path sub-cube, active path), hover overlay, pointer picking, OrbitControls, depth cue, resize/view offset. |
 | `src/ui/dom.js` | `el()` helper and DOM hexagram glyph builders. |
-| `src/ui/inspector.js` | Right-hand overview / selected details / transform explorer / path player / validation list. Includes in-place path-step patching during playback. |
+| `src/ui/inspector.js` | Right-hand inspector: selected details / transform explorer / path player / prompt when nothing is selected. Includes in-place path-step patching during playback. |
+| `src/ui/controls.js` | Left-hand panel: always-visible relationship legend and display toggles. |
 | `src/ui/tooltip.js` | Cursor-following hover tooltip. |
-| `tests/sphere.test.js` | Node tests for data completeness, geometry, edges, relations, paths, display separation, and all 15 validation checks. |
-| `tests/state.test.js` | Node tests for reducer/selectors: selection reset, transform target, path orderings/playback, pick target, level focus, roles. |
+| `tests/sphere.test.js` | Node tests for data completeness, geometry, edges, relations, paths, display separation, and all 16 validation checks. |
+| `tests/state.test.js` | Node tests for reducer/selectors: selection reset, transform target, path orderings/playback, potential-path sub-cube, pick target, level focus, roles. |
 
 ## Conventions
 
@@ -122,7 +124,7 @@ src/data/hexagrams.js ┴─► model/sphere.js ──► model/validation.js
   | 5 | 12 | 17, 53 | 240° |
   | 6 | 42 | 21, 59 | 300° |
 
-- **Relations** (`src/model/hexagrams.js`): complement = flip all 6 bits; reversed = reverse bit order; nuclear = new lines `[l2, l3, l4, l3, l4, l5]`; mutation = flip one line. `model.pathsBetween(a, b)` enumerates all `k!` shortest mutation orderings for `k` differing lines (720 max).
+- **Relations** (`src/model/hexagrams.js`): complement = flip all 6 bits; reversed = reverse bit order; nuclear = new lines `[l2, l3, l4, l3, l4, l5]`; mutation = flip one line. `model.pathsBetween(a, b)` enumerates all `k!` shortest mutation orderings for `k` differing lines (720 max). `model.subcubeBetween(a, b)` returns the `k`-dimensional sub-cube those orderings explore: `2^k` states, `2^k − 2` distinct intermediate hexagrams and `k·2^(k−1)` single-line edges (k = 1 → 0 intermediates, 2 → 2, 3 → 6, 4 → 14, 5 → 30, 6 → 62).
 
 ### Visual encoding
 
@@ -134,16 +136,18 @@ src/data/hexagrams.js ┴─► model/sphere.js ──► model/validation.js
 | Complementary | Magenta dashed straight line through the centre (antipodal). |
 | Reversed | Green solid curved tube (radial bulge). |
 | Nuclear | Yellow dotted curved line (sideways bulge). |
-| Transformation target / path | Violet halo, violet beams, `L{n}` badges; traversed edges/nodes turn white; faint sub-cube of intermediate states for 2–4 changed lines. |
+| Transformation target | Violet halo, violet beams, `L{n}` badges; traversed edges/nodes turn white. |
+| Potential paths (multi-line) | The whole sub-cube is drawn in dim violet — every state and every single-line edge reachable from the changed lines — while the active ordering stays bright on top; intermediate halos appear for 2–4 changed lines. |
 | Selected / hover / level | White halo (pulses) / light-blue halo / level-colour halo. |
 | Depth cue | Far-side glyphs are dimmed each frame; highlighted roles stay ≥ 86% opacity. |
 
-Relations use different colour **and** line style/shape so they stay distinguishable without colour perception. Legend lives in the overview panel.
+Relations use different colour **and** line style/shape so they stay distinguishable without colour perception. The legend (Relationship styles) and the Display toggles live in a persistent left-hand panel (`src/ui/controls.js`), independent of the right-hand inspector, so they stay visible whether or not a hexagram is selected.
 
 ### Interaction & state
 
 - `state` fields: `selectedId`, `hoveredId`, `lineMask` (bits toggled relative to selection → target = `selected.key ^ lineMask`), `pathIndex`, `pathStep`, `pathPlaying`, `pickTarget`, `levelHover`, `levelLock`, `showAllEdges`, `showGuides`, `showLabels`, `autoRotate`, `inspectorMinimized`.
 - **Selection** shows 6 mutation edges + complement/reverse/nuclear links + labels, and dims unrelated nodes. Hover previews edges only when nothing is selected.
+- **Active transformation (1+ line changed):** the view switches to mutation-focus mode — only the path(s) of the transformation stay visible. Single-line mutation beams, relation links/labels and the optional all-edges network are hidden (level guides/rings and meridians remain, controlled by the Display toggle), as is the inspector’s relation section (the single-line mutations panel was removed). With 2+ lines the whole sub-cube of all orderings is drawn, with the active ordering highlighted on top; the path player still isolates and plays one ordering at a time.
 - **2D / 3D switch** selects the original rotatable sphere or a flat globe diagram. Curved bands represent Yin–Yang levels; internal hexagrams and equatorial pairs form grouped clusters. Positions are spread for readability, so the diagram is schematic rather than an exact projection. Selection, transformations, and paths are shared between views. Scroll the diagram when it does not fit.
 - **Transform explorer**: six line buttons toggle bits in `lineMask`; target and paths are derived in the selector. The path player cycles orderings (`pathIndex`) and plays steps (`pathStep`, 720 ms interval in `main.js`). UI copy always states that orderings are equivalent with no implied chronological order.
 - **Path to…** sets `pickTarget`; the next canvas click sets `lineMask = selected.key ^ clicked.key`.
@@ -154,7 +158,7 @@ Relations use different colour **and** line style/shape so they stay distinguish
 
 ## Validation
 
-`validateSphere(model)` returns 15 checks; the app shows them in "Specification checks" and `tests/sphere.test.js` asserts every one passes plus extra known-case tests. Check ids ↔ spec:
+`validateSphere(model)` returns 16 checks; `tests/sphere.test.js` asserts every one passes plus extra known-case tests, and the browser exposes the result on `window.__ichingSphere.validation` (no in-app panel). Check ids ↔ spec:
 
 | Check id | Spec section | Invariant |
 | --- | --- | --- |
@@ -173,6 +177,7 @@ Relations use different colour **and** line style/shape so they stay distinguish
 | `independent-access` | 5, 11 | all 64 display points distinct; min separation ≥ 0.2 R |
 | `relations` | 8 | complement/reversal/nuclear/mutation resolve for all 64 |
 | `mutation-paths` | 7, 9 | all 4096 ordered pairs have `k!` valid shortest paths |
+| `potential-paths` | 9 | every pair spans a valid `k`-dimensional sub-cube: `2^k` states, `2^k−2` intermediates, `k·2^(k−1)` single-line edges |
 
 Rules for changing geometry: **never weaken a check** to make a layout change pass; adjust the spread tables so antipodality and separation still hold. Run `npm test` after any model/geometry/state change.
 
@@ -196,5 +201,5 @@ The geometry expresses polarity, balance and transformation. The vertical axis i
 - The release bundles Three.js locally; it does not depend on a CDN or deployed `node_modules`.
 - The arrangement uses the **Ichingsphere-inspired** equatorial layout (primaries on an inner ring, associated pairs on the outer equator) rather than the flat Yi-Globe layout.
 - Cluster spreads are display-only; `conceptual` remains exact. The UI notes when a spread is applied.
-- For transformations with multiple changed lines, one ordering is drawn as the active path at a time (all orderings reachable via Prev/Next; 720 for a full 6-line change). The sub-cube of intermediate states is drawn faintly for 2–4 changed lines; for 5–6 lines only the active path is drawn to avoid clutter.
-- The in-app validation panel is the same `validateSphere` result used by the tests; the browser also exposes `window.__ichingSphere = { model, store, validation, view, selectViewModel }` for console inspection.
+- For transformations with multiple changed lines, every ordering is drawn together as the potential-path sub-cube (fading with `k`: 4 edges at k = 2, 192 at k = 6) and one ordering is highlighted as the active path at a time (all orderings reachable via Prev/Next; 720 for a full 6-line change). Every sub-cube state is highlighted, but active-path states keep strong halos while the rest use fainter halos and lower brightness (fading further for 5–6 changed lines, where every hexagram is an intermediate state). A single-line transformation shows only its one mutation edge and target, with the same secondary elements hidden.
+- The validation result is not shown in the UI; the browser exposes `window.__ichingSphere = { model, store, validation, view, selectViewModel }` for console inspection.

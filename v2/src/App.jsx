@@ -1,15 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import Nav from './components/ui/Nav';
-import Home from './pages/Home';
-import Work from './pages/Work';
-import Project from './pages/Project';
-import Creative from './pages/Creative';
-import About from './pages/About';
-import Album from './pages/Album';
+import NotFound from './pages/NotFound';
 import CursorTrail from './components/ui/CursorTrail';
 import ColorShift from './components/ui/ColorShift';
-import ThreeBackground from './components/ThreeBackground';
 import TorusInfoPanel from './components/ui/TorusInfoPanel';
 import TorusControlsPanel from './components/ui/TorusControlsPanel';
 import ChingSphereUI from './components/ui/ChingSphereUI';
@@ -17,6 +11,16 @@ import { chingStore, chingActions } from './components/three/chingsphere/chingSp
 import { PRESETS as TORUS_PRESETS } from './components/three/torus/TorusKnotData';
 import { TorusProvider, useTorus } from './context/TorusContext';
 import { ThemeProvider } from './context/ThemeContext';
+
+// Route pages and the Three.js scene load on demand so text routes don't wait
+// for three.js and the scene modules.
+const Home = lazy(() => import('./pages/Home'));
+const Work = lazy(() => import('./pages/Work'));
+const Project = lazy(() => import('./pages/Project'));
+const Creative = lazy(() => import('./pages/Creative'));
+const About = lazy(() => import('./pages/About'));
+const Album = lazy(() => import('./pages/Album'));
+const ThreeBackground = lazy(() => import('./components/ThreeBackground'));
 
 function PageWrapper({ children }) {
   const location = useLocation();
@@ -34,17 +38,25 @@ function AppContent() {
     resetTorusParams,
   } = useTorus();
 
-  // ── I Ching Sphere explore state ─────────────────
-  const [chingFocused, setChingFocused] = useState(false);
-  const openChingSphere = useCallback(() => setChingFocused(true), []);
-  const closeChingSphere = useCallback(() => setChingFocused(false), []);
-
-  // ── Saucer cockpit state ─────────────────────────
-  const [saucerFocused, setSaucerFocused] = useState(false);
-  const enterSaucerCockpit = useCallback(() => setSaucerFocused(true), []);
-  const exitSaucerCockpit = useCallback(() => setSaucerFocused(false), []);
-
   const navigate = useNavigate();
+  const location = useLocation();
+  const pathname = location.pathname.replace(/\/+$/, '') || '/';
+
+  // ── Nav hover preview of a 3D galaxy object ──────
+  const [previewTarget, setPreviewTarget] = useState(null);
+  useEffect(() => {
+    setPreviewTarget(null);
+  }, [pathname]);
+
+  // ── I Ching Sphere explore is addressable at /chingsphere ──
+  const chingFocused = pathname === '/chingsphere';
+  const openChingSphere = useCallback(() => navigate('/chingsphere'), [navigate]);
+  const closeChingSphere = useCallback(() => navigate('/'), [navigate]);
+
+  // ── Flying saucer cockpit is addressable at /flyingsaucer ──
+  const saucerFocused = pathname === '/flyingsaucer';
+  const enterSaucerCockpit = useCallback(() => navigate('/flyingsaucer'), [navigate]);
+  const exitSaucerCockpit = useCallback(() => navigate('/'), [navigate]);
 
   // ── Home/logo click: return to galaxy view ──────
   const handleHomeClick = useCallback(() => {
@@ -113,17 +125,20 @@ function AppContent() {
   return (
     <>
       <ColorShift />
-      <ThreeBackground
-        torusParams={torusParams}
-        torusFocused={torusFocused}
-        onTorusClick={openTorus}
-        onTorusParamsChange={handleEngineStateChange}
-        chingFocused={chingFocused}
-        onChingClick={openChingSphere}
-        saucerFocused={saucerFocused}
-        onSaucerEnter={enterSaucerCockpit}
-        onSaucerExit={exitSaucerCockpit}
-      />
+      <Suspense fallback={null}>
+        <ThreeBackground
+          torusParams={torusParams}
+          torusFocused={torusFocused}
+          onTorusClick={openTorus}
+          onTorusParamsChange={handleEngineStateChange}
+          chingFocused={chingFocused}
+          onChingClick={openChingSphere}
+          saucerFocused={saucerFocused}
+          onSaucerEnter={enterSaucerCockpit}
+          onSaucerExit={exitSaucerCockpit}
+          previewTarget={previewTarget}
+        />
+      </Suspense>
       {/* Subtle vignette behind torus in explore mode */}
       <div style={{
         position: 'fixed', inset: 0, zIndex: 0,
@@ -139,7 +154,7 @@ function AppContent() {
         transition: 'opacity 0.35s',
         pointerEvents: (torusFocused || chingFocused || saucerFocused) ? 'none' : 'auto',
       }}>
-        <Nav onHomeClick={handleHomeClick} />
+        <Nav onHomeClick={handleHomeClick} onPreview={setPreviewTarget} />
       </div>
 
       {/* ── Torus Explore Overlays ────────────────────── */}
@@ -173,15 +188,15 @@ function AppContent() {
 
           {/* Hint */}
           <div style={{
-            position: 'fixed', top: 12, left: '50%', transform: 'translateX(-50%)',
+            position: 'fixed', top: 48, left: 16,
             fontSize: 9.5, color: 'var(--hint-text)', letterSpacing: '0.03em',
             background: 'var(--hint-bg)',
             backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
             padding: '3px 14px', borderRadius: 20,
             pointerEvents: 'none', zIndex: 5, fontFamily: "'Oxanium', sans-serif",
-            whiteSpace: 'nowrap',
+            whiteSpace: 'nowrap', textAlign: 'left',
           }}>
-            🖱 Drag the glowing marker on the torus · Cmd+drag to orbit · Scroll to zoom
+            Drag to rotate · Scroll to zoom · Drag the glowing marker to edit
           </div>
 
           {/* Info panel */}
@@ -209,14 +224,20 @@ function AppContent() {
         transition: 'opacity 0.35s',
         pointerEvents: (torusFocused || chingFocused || saucerFocused) ? 'none' : 'auto',
       }}>
+        <Suspense fallback={null}>
         <Routes>
         <Route path="/" element={<PageWrapper><Home /></PageWrapper>} />
+        <Route path="/chingsphere" element={<PageWrapper><Home /></PageWrapper>} />
+        <Route path="/torus" element={<PageWrapper><Home /></PageWrapper>} />
+        <Route path="/flyingsaucer" element={<PageWrapper><Home /></PageWrapper>} />
         <Route path="/work" element={<main className="max-w-5xl mx-auto px-6 py-8 sm:py-12"><PageWrapper><Work /></PageWrapper></main>} />
         <Route path="/work/:slug" element={<main className="max-w-5xl mx-auto px-6 py-8 sm:py-12"><PageWrapper><Project /></PageWrapper></main>} />
         <Route path="/about" element={<main className="max-w-5xl mx-auto px-6 py-8 sm:py-12"><PageWrapper><About /></PageWrapper></main>} />
         <Route path="/creative" element={<main className="max-w-5xl mx-auto px-6 py-8 sm:py-12"><PageWrapper><Creative /></PageWrapper></main>} />
         <Route path="/creative/:slug" element={<main className="max-w-5xl mx-auto px-6 py-8 sm:py-12"><PageWrapper><Album /></PageWrapper></main>} />
+        <Route path="*" element={<main className="max-w-5xl mx-auto px-6 py-8 sm:py-12"><PageWrapper><NotFound /></PageWrapper></main>} />
       </Routes>
+      </Suspense>
       </div>
     </>
   );

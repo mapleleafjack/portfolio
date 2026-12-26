@@ -41,8 +41,8 @@
   --overlay-bg-hover: rgba(255, 255, 255, 0.9);
   --overlay-text: #888888;
   --overlay-text-hover: #222222;
-  --hint-text: rgba(0, 0, 0, 0.42);
-  --hint-bg: rgba(255, 255, 255, 0.55);
+  --hint-text: rgba(0, 0, 0, 0.72);
+  --hint-bg: rgba(255, 255, 255, 0.85);
   --vignette-from: rgba(0, 0, 0, 0.07);
   --vignette-to: rgba(0, 0, 0, 0);
   --backdrop: rgba(0, 0, 0, 0.72);
@@ -88,8 +88,8 @@
   --overlay-bg-hover: rgba(30, 30, 30, 0.9);
   --overlay-text: #888888;
   --overlay-text-hover: #dddddd;
-  --hint-text: rgba(255, 255, 255, 0.42);
-  --hint-bg: rgba(20, 20, 20, 0.55);
+  --hint-text: rgba(255, 255, 255, 0.8);
+  --hint-bg: rgba(10, 10, 10, 0.72);
   --vignette-from: rgba(0, 0, 0, 0.3);
   --vignette-to: rgba(0, 0, 0, 0);
   --backdrop: rgba(0, 0, 0, 0.85);
@@ -520,8 +520,29 @@ a:hover {
    ============================================ */
 
 @keyframes hintFlash {
-  0%, 100% { opacity: 0.35; }
+  0%, 100% { opacity: 0.75; }
   50%      { opacity: 1; }
+}
+
+.interaction-hint {
+  color: var(--hint-text);
+  background: var(--hint-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 6px 18px;
+  border-radius: 20px;
+  display: inline-block;
+  border: 1px solid var(--border);
+  animation: hintFlash 4s ease-in-out infinite;
+}
+
+.hint-touch {
+  display: none;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .hint-desktop { display: none; }
+  .hint-touch { display: inline; }
 }
 
 /* ============================================
@@ -553,6 +574,11 @@ a:hover {
     animation: none;
     opacity: 1;
     transform: none;
+  }
+
+  .interaction-hint {
+    animation: none;
+    opacity: 1;
   }
 }
 

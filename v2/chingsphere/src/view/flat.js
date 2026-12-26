@@ -153,7 +153,11 @@ export function createFlatView({ container, model, callbacks }) {
     }
   }
 
+  const SUBCUBE_OPACITY = [0, 0.85, 0.5, 0.38, 0.28, 0.18, 0.12];
+
   function update(vm, state) {
+    const transforming = Boolean(vm.transforming);
+    const multi = Boolean(vm.multi && vm.subcube);
     guides.style.display = state.showGuides ? '' : 'none';
     root.classList.toggle('hide-labels', !state.showLabels);
     const roles = selectRoles(vm);
@@ -161,40 +165,50 @@ export function createFlatView({ container, model, callbacks }) {
       const node = nodes.get(hex.id);
       const role = roles.get(hex.id) ?? {};
       const hovered = vm.hovered?.id === hex.id;
-      const important = role.selected || role.neighbour || role.complement || role.reversed || role.nuclear || role.target || role.path;
+      const important =
+        role.selected || role.neighbour || role.complement || role.reversed || role.nuclear || role.target || role.path || role.intermediate;
       const dim = vm.levelFocus != null ? hex.yangCount !== vm.levelFocus : vm.selected && !important;
+      const offPath = Boolean(role.intermediate && !role.path && !role.target && !role.selected);
       node.classList.toggle('is-dim', Boolean(dim && !hovered));
+      node.classList.toggle('is-intermediate', offPath);
       node.classList.toggle('is-selected', Boolean(role.selected));
       node.classList.toggle('is-hovered', hovered);
       node.setAttribute('aria-pressed', role.selected ? 'true' : 'false');
       const color = role.selected ? COLORS.selected : hovered ? COLORS.hover : role.complement ? COLORS.complement :
         role.reversed ? COLORS.reversed : role.nuclear ? COLORS.nuclear : role.target ? COLORS.target :
-          role.neighbour ? COLORS.mutation : role.path ? COLORS.path : levelColor(hex.yangCount);
+          role.neighbour ? COLORS.mutation : role.path ? COLORS.path :
+            role.intermediate ? COLORS.pathSubcube : levelColor(hex.yangCount);
       node.style.setProperty('--node-color', color);
     }
 
     edges.replaceChildren();
-    if (state.showAllEdges) {
+    if (state.showAllEdges && !transforming) {
       for (const edge of model.mutationEdges) line(edge.a, edge.b, COLORS.allEdges, { width: 1, opacity: 0.22 });
     }
     const focus = vm.selected ?? vm.hovered;
-    if (focus) {
+    if (focus && !transforming) {
       for (const neighbour of focus.mutationNeighbours) {
         line(focus.id, neighbour.id, COLORS.mutation, { opacity: vm.selected ? 0.8 : 0.4, badge: String(neighbour.line) });
       }
     }
-    if (vm.selected) {
+    if (vm.selected && !transforming) {
       const selected = vm.selected;
       line(selected.id, selected.complementId, COLORS.complement, { dash: '9 6' });
       if (selected.reversedId !== selected.id) line(selected.id, selected.reversedId, COLORS.reversed, { curve: 65 });
       if (selected.nuclearId !== selected.id) line(selected.id, selected.nuclearId, COLORS.nuclear, { curve: -65, dash: '2 7' });
-      if (vm.path) {
-        vm.path.steps.forEach((step, index) => {
-          line(step.fromId, step.toId, index < vm.pathStep ? COLORS.pathActive : COLORS.path, {
-            width: 3, opacity: index < vm.pathStep ? 1 : 0.75, badge: `L${step.line}`,
-          });
-        });
+    }
+    if (multi) {
+      const opacity = SUBCUBE_OPACITY[Math.min(vm.subcube.differingLines.length, 6)];
+      for (const edge of vm.subcube.edges) {
+        line(edge.fromId, edge.toId, COLORS.pathSubcube, { width: 1.4, opacity });
       }
+    }
+    if (vm.selected && vm.path) {
+      vm.path.steps.forEach((step, index) => {
+        line(step.fromId, step.toId, index < vm.pathStep ? COLORS.pathActive : COLORS.path, {
+          width: 3, opacity: index < vm.pathStep ? 1 : 0.75, badge: `L${step.line}`,
+        });
+      });
     }
   }
 

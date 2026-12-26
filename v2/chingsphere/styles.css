@@ -164,6 +164,10 @@ button {
   opacity: 0.2;
 }
 
+.flat-node.is-intermediate {
+  opacity: 0.68;
+}
+
 .flat-node__ring {
   fill: #0a101d;
   stroke: var(--node-color);
@@ -239,10 +243,31 @@ button {
   scrollbar-color: rgba(140, 170, 220, 0.35) transparent;
 }
 
+.controls .legend__row {
+  grid-template-columns: 34px 1fr;
+  row-gap: 1px;
+}
+
+.controls .legend__hint {
+  grid-column: 2;
+  text-align: left;
+}
+
 .inspector.is-minimized {
   max-height: none;
   padding: 6px;
   overflow: hidden;
+}
+
+.controls {
+  top: 96px;
+  left: 26px;
+  width: 272px;
+  max-height: calc(100vh - 148px);
+  padding: 14px 14px 16px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(140, 170, 220, 0.35) transparent;
 }
 
 .inspector-compact {
@@ -1348,6 +1373,14 @@ button {
 
   .brand p {
     display: none;
+  }
+
+  .controls {
+    top: 60px;
+    left: 12px;
+    width: 196px;
+    max-height: 32vh;
+    padding: 10px;
   }
 
   .inspector {

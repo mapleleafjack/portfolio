@@ -24,6 +24,7 @@ import LabelManager from './three/interaction/LabelManager';
 import ThemeToggle from './three/scene/ThemeToggle';
 import { useTheme } from '../context/ThemeContext';
 import useThreeScene from '../hooks/useThreeScene';
+import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion';
 
 // Canonical explore-camera direction for the I Ching Sphere — matches the
 // standalone app's CAMERA_HOME so the sphere opens on the same 3/4 view.
@@ -53,10 +54,17 @@ export default function ThreeBackground({
   saucerFocused = false,
   onSaucerEnter = null,
   onSaucerExit = null,
+  previewTarget = null,
 }) {
   const containerRef = useRef(null);
   const { toggleTheme } = useTheme();
   const resourcesRef = useThreeScene(containerRef);
+
+  // Reduced motion: no camera drift, no auto-rotation and a frozen ambient
+  // preview scene. User-driven interaction (explore / cockpit) still runs.
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const reducedMotionRef = useRef(prefersReducedMotion);
+  reducedMotionRef.current = prefersReducedMotion;
 
   // ── Stable refs (avoid re-running the Three.js effect) ──
   const onTorusClickRef = useRef(onTorusClick);
@@ -68,6 +76,7 @@ export default function ThreeBackground({
   const saucerFocusedRef = useRef(saucerFocused);
   const onSaucerEnterRef = useRef(onSaucerEnter);
   const onSaucerExitRef = useRef(onSaucerExit);
+  const previewTargetRef = useRef(previewTarget);
   const toggleThemeRef = useRef(toggleTheme);
 
   if (onTorusClickRef.current !== onTorusClick) onTorusClickRef.current = onTorusClick;
@@ -79,6 +88,7 @@ export default function ThreeBackground({
   saucerFocusedRef.current = saucerFocused;
   onSaucerEnterRef.current = onSaucerEnter;
   onSaucerExitRef.current = onSaucerExit;
+  previewTargetRef.current = previewTarget;
   toggleThemeRef.current = toggleTheme;
 
   useEffect(() => {
@@ -118,6 +128,12 @@ export default function ThreeBackground({
     const galaxyManager = new GalaxyManager(galaxyGroup);
     const saucer = new FlyingSaucer(galaxyGroup, cubeField.getCubes(), galaxyManager);
     const themeToggle = new ThemeToggle(galaxyGroup, () => toggleThemeRef.current?.());
+    const previewObjects = {
+      '/chingsphere': chingSphere.group,
+      '/torus': torusKnot.group,
+      '/flyingsaucer': saucer.group,
+      theme: themeToggle.group,
+    };
 
     // ── Theme-aware scene background + bloom params ─────
     const _applyBgAndBloom = () => {
@@ -212,44 +228,65 @@ export default function ThreeBackground({
     // ── Wire cockpit callbacks ──────────────────────────
     cockpit.setOnRequestExit(() => onSaucerExitRef.current?.());
     cockpit.setOnExitTransitionStart(() => {
+      sceneCamera.setZoomTarget(5);
       zoomTransition.startZoomOut(camera.position, zoomTransition.smoothLookTarget);
     });
 
-    // ── Click / marker-drag handler ────────────────────
+    // ── Click / marker-drag handling ────────────────────
     let _markerDragging = false;
     let _chingPointerDown = null;
+    let _orbiting = false;
 
-    const handleClick = (e) => {
+    const _rayAt = (e) => {
       const mx = (e.clientX / window.innerWidth) * 2 - 1;
       const my = -(e.clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(new THREE.Vector2(mx, my), camera);
+    };
 
-      // Cockpit mode active — ignore normal click handling
-      if (cockpit.isActive) return;
+    // Pointer-down interactions that must win over orbiting: cockpit pointer
+    // lock, hexagram pick arming, and torus marker dragging.
+    const handlePointerDown = (e) => {
+      if (cockpit.isActive) {
+        if (!cockpit.isMobile && document.pointerLockElement !== renderer.domElement) {
+          renderer.domElement.requestPointerLock();
+        }
+        return true;
+      }
 
       if (chingFocusedRef.current) {
         // Explore mode — ignore overlay UI clicks; resolve hexagram picks on
         // pointerup so orbiting the camera never selects a hexagram.
-        if (e.target !== renderer.domElement) return;
-        _chingPointerDown = { x: e.clientX, y: e.clientY };
-        return;
+        if (e.target === renderer.domElement) {
+          _chingPointerDown = { x: e.clientX, y: e.clientY };
+        }
+        return true;
       }
 
       if (torusFocusedRef.current) {
         // Explore mode — try marker drag on torus
+        if (e.target !== renderer.domElement) return true;
         const targets = torusKnot.getRayTargets();
-        if (targets.length === 0) return;
-        const hits = raycaster.intersectObjects(targets);
-        if (hits.length > 0) {
-          e.preventDefault();
-          e.stopPropagation();
-          _markerDragging = torusKnot.startMarkerDrag(hits[0].point);
-          if (_markerDragging) orbitControls.enabled = false;
+        if (targets.length > 0) {
+          _rayAt(e);
+          const hits = raycaster.intersectObjects(targets);
+          if (hits.length > 0) {
+            e.preventDefault();
+            e.stopPropagation();
+            _markerDragging = torusKnot.startMarkerDrag(hits[0].point);
+            if (_markerDragging) orbitControls.enabled = false;
+          }
         }
-        return;
+        return true;
       }
 
-      // ── Preview mode: check theme toggle, then saucer, then torus ──
+      return false;
+    };
+
+    // Preview clicks fire on pointerup (after the drag threshold) so left-drag
+    // can orbit without accidentally opening whatever was under the cursor.
+    const handlePreviewClick = (e) => {
+      _rayAt(e);
+
       const toggleTargets = themeToggle.getRayTargets();
       const toggleHits = raycaster.intersectObjects(toggleTargets);
       if (toggleHits.length > 0) {
@@ -274,7 +311,6 @@ export default function ThreeBackground({
         return;
       }
 
-      // Check ching sphere click
       const chingTargets = chingSphere.getRayTargets();
       if (chingTargets.length > 0) {
         const chingHits = raycaster.intersectObjects(chingTargets);
@@ -287,7 +323,6 @@ export default function ThreeBackground({
         }
       }
 
-      // Check torus click
       if (!onTorusClickRef.current) return;
       const torusTargets = torusKnot.getRayTargets();
       if (torusTargets.length === 0) return;
@@ -321,9 +356,7 @@ export default function ThreeBackground({
         if (chingFocusedRef.current && e) {
           const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
           if (moved <= 6) {
-            const mx = (e.clientX / window.innerWidth) * 2 - 1;
-            const my = -(e.clientY / window.innerHeight) * 2 + 1;
-            raycaster.setFromCamera(new THREE.Vector2(mx, my), camera);
+            _rayAt(e);
             handleChingClick(chingSphere.pickHexagram(raycaster));
           }
         }
@@ -337,6 +370,13 @@ export default function ThreeBackground({
       }
     };
 
+    // Track OrbitControls drags so hover picking ignores the pointer while the
+    // view is being rotated.
+    const _onOrbitStart = () => { _orbiting = true; };
+    const _onOrbitEnd = () => { _orbiting = false; };
+    orbitControls.addEventListener('start', _onOrbitStart);
+    orbitControls.addEventListener('end', _onOrbitEnd);
+
     // Hexagram hover picking only applies while the pointer is over the canvas
     // (not over the inspector panel / back button).
     let _chingPointerOnCanvas = false;
@@ -348,7 +388,10 @@ export default function ThreeBackground({
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('pointerup', handlePointerUp);
 
-    const sceneCamera = new SceneCamera(camera, { onClick: handleClick });
+    const sceneCamera = new SceneCamera(camera, {
+      onPointerDown: handlePointerDown,
+      onClick: handlePreviewClick,
+    });
 
     // ── Animation loop ──────────────────────────────────
     let animationId;
@@ -397,6 +440,9 @@ export default function ThreeBackground({
       const chingFocused = chingFocusedRef.current;
       const ching2d = chingFocused && _chingState.viewMode === '2d';
       const saucerFoc = saucerFocusedRef.current;
+      const reducedMotion = reducedMotionRef.current;
+      const ambientPaused = reducedMotion && !focused && !chingFocused && !cockpit.isActive;
+      const zoomingOut = zoomTransition.isExiting;
 
       // Exploring the I Ching Sphere hides the floating galaxy behind a plain backdrop.
       galaxyGroup.visible = !chingFocused;
@@ -406,6 +452,7 @@ export default function ThreeBackground({
         if (saucerFoc) {
           // Enter cockpit
           sceneCamera.setDriftEnabled(false);
+          sceneCamera.setOrbitEnabled(false);
           orbitControls.enabled = false;
 
           // Save cube positions so we can restore on exit
@@ -425,7 +472,8 @@ export default function ThreeBackground({
         } else {
           // Exit cockpit
           cockpit.exit();
-          sceneCamera.setDriftEnabled(true);
+          sceneCamera.setDriftEnabled(!reducedMotionRef.current);
+          sceneCamera.setZoomTarget(5);
           sceneCamera.resetRotation();
 
           // ── Remove score HUD ───────────────────────
@@ -445,7 +493,7 @@ export default function ThreeBackground({
       // ── Torus focus transition ────────────────────
       if (focused !== _wasFocused) {
         _wasFocused = focused;
-        sceneCamera.setDriftEnabled(!focused && !chingFocused && !cockpit.isActive);
+        sceneCamera.setDriftEnabled(!focused && !chingFocused && !cockpit.isActive && !reducedMotionRef.current);
         torusKnot.setMode(focused ? 'explore' : 'preview');
         if (focused) {
           orbitControls.enabled = false;
@@ -454,6 +502,7 @@ export default function ThreeBackground({
         } else {
           orbitControls.enabled = false;
           renderer.domElement.style.pointerEvents = cockpit.isActive ? 'auto' : 'none';
+          sceneCamera.setZoomTarget(5);
           zoomTransition.startZoomOut(camera.position, zoomTransition.smoothLookTarget);
         }
         if (_markerDragging) {
@@ -465,13 +514,11 @@ export default function ThreeBackground({
       // ── I Ching Sphere focus transition ───────────
       if (chingFocused !== _wasChingFocused) {
         _wasChingFocused = chingFocused;
-        sceneCamera.setDriftEnabled(!focused && !chingFocused && !cockpit.isActive);
+        sceneCamera.setDriftEnabled(!focused && !chingFocused && !cockpit.isActive && !reducedMotionRef.current);
         chingSphere.setMode(chingFocused ? 'explore' : 'preview');
         if (chingFocused) {
           orbitControls.enabled = false;
           orbitControls.autoRotate = false;
-          orbitControls.minDistance = 2.8;
-          orbitControls.maxDistance = 12;
           _chingZoomDone = false;
           zoomTransition.startZoomIn(camera.position, chingSphere.getWorldPosition(), CHING_CAMERA_DIR);
           renderer.domElement.style.pointerEvents = 'auto';
@@ -479,10 +526,10 @@ export default function ThreeBackground({
           _chingZoomDone = false;
           orbitControls.enabled = false;
           orbitControls.autoRotate = false;
-          orbitControls.minDistance = 2;
           renderer.domElement.style.pointerEvents = cockpit.isActive ? 'auto' : 'none';
           renderer.domElement.style.cursor = '';
           _lastChingCursor = '';
+          sceneCamera.setZoomTarget(5);
           zoomTransition.startZoomOut(camera.position, zoomTransition.smoothLookTarget);
           _chingPointerDown = null;
           _chingHoverId = null;
@@ -593,11 +640,20 @@ export default function ThreeBackground({
       // ═══════════════════════════════════════════════════
 
       // ── Input & drift ──
-      if (!focused && !chingFocused) {
-        sceneCamera.update(t, dt);
-      } else if (focused) {
+      const galaxyOrbitEnabled = !focused && !chingFocused && !cockpit.isActive;
+      sceneCamera.setOrbitEnabled(galaxyOrbitEnabled);
+      if (galaxyOrbitEnabled) {
+        sceneCamera.update(t, dt, !zoomingOut);
+      } else if (focused && !reducedMotionRef.current) {
         sceneCamera.sceneRotation.y += 0.00015;
       }
+
+      // ── Nav hover preview: rotate the scene to bring the hovered object into view ──
+      const previewKey = !focused && !chingFocused && !sceneCamera.isInteracting
+        ? previewTargetRef.current
+        : null;
+      const previewObject = previewObjects[previewKey];
+      if (previewObject) sceneCamera.aimAt(previewObject.position);
 
       // ── Camera transition ──
       if (focused || chingFocused) {
@@ -613,17 +669,15 @@ export default function ThreeBackground({
           if (!orbitControls.enabled && !_markerDragging) {
             const done = zoomTransition.updateZoomIn(dt, focusPos, camera);
             if (done && !_markerDragging) {
-              if (chingFocused) {
-                orbitControls.target.copy(focusPos);
-                _chingZoomDone = true;
-              }
+              orbitControls.target.copy(focusPos);
+              if (chingFocused) _chingZoomDone = true;
               orbitControls.enabled = true;
               orbitControls.update();
             }
-          } else {
-            // Keep the orbit pivot locked on the ching sphere's centre — the
+          } else if (orbitControls.enabled) {
+            // Keep the orbit pivot locked on the focused object's centre — the
             // lerped smoothLookTarget lags behind and would leave it off-axis.
-            if (chingFocused) orbitControls.target.copy(focusPos);
+            orbitControls.target.copy(focusPos);
             orbitControls.autoRotate = chingFocused ? Boolean(_chingState.autoRotate) : false;
             orbitControls.update();
           }
@@ -631,10 +685,6 @@ export default function ThreeBackground({
       } else {
         orbitControls.autoRotate = false;
         zoomTransition.updateZoomOut(dt, camera);
-        if (!zoomTransition.hasEverEnteredExplore) {
-          camera.position.set(0, 0, 5);
-          camera.lookAt(0, 0, 0);
-        }
         logoTrio.update(sceneCamera.smoothUserRotation);
       }
 
@@ -651,7 +701,7 @@ export default function ThreeBackground({
 
       // ── Hover detection ──
       const { hoveredCube, hitTorus, hitChing, hitSaucer, hitToggle } = hoverManager.update(
-        sceneCamera.pointer, camera, focused || chingFocused, _markerDragging, cockpit.isActive,
+        sceneCamera.pointer, camera, focused || chingFocused, _markerDragging, cockpit.isActive, previewKey,
       );
 
       // ── 3D hover labels (star-map style) ──
@@ -664,7 +714,7 @@ export default function ThreeBackground({
       // ── I Ching Sphere explore hover (hexagram picking, 3D only) ──
       if (chingFocused && !ching2d) {
         raycaster.setFromCamera(sceneCamera.pointer, camera);
-        const hexId = !sceneCamera.isDragging && _chingPointerOnCanvas
+        const hexId = !_orbiting && _chingPointerOnCanvas
           ? chingSphere.pickHexagram(raycaster)
           : null;
         if (hexId !== _chingHoverId) {
@@ -688,16 +738,18 @@ export default function ThreeBackground({
       }
 
       // ── Update subsystems ──
-      const currentAccent = getAccentColor();
-      cubeField.update(t, dt, hoveredCube, currentAccent);
-      galaxyManager.update(t, dt);
-      torusKnot.update(t, dt);
-      chingSphere.update(t, dt, camera);
+      if (!ambientPaused) {
+        const currentAccent = getAccentColor();
+        cubeField.update(t, dt, hoveredCube, currentAccent);
+        galaxyManager.update(t, dt);
+        torusKnot.update(t, dt);
+        chingSphere.update(t, dt, camera);
+        saucer.update(t, dt);
+        themeToggle.update(dt);
+      }
       torusKnot.setPreviewVisible(!chingFocused);
       chingSphere.setPreviewVisible(!focused);
-      saucer.update(t, dt);
       themeToggle.group.visible = !focused && !chingFocused; // hide during explore
-      themeToggle.update(dt);
 
       // ── Torus params change detection ──
       const current = torusParamsRef.current;
@@ -730,6 +782,8 @@ export default function ThreeBackground({
       cancelAnimationFrame(animationId);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
+      orbitControls.removeEventListener('start', _onOrbitStart);
+      orbitControls.removeEventListener('end', _onOrbitEnd);
       renderer.domElement.removeEventListener('pointerenter', _onCanvasPointerEnter);
       renderer.domElement.removeEventListener('pointerleave', _onCanvasPointerLeave);
       _chingUnsubscribe();

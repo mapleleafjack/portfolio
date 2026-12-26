@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useCallback } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { PRESETS } from '../components/three/torus/TorusKnotData';
 
 // ── Random preset on each page load ────────────────────
@@ -38,11 +39,15 @@ const DEFAULT_TORUS_PARAMS = randomPreset
 const TorusContext = createContext(null);
 
 export function TorusProvider({ children }) {
-  const [torusFocused, setTorusFocused] = useState(false);
   const [torusParams, setTorusParams] = useState(DEFAULT_TORUS_PARAMS);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const pathname = location.pathname.replace(/\/+$/, '') || '/';
 
-  const openTorus = useCallback(() => setTorusFocused(true), []);
-  const closeTorus = useCallback(() => setTorusFocused(false), []);
+  // ── Torus explore is addressable at /torus ──
+  const torusFocused = pathname === '/torus';
+  const openTorus = useCallback(() => navigate('/torus'), [navigate]);
+  const closeTorus = useCallback(() => navigate('/'), [navigate]);
 
   const updateTorusParams = useCallback((partial) => {
     setTorusParams(prev => ({ ...prev, ...partial }));

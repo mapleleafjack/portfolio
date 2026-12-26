@@ -73,114 +73,15 @@ function factRow(label, value) {
   return el('div', { class: 'fact' }, el('span', { class: 'fact__label' }, label), el('span', { class: 'fact__value' }, value));
 }
 
-function validationList(validation) {
-  return el(
-    'ul',
-    { class: 'checks' },
-    validation.checks.map((check) =>
-      el(
-        'li',
-        { class: `check ${check.ok ? 'is-ok' : 'is-bad'}` },
-        el('span', { class: 'check__mark', 'aria-hidden': 'true' }, check.ok ? '✓' : '✕'),
-        el(
-          'span',
-          { class: 'check__body' },
-          el('span', { class: 'check__label' }, check.label),
-          el('span', { class: 'check__detail' }, check.detail),
-        ),
-      ),
-    ),
-  );
-}
-
-function validationBlock(validation, { open }) {
-  return el(
-    'details',
-    { class: 'section validation', open },
-    el(
-      'summary',
-      { class: 'section__title section__title--summary' },
-      `Specification checks · ${validation.passed}/${validation.total}`,
-      el('span', { class: `status-pill ${validation.ok ? 'is-ok' : 'is-bad'}` }, validation.ok ? 'all pass' : 'failing'),
-    ),
-    validationList(validation),
-  );
-}
-
-function legend() {
-  const items = [
-    ['mutation', 'Single-line mutation', 'line number shown on edge'],
-    ['complement', 'Complementary', 'dashed · antipodal'],
-    ['reversed', 'Reversed', 'solid arc'],
-    ['nuclear', 'Nuclear', 'dotted arc'],
-    ['path', 'Transformation path', 'active mutation ordering'],
-  ];
-  return el(
-    'div',
-    { class: 'legend' },
-    items.map(([kind, label, hint]) =>
-      el(
-        'div',
-        { class: 'legend__row' },
-        el('span', { class: `swatch swatch--${kind}`, 'aria-hidden': 'true' }),
-        el('span', { class: 'legend__label' }, label),
-        el('span', { class: 'legend__hint' }, hint),
-      ),
-    ),
-  );
-}
-
-function toggleRow(label, checked, onChange) {
-  return el(
-    'label',
-    { class: 'toggle' },
-    el('input', { type: 'checkbox', checked, onChange }),
-    el('span', { class: 'toggle__track', 'aria-hidden': 'true' }),
-    el('span', { class: 'toggle__label' }, label),
-  );
-}
-
-function renderOverview(state, validation, dispatch, resetCamera) {
+function renderOverview(state, dispatch) {
   return [
-    sectionWithAction(
-      'Explore the sphere',
+    el(
+      'div',
+      { class: 'section__head' },
+      el('h3', { class: 'section__title' }, 'Hexagram inspector'),
       minimizeButton(dispatch),
-      el(
-        'p',
-        { class: 'lead' },
-        state.viewMode === '2d'
-          ? 'This flat diagram shows the sphere as curved Yin–Yang levels, with its central hexagrams and equatorial pairs grouped together. Positions are spread for clarity, so the diagram is schematic rather than an exact projection.'
-          : 'Each of the 64 hexagrams is a vertex of a six-dimensional binary hypercube, projected onto this sphere. Latitude is set by the number of Yang lines; longitude by the vector sum of the Yang lines’ directions. The axis spans pure Yin to pure Yang, each horizontal plane gathers equal Yin/Yang proportions, and the central axis holds symmetric configurations.',
-      ),
-      el(
-        'div',
-        { class: 'stat-grid' },
-        el('div', { class: 'stat' }, el('b', {}, '64'), el('span', {}, 'hexagrams')),
-        el('div', { class: 'stat' }, el('b', {}, '192'), el('span', {}, 'mutation edges')),
-        el('div', { class: 'stat' }, el('b', {}, '6'), el('span', {}, 'neighbours each')),
-      ),
     ),
-    section(
-      'How to explore',
-      el(
-        'ul',
-        { class: 'guide-list' },
-        el('li', {}, state.viewMode === '3d' ? 'Drag to rotate, scroll to zoom.' : 'Scroll to explore the flat diagram. Curved bands show the Yin–Yang levels.'),
-        el('li', {}, 'Hover a hexagram to preview it; click to select.'),
-        el('li', {}, 'Selection reveals its six single-line mutations and its complementary, reversed and nuclear partners.'),
-        el('li', {}, 'Toggle lines in the inspector to transform it; cycle or play the mutation orderings.'),
-      ),
-    ),
-    section('Relationship styles', legend()),
-    section(
-      'Display',
-      toggleRow('Show all 192 mutation edges', state.showAllEdges, () => dispatch(actions.toggleShowAllEdges())),
-      toggleRow('Show level guides', state.showGuides, () => dispatch(actions.toggleShowGuides())),
-      toggleRow('Show labels', state.showLabels, () => dispatch(actions.toggleShowLabels())),
-      state.viewMode === '3d' ? toggleRow('Auto-rotate', state.autoRotate, () => dispatch(actions.toggleAutoRotate())) : null,
-      state.viewMode === '3d' ? el('button', { class: 'btn btn--ghost btn--small', type: 'button', onClick: resetCamera }, 'Reset camera') : null,
-    ),
-    validationBlock(validation, { open: true }),
+    el('p', { class: 'hint-inline' }, 'Select a hexagram in the visualization to inspect it and transform it by toggling its lines.'),
   ];
 }
 
@@ -207,30 +108,6 @@ function renderRelationships(vm, model, dispatch) {
         el('span', { class: 'relation__kind' }, title),
         el('span', { class: 'relation__target' }, isSelf ? `#${target.id} · itself` : `#${target.id} ${target.name}`),
         el('span', { class: 'relation__cn' }, target.chinese),
-      );
-    }),
-  );
-}
-
-function renderNeighbours(vm, model, dispatch) {
-  return el(
-    'div',
-    { class: 'neighbours' },
-    vm.selected.mutationNeighbours.map(({ line, id }) => {
-      const target = model.byId.get(id);
-      const fromBit = vm.selected.lines[line - 1];
-      return el(
-        'button',
-        {
-          class: 'neighbour',
-          type: 'button',
-          title: `Flip line ${line} (${fromBit ? 'Yang' : 'Yin'} → ${fromBit ? 'Yin' : 'Yang'})`,
-          onClick: () => dispatch(actions.select(id)),
-        },
-        el('span', { class: 'neighbour__line' }, `L${line}`),
-        el('span', { class: 'neighbour__arrow', 'aria-hidden': 'true' }, '→'),
-        el('span', { class: 'neighbour__name' }, `#${target.id} ${target.name}`),
-        el('span', { class: 'neighbour__cn' }, target.chinese),
       );
     }),
   );
@@ -284,7 +161,7 @@ function renderTransform(vm, state, model, dispatch, liveRef, getState) {
           el(
             'div',
             { class: 'target__meta' },
-            `${vm.changedLines.length} line${vm.changedLines.length === 1 ? '' : 's'} changed (${vm.changedLines.join(', ')}) · ${vm.paths.length} possible ordering${vm.paths.length === 1 ? '' : 's'}`,
+            `${vm.changedLines.length} line${vm.changedLines.length === 1 ? '' : 's'} changed (${vm.changedLines.join(', ')}) · ${vm.paths.length} possible ordering${vm.paths.length === 1 ? '' : 's'}${vm.multi ? ` · ${vm.subcube.intermediateIds.length} intermediate states` : ''}`,
           ),
         ),
       )
@@ -417,7 +294,7 @@ function renderPathPlayer(vm, state, model, dispatch, liveRef, getState) {
       { class: 'note' },
       count === 1
         ? 'A single-line mutation has exactly one ordering.'
-        : `All ${count} orderings of the ${len} changed lines are equivalent; no chronological order is implied.`,
+        : `All ${count} orderings of the ${len} changed lines are equivalent; no chronological order is implied. Every ordering — through ${vm.subcube.intermediateIds.length} distinct intermediate hexagrams — is shown together in the ${state.viewMode === '2d' ? 'diagram' : 'sphere'}.`,
     ),
     orderingNav,
     el('div', { class: 'path-chain' }, chainParts),
@@ -426,7 +303,7 @@ function renderPathPlayer(vm, state, model, dispatch, liveRef, getState) {
   );
 }
 
-function renderSelected(vm, state, validation, model, dispatch, liveRef, getState) {
+function renderSelected(vm, state, model, dispatch, liveRef, getState) {
   const hex = vm.selected;
   const facts = [
     ['Upper trigram', `${hex.upperTrigram.symbol} ${hex.upperTrigram.name} · ${hex.upperTrigram.image} ${hex.upperTrigram.imageChinese}`],
@@ -469,10 +346,8 @@ function renderSelected(vm, state, validation, model, dispatch, liveRef, getStat
     ),
     el('div', { class: 'facts' }, facts.map(([label, value]) => factRow(label, value))),
     renderTransform(vm, state, model, dispatch, liveRef, getState),
-    section('Complementary · Reversed · Nuclear', renderRelationships(vm, model, dispatch)),
-    section('Single-line mutations', renderNeighbours(vm, model, dispatch)),
-    validationBlock(validation, { open: false }),
-  ];
+    vm.transforming ? null : section('Complementary · Reversed · Nuclear', renderRelationships(vm, model, dispatch)),
+  ].filter(Boolean);
 }
 
 function renderCompact(vm, dispatch) {
@@ -505,7 +380,7 @@ function renderCompact(vm, dispatch) {
   );
 }
 
-export function createInspector({ container, model, validation, dispatch, resetCamera, getState }) {
+export function createInspector({ container, model, dispatch, getState }) {
   let lastBaseKey = null;
   let lastLiveKey = null;
   let lastSelectedId = null;
@@ -547,8 +422,8 @@ export function createInspector({ container, model, validation, dispatch, resetC
     const content = state.inspectorMinimized
       ? [renderCompact(vm, dispatch)]
       : vm.selected
-        ? renderSelected(vm, state, validation, model, dispatch, liveRef, getState)
-        : renderOverview(state, validation, dispatch, resetCamera);
+        ? renderSelected(vm, state, model, dispatch, liveRef, getState)
+        : renderOverview(state, dispatch);
     container.append(...content);
     container.scrollTop = previousScroll;
   }

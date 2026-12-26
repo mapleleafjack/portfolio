@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import usePrefersReducedMotion from '../../hooks/usePrefersReducedMotion';
 
 /*
   Ultra-subtle cursor trail — a barely-visible line
@@ -15,8 +16,11 @@ export default function CursorTrail() {
   const pointsRef = useRef([]);
   const rafRef = useRef(null);
   const disabledRef = useRef(false);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
+    if (prefersReducedMotion) return;
+
     // Disable on touch devices
     const onTouch = () => { disabledRef.current = true; };
     window.addEventListener('touchstart', onTouch, { once: true });
@@ -92,7 +96,7 @@ export default function CursorTrail() {
       window.removeEventListener('touchstart', onTouch);
       cancelAnimationFrame(rafRef.current);
     };
-  }, []);
+  }, [prefersReducedMotion]);
 
   return <canvas ref={canvasRef} className="cursor-trail" />;
 }

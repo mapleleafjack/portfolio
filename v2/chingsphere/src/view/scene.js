@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { WORLD_RADIUS, NODE, COLORS, levelColor } from './theme.js';
 import { makeGlyphTexture, makeHaloTexture, makeLabelTexture, makeBadgeTexture } from './textures.js';
+import { ORBIT_CONTROLS } from './orbitControls.js';
 import { selectRoles } from '../state/selectors.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -60,14 +61,9 @@ export function createSphereView({ canvas, container, model, callbacks }) {
   camera.position.copy(CAMERA_HOME);
 
   const controls = new OrbitControls(camera, canvas);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.075;
-  controls.rotateSpeed = 0.75;
-  controls.zoomSpeed = 0.8;
-  controls.enablePan = false;
+  Object.assign(controls, ORBIT_CONTROLS);
   controls.minDistance = 6.5;
   controls.maxDistance = 40;
-  controls.autoRotateSpeed = 0.55;
   controls.target.set(0, 0, 0);
   controls.update();
 
@@ -330,89 +326,83 @@ export function createSphereView({ canvas, container, model, callbacks }) {
   let hoverKey = null;
   let pulseNode = null;
 
+  // Opacity of the potential-path sub-cube network, fading as the sub-cube grows
+  // (2 lines = 4 edges … 6 lines = 192 edges).
+  const SUBCUBE_OPACITY = [0, 0.9, 0.55, 0.42, 0.3, 0.2, 0.13];
+
+  function drawSubcube(subcube) {
+    const positions = [];
+    for (const edge of subcube.edges) {
+      const a = nodes.get(edge.fromId).world;
+      const b = nodes.get(edge.toId).world;
+      positions.push(a.x, a.y, a.z, b.x, b.y, b.z);
+    }
+    if (positions.length === 0) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    const lines = new THREE.LineSegments(
+      geo,
+      new THREE.LineBasicMaterial({
+        color: COLORS.pathSubcube,
+        transparent: true,
+        opacity: SUBCUBE_OPACITY[Math.min(subcube.differingLines.length, 6)],
+        depthWrite: false,
+      }),
+    );
+    lines.renderOrder = 4;
+    focusGroup.add(lines);
+  }
+
   function rebuildFocus(vm, state) {
     clearGroup(focusGroup);
     const selected = vm.selected;
     if (!selected) return;
 
     const sPos = nodes.get(selected.id).world;
+    const transforming = Boolean(vm.transforming);
+    const multi = Boolean(vm.multi && vm.subcube);
 
-    // Six single-line mutation edges with their changed line number.
-    for (const neighbour of selected.mutationNeighbours) {
-      const nPos = nodes.get(neighbour.id).world;
-      addBeam(focusGroup, sPos, nPos, { color: COLORS.mutation, radius: 0.023, opacity: 0.85 });
-      const mid = sPos.clone().add(nPos).multiplyScalar(0.5);
-      addBadge(focusGroup, String(neighbour.line), COLORS.mutation, mid);
-    }
-
-    // Complementary — dashed straight line through the centre (antipodal).
-    const compPos = nodes.get(selected.complementId).world;
-    addDashedPolyline(focusGroup, [sPos.clone(), compPos.clone()], COLORS.complement, {
-      dashSize: 0.24,
-      gapSize: 0.16,
-      opacity: 0.9,
-    });
-
-    // Reversed — solid green arc.
-    if (selected.reversedId !== selected.id) {
-      const revPos = nodes.get(selected.reversedId).world;
-      const curve = new THREE.QuadraticBezierCurve3(sPos.clone(), arcControl(sPos, revPos, 'radial'), revPos.clone());
-      addCurveTube(focusGroup, curve, COLORS.reversed, { radius: 0.022, opacity: 0.88 });
-    }
-
-    // Nuclear — dotted yellow arc.
-    if (selected.nuclearId !== selected.id) {
-      const nucPos = nodes.get(selected.nuclearId).world;
-      const curve = new THREE.QuadraticBezierCurve3(sPos.clone(), arcControl(sPos, nucPos, 'side'), nucPos.clone());
-      addDashedPolyline(focusGroup, curve.getPoints(64), COLORS.nuclear, {
-        dashSize: 0.05,
-        gapSize: 0.15,
-        opacity: 0.95,
-      });
-    }
-
-    // Transformation / path visualisation.
-    if (vm.path && vm.target) {
-      const changedBits = [];
-      for (let i = 0; i < 6; i += 1) if (state.lineMask & (1 << i)) changedBits.push(i);
-
-      // Faint sub-cube of all intermediate states for small transformations.
-      if (changedBits.length >= 2 && changedBits.length <= 4) {
-        const subsets = [0];
-        for (const bit of changedBits) {
-          for (const subset of [...subsets]) subsets.push(subset | (1 << bit));
-        }
-        const positions = [];
-        for (const subset of subsets) {
-          const hex = model.byKey.get(selected.key ^ subset);
-          if (!hex) continue;
-          const a = nodes.get(hex.id).world;
-          for (const bit of changedBits) {
-            if (subset & (1 << bit)) continue;
-            const other = model.byKey.get(hex.key ^ (1 << bit));
-            if (!other) continue;
-            const b = nodes.get(other.id).world;
-            positions.push(a.x, a.y, a.z, b.x, b.y, b.z);
-          }
-        }
-        if (positions.length > 0) {
-          const geo = new THREE.BufferGeometry();
-          geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-          const lines = new THREE.LineSegments(
-            geo,
-            new THREE.LineBasicMaterial({
-              color: COLORS.pathSubcube,
-              transparent: true,
-              opacity: 0.22,
-              depthWrite: false,
-            }),
-          );
-          lines.renderOrder = 4;
-          focusGroup.add(lines);
-        }
+    if (multi) {
+      // All potential paths at once: the sub-cube spanned by the changed lines.
+      drawSubcube(vm.subcube);
+    } else if (!transforming) {
+      // Six single-line mutation edges with their changed line number.
+      for (const neighbour of selected.mutationNeighbours) {
+        const nPos = nodes.get(neighbour.id).world;
+        addBeam(focusGroup, sPos, nPos, { color: COLORS.mutation, radius: 0.023, opacity: 0.85 });
+        const mid = sPos.clone().add(nPos).multiplyScalar(0.5);
+        addBadge(focusGroup, String(neighbour.line), COLORS.mutation, mid);
       }
 
-      // Active ordering: beams brighten as the path advances.
+      // Complementary — dashed straight line through the centre (antipodal).
+      const compPos = nodes.get(selected.complementId).world;
+      addDashedPolyline(focusGroup, [sPos.clone(), compPos.clone()], COLORS.complement, {
+        dashSize: 0.24,
+        gapSize: 0.16,
+        opacity: 0.9,
+      });
+
+      // Reversed — solid green arc.
+      if (selected.reversedId !== selected.id) {
+        const revPos = nodes.get(selected.reversedId).world;
+        const curve = new THREE.QuadraticBezierCurve3(sPos.clone(), arcControl(sPos, revPos, 'radial'), revPos.clone());
+        addCurveTube(focusGroup, curve, COLORS.reversed, { radius: 0.022, opacity: 0.88 });
+      }
+
+      // Nuclear — dotted yellow arc.
+      if (selected.nuclearId !== selected.id) {
+        const nucPos = nodes.get(selected.nuclearId).world;
+        const curve = new THREE.QuadraticBezierCurve3(sPos.clone(), arcControl(sPos, nucPos, 'side'), nucPos.clone());
+        addDashedPolyline(focusGroup, curve.getPoints(64), COLORS.nuclear, {
+          dashSize: 0.05,
+          gapSize: 0.15,
+          opacity: 0.95,
+        });
+      }
+    }
+
+    // Active ordering on top: beams brighten as the path advances.
+    if (vm.path && vm.target) {
       vm.path.steps.forEach((step, index) => {
         const a = nodes.get(step.fromId).world;
         const b = nodes.get(step.toId).world;
@@ -441,9 +431,11 @@ export function createSphereView({ canvas, container, model, callbacks }) {
         labels.set(id, { text: `#${hex.id} ${hex.name}`, color });
       };
       put(selected.id, COLORS.selected);
-      put(selected.reversedId, COLORS.reversed);
-      put(selected.nuclearId, COLORS.nuclear);
-      put(selected.complementId, COLORS.complement);
+      if (!transforming) {
+        put(selected.reversedId, COLORS.reversed);
+        put(selected.nuclearId, COLORS.nuclear);
+        put(selected.complementId, COLORS.complement);
+      }
       if (vm.target) put(vm.target.id, COLORS.target);
       if (vm.pathNode) put(vm.pathNode.id, COLORS.pathActive);
       for (const [id, { text, color }] of labels) addLabel(focusGroup, text, color, nodes.get(id).world);
@@ -468,6 +460,13 @@ export function createSphereView({ canvas, container, model, callbacks }) {
     const selected = vm.selected;
     const levelFocus = vm.levelFocus;
     const pathCurrentId = vm.pathNode?.id ?? null;
+    // On-path states keep the strong halo; the rest of the sub-cube stays
+    // highlighted, but fainter, and fades further as the sub-cube grows.
+    const smallSubcube = vm.changedLines.length <= 4;
+    const intermediateHalo = smallSubcube
+      ? { color: COLORS.pathSubcube, opacity: 0.32, scale: 1.24 }
+      : { color: COLORS.pathSubcube, opacity: 0.16, scale: 1.16 };
+    const intermediateGlyphOpacity = smallSubcube ? 0.8 : 0.64;
     let nextPulse = null;
 
     for (const node of nodes.values()) {
@@ -481,10 +480,12 @@ export function createSphereView({ canvas, container, model, callbacks }) {
         if (!levelMatch) opacity = 0.16;
       } else if (selected) {
         const related =
-          role.selected || role.neighbour || role.complement || role.reversed || role.nuclear || role.target || role.path;
+          role.selected || role.neighbour || role.complement || role.reversed || role.nuclear || role.target || role.path ||
+          role.intermediate;
         if (!related) opacity = 0.36;
       }
       if (isHovered) opacity = 1;
+      else if (role.intermediate && !role.path && !role.target) opacity = intermediateGlyphOpacity;
       node.glyph.material.opacity = opacity;
       node.glyph.scale.setScalar(NODE.glyphSize * (isHovered ? NODE.hoverGlyphScale : 1));
 
@@ -497,7 +498,8 @@ export function createSphereView({ canvas, container, model, callbacks }) {
       else if (pathCurrentId === id && vm.pathStep > 0) halo = { color: COLORS.pathActive, opacity: 1, scale: 1.58 };
       else if (role.target) halo = { color: COLORS.target, opacity: 0.95, scale: 1.48 };
       else if (role.neighbour) halo = { color: COLORS.mutation, opacity: 0.92, scale: 1.42 };
-      else if (role.path) halo = { color: COLORS.path, opacity: 0.68, scale: 1.36 };
+      else if (role.path) halo = { color: COLORS.path, opacity: 0.8, scale: 1.42 };
+      else if (role.intermediate) halo = intermediateHalo;
       else if (levelMatch) halo = { color: levelColor(node.hex.yangCount), opacity: 0.95, scale: 1.46 };
 
       if (halo) {
@@ -513,7 +515,8 @@ export function createSphereView({ canvas, container, model, callbacks }) {
 
       node.baseOpacity = opacity;
       node.important = Boolean(
-        isHovered || role.selected || role.neighbour || role.complement || role.reversed || role.nuclear || role.target || role.path,
+        isHovered || role.selected || role.neighbour || role.complement || role.reversed || role.nuclear || role.target ||
+          role.path || role.intermediate,
       );
     }
     pulseNode = nextPulse;
@@ -544,8 +547,10 @@ export function createSphereView({ canvas, container, model, callbacks }) {
   function update(vm, state) {
     controls.enabled = state.viewMode === '3d';
     controls.autoRotate = state.autoRotate && controls.enabled;
+    // Level guides stay visible during transformations; the optional full edge
+    // network steps aside so only the mutation path(s) read as edges.
     guideGroup.visible = state.showGuides;
-    allEdgesLine.visible = state.showAllEdges;
+    allEdgesLine.visible = state.showAllEdges && !vm.transforming;
 
     updateGuides(vm.levelFocus);
     updateNodes(vm);

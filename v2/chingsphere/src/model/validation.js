@@ -1,5 +1,5 @@
 // Machine-checkable validation of the mathematical specification.
-// Shared by the Node test suite and the in-app "Specification checks" panel.
+// Shared by the Node test suite and exposed for console inspection.
 
 import * as H from './hexagrams.js';
 import * as G from './geometry.js';
@@ -252,6 +252,42 @@ export function validateSphere(model) {
   const sample = model.pathsBetween(1, 2);
   const sampleOk = sample.length === 720 && sample.every((p) => p.steps.length === 6 && p.hexagramIds[0] === 1 && p.hexagramIds[6] === 2);
   add('mutation-paths', 'Shortest mutation paths enumerate all k! orderings', pathsOk && sampleOk, `${pairCount} ordered pairs · k! orderings`, 9);
+
+  // 16 — potential paths sub-cube
+  const expectedIntermediate = [0, 0, 2, 6, 14, 30, 62];
+  let subcubeOk = true;
+  scan: for (const from of hexagrams) {
+    for (const to of hexagrams) {
+      const k = H.popcount(from.key ^ to.key);
+      const subcube = H.mutationSubcubeBetweenKeys(from.key, to.key);
+      const states = new Set(subcube.keys);
+      const expectedEdges = k === 0 ? 0 : k * (1 << (k - 1));
+      if (
+        subcube.keys.length !== 1 << k ||
+        states.size !== subcube.keys.length ||
+        subcube.intermediateKeys.length !== expectedIntermediate[k] ||
+        subcube.edges.length !== expectedEdges ||
+        subcube.keys[0] !== from.key ||
+        subcube.keys[subcube.keys.length - 1] !== to.key
+      ) {
+        subcubeOk = false;
+        break scan;
+      }
+      for (const edge of subcube.edges) {
+        if (!states.has(edge.fromKey) || !states.has(edge.toKey) || H.flipLine(edge.fromKey, edge.line - 1) !== edge.toKey) {
+          subcubeOk = false;
+          break scan;
+        }
+      }
+    }
+  }
+  add(
+    'potential-paths',
+    'Potential paths form the k-dimensional sub-cube between source and target',
+    subcubeOk,
+    'k lines → 2^k states · 2^k−2 intermediates · k·2^(k−1) edges',
+    9,
+  );
 
   return {
     ok: checks.every((check) => check.ok),

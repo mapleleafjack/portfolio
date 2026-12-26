@@ -256,6 +256,10 @@
 
 }
 
+.ching-ui .flat-node.is-intermediate {
+  opacity: 0.68;
+}
+
 .ching-ui .flat-node.is-dim {
 
   opacity: 0.2;
@@ -323,6 +327,29 @@
   scrollbar-width: thin;
   scrollbar-color: rgba(140, 170, 220, 0.35) transparent;
 
+}
+
+.ching-ui .controls {
+
+  top: 128px;
+  left: 16px;
+  width: 252px;
+  max-height: calc(100vh - 184px);
+  padding: 12px 14px 14px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(140, 170, 220, 0.35) transparent;
+
+}
+
+.ching-ui .controls .legend__row {
+  grid-template-columns: 34px 1fr;
+  row-gap: 1px;
+}
+
+.ching-ui .controls .legend__hint {
+  grid-column: 2;
+  text-align: left;
 }
 
 .ching-ui .inspector.is-minimized {
@@ -1671,6 +1698,16 @@
 }
 
 @media (max-width: 780px) {
+
+  .ching-ui .controls {
+
+    top: 48px;
+    left: 16px;
+    width: 196px;
+    max-height: 32vh;
+    padding: 10px;
+  
+  }
 
   .ching-ui .view-switch {
 

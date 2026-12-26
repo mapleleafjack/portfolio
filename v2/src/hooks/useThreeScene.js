@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import PostProcessing from '../components/three/scene/PostProcessing';
+import { ORBIT_CONTROLS } from '../../chingsphere/src/view/orbitControls.js';
 
 /**
  * useThreeScene — creates and manages the Three.js scene lifecycle.
@@ -64,11 +65,11 @@ export default function useThreeScene(containerRef) {
     container.appendChild(css2DRenderer.domElement);
 
     // ── OrbitControls ──────────────────────────────────
+    // Same feel as the I Ching Sphere view; drag to rotate, scroll to zoom.
     const orbitControls = new OrbitControls(camera, renderer.domElement);
+    Object.assign(orbitControls, ORBIT_CONTROLS);
     orbitControls.enabled = false;
-    orbitControls.enableDamping = true;
-    orbitControls.dampingFactor = 0.08;
-    orbitControls.minDistance = 2;
+    orbitControls.minDistance = 2.8;
     orbitControls.maxDistance = 12;
 
     // ── Scene group ────────────────────────────────────

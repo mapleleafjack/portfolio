@@ -13,14 +13,16 @@ src/
 │   ├── ThemeContext.jsx   # Dark/light/system theme
 │   └── TorusContext.jsx   # Torus knot explorer state
 ├── hooks/
-│   └── useThreeScene.js   # Three.js scene lifecycle hook
-├── pages/                # Route-level page components
+│   ├── usePrefersReducedMotion.js  # prefers-reduced-motion media query
+│   └── useThreeScene.js            # Three.js scene lifecycle hook
+├── pages/                # Route-level page components (lazy-loaded)
 │   ├── Home.jsx
 │   ├── Work.jsx
 │   ├── Project.jsx
 │   ├── Creative.jsx
 │   ├── About.jsx
-│   └── Album.jsx
+│   ├── Album.jsx
+│   └── NotFound.jsx      # Catch-all route
 ├── components/
 │   ├── ThreeBackground.jsx  # 3D scene orchestrator
 │   ├── ui/                  # UI overlays
@@ -43,7 +45,7 @@ src/
     └── colors.json          # Colour palette
 ```
 
-The standalone I Ching Sphere app lives in [`chingsphere/`](../chingsphere/README.md); the portfolio imports its pure model/state/adapters directly and ships its built release under `public/chingsphere/`.
+The standalone I Ching Sphere app lives in [`chingsphere/`](../chingsphere/README.md); the portfolio imports its pure model/state/adapters directly and opens the integrated explore view at `/chingsphere` (click the floating sphere in the galaxy or follow the direct link). The torus explorer and flying saucer cockpit are likewise addressable at `/torus` and `/flyingsaucer`.
 
 ## Scripts
 
@@ -51,3 +53,15 @@ The standalone I Ching Sphere app lives in [`chingsphere/`](../chingsphere/READM
 - `npm run build` — Production build
 - `npm run preview` — Preview production build
 - `npm run lint` — Lint with ESLint
+
+## Site metadata
+
+`index.html` carries the Open Graph / Twitter tags and a `__SITE_URL__` placeholder for
+canonical, `og:url` and `og:image`. The `seo-meta` Vite plugin fills it from
+`VITE_SITE_URL` (or Netlify's `URL` / `DEPLOY_PRIME_URL`) and, when an origin is known,
+writes `sitemap.xml` and a `robots.txt` with the sitemap line into the build output.
+Without an origin the URL-dependent tags are dropped at build time.
+
+`ThreeBackground` and the route pages are `React.lazy` imports so text routes don't
+download three.js. `prefers-reduced-motion: reduce` disables camera drift, the torus
+auto-rotate, the ambient preview animation, the cursor trail and the rotating tagline.

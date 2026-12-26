@@ -1,5 +1,6 @@
 import { useEffect, useState, useLayoutEffect } from 'react';
 import { ROTATING_PHRASES } from '../data';
+import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion';
 
 /* ── Rotating phrase (typewriter) ─────────────────────── */
 
@@ -11,8 +12,10 @@ function RotatingPhrase() {
   const [text, setText] = useState('');
   const [phraseIdx, setPhraseIdx] = useState(0);
   const [deleting, setDeleting] = useState(false);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
+    if (prefersReducedMotion) return;
     const current = ROTATING_PHRASES[phraseIdx];
 
     if (!deleting && text === current) {
@@ -37,10 +40,12 @@ function RotatingPhrase() {
     }, speed);
 
     return () => clearTimeout(t);
-  }, [text, deleting, phraseIdx]);
+  }, [text, deleting, phraseIdx, prefersReducedMotion]);
 
   return (
-    <span className="typewriter-text text-gray-500">{text}</span>
+    <span className="typewriter-text text-gray-500">
+      {prefersReducedMotion ? ROTATING_PHRASES[0] : text}
+    </span>
   );
 }
 
@@ -48,18 +53,9 @@ function RotatingPhrase() {
 
 function InteractionHint() {
   return (
-    <p className="text-xs mt-10" style={{
-      color: 'var(--hint-text)',
-      background: 'var(--hint-bg)',
-      backdropFilter: 'blur(8px)',
-      WebkitBackdropFilter: 'blur(8px)',
-      padding: '6px 18px',
-      borderRadius: '20px',
-      display: 'inline-block',
-      border: '1px solid var(--border)',
-      animation: 'hintFlash 4s ease-in-out infinite',
-    }}>
-      ✦ tap to spawn galaxies · ⌘+drag · middle‑click · two‑finger drag to orbit · scroll to zoom
+    <p className="interaction-hint text-xs mt-10">
+      <span className="hint-desktop">✦ Drag to rotate · Scroll to zoom · Click an object to explore</span>
+      <span className="hint-touch">✦ Two-finger drag to rotate · Pinch to zoom · Tap an object to explore</span>
     </p>
   );
 }

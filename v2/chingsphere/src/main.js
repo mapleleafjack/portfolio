@@ -9,6 +9,7 @@ import { selectViewModel } from './state/selectors.js';
 import { createSphereView } from './view/scene.js';
 import { createFlatView } from './view/flat.js';
 import { createInspector } from './ui/inspector.js';
+import { createControls } from './ui/controls.js';
 import { createTooltip } from './ui/tooltip.js';
 
 const model = createSphereModel();
@@ -69,9 +70,13 @@ for (const button of viewButtons) {
 const inspector = createInspector({
   container: document.getElementById('inspector'),
   model,
-  validation,
   dispatch: (action) => store.dispatch(action),
   getState: () => store.getState(),
+});
+
+const controls = createControls({
+  container: document.getElementById('controls'),
+  dispatch: (action) => store.dispatch(action),
   resetCamera: () => view.resetCamera(),
 });
 
@@ -106,6 +111,12 @@ function syncPlayback(vm, state) {
 function hintText(state, vm) {
   if (state.pickTarget) return 'Click a hexagram to choose the destination · Esc to cancel';
   if (state.pathPlaying) return state.viewMode === '2d' ? 'Playing mutation path' : 'Playing mutation path · drag to rotate · scroll to zoom';
+  if (vm.selected && vm.transforming) {
+    const what = vm.multi ? 'Potential paths shown' : 'Mutation path shown';
+    return state.viewMode === '2d'
+      ? `${what} · toggle lines in the inspector · Esc to clear`
+      : `${what} · drag to rotate · scroll to zoom · Esc to clear`;
+  }
   if (vm.selected) return 'Toggle lines in the inspector to transform · click another hexagram to select · Esc to clear';
   if (state.viewMode === '2d') return 'Hover to preview · Click a hexagram to select · Scroll to explore';
   return 'Drag to rotate · Scroll to zoom · Hover to preview · Click a hexagram to select';
@@ -118,6 +129,7 @@ function render() {
   view.update(vm, state);
   flatView.update(vm, state);
   inspector.render(vm, state);
+  controls.render(vm, state);
   syncPlayback(vm, state);
 
   if (vm.hovered) tooltip.show(vm.hovered, pointer.x, pointer.y);

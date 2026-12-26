@@ -3,12 +3,17 @@ import * as THREE from 'three';
 const ZOOM_MIN = 2;
 const ZOOM_MAX = 12;
 const RETURN_DELAY = 2.0; // seconds before user rotation returns to center
+const DRAG_THRESHOLD = 4; // pixels before a press becomes a drag rather than a click
+// Matches the OrbitControls damping used by the explore views.
+const DAMPING = 0.075;
 
 /**
- * Manages all user input for the 3D scene: pointer tracking, Cmd/Ctrl+drag
- * rotation, middle-click drag, scroll-wheel zoom, and two-finger touch
- * drag/pinch. Also handles automatic drift and smooth lerp of all rotation
- * and zoom values.
+ * Manages all user input for the galaxy view: pointer tracking, left-drag
+ * rotation, scroll-wheel zoom, and two-finger touch drag/pinch. Also handles
+ * automatic drift and smooth lerp of all rotation and zoom values.
+ *
+ * Explore views hand orbiting to OrbitControls instead, so this class only
+ * rotates while orbit input is enabled.
  *
  * Follows the same vanilla-JS-class pattern as GalaxyEffect / FlyingSaucer.
  */
@@ -16,11 +21,14 @@ export default class SceneCamera {
   /**
    * @param {THREE.PerspectiveCamera} camera
    * @param {object} [opts]
-   * @param {(e: PointerEvent) => void} [opts.onClick] — called on left-click (no modifier)
+   * @param {(e: PointerEvent) => boolean} [opts.onPointerDown] — pre-empts orbiting when it returns true
+   * @param {(e: PointerEvent) => void} [opts.onClick] — called on a left-click that did not drag
    */
   constructor(camera, opts = {}) {
     this.camera = camera;
     this._onClick = opts.onClick || null;
+    this._pointerDownHandler = opts.onPointerDown || null;
+    this._orbitEnabled = true;
 
     // ── Rotation state ──────────────────────────────
     /** Target rotation (drift + user drag). Written by input handlers. */
@@ -41,6 +49,9 @@ export default class SceneCamera {
     this.pointer = new THREE.Vector2(-999, -999);
     this.isDragging = false;
     this.touchDragging = false;
+    this._activePointerId = null;
+    this._downPos = { x: 0, y: 0 };
+    this._pointerMoved = false;
     this._lastDrag = { x: 0, y: 0 };
     this._lastDragTime = 0;
 
@@ -93,6 +104,27 @@ export default class SceneCamera {
   }
 
   /**
+   * Enable or disable the custom galaxy orbit/zoom input. Explore views use
+   * OrbitControls instead and disable this so the two never fight.
+   * @param {boolean} enabled
+   */
+  setOrbitEnabled(enabled) {
+    if (this._orbitEnabled === enabled) return;
+    this._orbitEnabled = enabled;
+    if (!enabled) {
+      this.isDragging = false;
+      this.touchDragging = false;
+      this._pointerMoved = false;
+      this._activePointerId = null;
+    }
+  }
+
+  /** Set the galaxy zoom the camera settles back to after explore mode. */
+  setZoomTarget(z) {
+    this.targetZoom = Math.max(this.ZOOM_MIN, Math.min(this.ZOOM_MAX, z));
+  }
+
+  /**
    * Reset all rotation state to center (used when entering focus mode
    * so the torus faces the camera head-on).
    */
@@ -107,14 +139,71 @@ export default class SceneCamera {
     this.smoothUserRotation.y = 0;
   }
 
+  /**
+   * Aim the scene rotation so a point in sceneGroup's local space sits at the
+   * given NDC offset in front of the camera. Call each frame while a nav item is
+   * hovered to keep an orbiting object pinned in view while the scene rotates.
+   * @param {THREE.Vector3} localPoint — point before sceneGroup rotation
+   * @param {number} [ndcX=0.42] — target horizontal NDC (-1..1)
+   * @param {number} [ndcY=0.14] — target vertical NDC (-1..1)
+   */
+  aimAt(localPoint, ndcX = 0.42, ndcY = 0.14) {
+    const r = localPoint.length();
+    if (r < 1e-4) return;
+
+    const cam = this.camera;
+    const tanHalf = Math.tan(THREE.MathUtils.degToRad(cam.fov) * 0.5);
+    const dir = new THREE.Vector3(
+      ndcX * tanHalf * cam.aspect,
+      ndcY * tanHalf,
+      -1,
+    ).normalize();
+
+    // Farthest intersection of the camera ray with the sphere the object orbits.
+    const camPos = cam.position;
+    const b = 2 * camPos.dot(dir);
+    const disc = b * b - 4 * (camPos.lengthSq() - r * r);
+    if (disc < 0) return;
+    const t = (-b + Math.sqrt(disc)) * 0.5;
+    if (t <= 0) return;
+    const target = camPos.clone().addScaledVector(dir, t);
+
+    const xz = Math.hypot(localPoint.x, localPoint.z);
+    if (xz < 1e-4) return;
+    const beta = Math.atan2(localPoint.z, localPoint.x);
+    const phi = Math.acos(THREE.MathUtils.clamp(target.x / xz, -1, 1));
+    let yaw = beta + phi;
+    let zPrime = -localPoint.x * Math.sin(yaw) + localPoint.z * Math.cos(yaw);
+    if (zPrime > 0) {
+      yaw = beta - phi;
+      zPrime = -localPoint.x * Math.sin(yaw) + localPoint.z * Math.cos(yaw);
+    }
+    const pitch = Math.atan2(target.z, target.y) - Math.atan2(zPrime, localPoint.y);
+
+    // Take the short way round so smoothing never spins through a full turn.
+    const dYaw = yaw - this.sceneRotation.y;
+    const stepYaw = Math.atan2(Math.sin(dYaw), Math.cos(dYaw));
+    this.sceneRotation.y += stepYaw;
+    const dPitch = pitch - this.sceneRotation.x;
+    const stepPitch = Math.atan2(Math.sin(dPitch), Math.cos(dPitch));
+    this.sceneRotation.x += stepPitch;
+
+    // Mirror the rotation onto the logo like a drag does, and keep it from
+    // decaying back to centre while the preview is being held.
+    this.userRotation.x += stepPitch;
+    this.userRotation.y += stepYaw;
+    this._lastDragTime = performance.now() / 1000;
+  }
+
   // ── Per-frame update ────────────────────────────────
 
   /**
    * Apply automatic drift, smooth lerp rotations, logo return-to-center,
    * and camera zoom lerp. Call once per animation frame.
    * @param {number} t — elapsed time in seconds
+   * @param {boolean} [applyZoom=true] — false while a zoom-out transition owns the camera
    */
-  update(t) {
+  update(t, applyZoom = true) {
     // Gentle automatic drift (pauses while user is dragging)
     if (!this.isDragging && !this.touchDragging && this._driftEnabled !== false) {
       this.sceneRotation.y += 0.0008;
@@ -122,8 +211,8 @@ export default class SceneCamera {
     }
 
     // Smoothly lerp scene rotation (with damping / inertia feel)
-    this.smoothRotation.x += (this.sceneRotation.x - this.smoothRotation.x) * 0.08;
-    this.smoothRotation.y += (this.sceneRotation.y - this.smoothRotation.y) * 0.08;
+    this.smoothRotation.x += (this.sceneRotation.x - this.smoothRotation.x) * DAMPING;
+    this.smoothRotation.y += (this.sceneRotation.y - this.smoothRotation.y) * DAMPING;
 
     // Logo follows only user-driven rotation (no auto-drift)
     // Decay back to center after RETURN_DELAY seconds of no input
@@ -132,11 +221,13 @@ export default class SceneCamera {
       this.userRotation.x += (0 - this.userRotation.x) * 0.03;
       this.userRotation.y += (0 - this.userRotation.y) * 0.03;
     }
-    this.smoothUserRotation.x += (this.userRotation.x - this.smoothUserRotation.x) * 0.08;
-    this.smoothUserRotation.y += (this.userRotation.y - this.smoothUserRotation.y) * 0.08;
+    this.smoothUserRotation.x += (this.userRotation.x - this.smoothUserRotation.x) * DAMPING;
+    this.smoothUserRotation.y += (this.userRotation.y - this.smoothUserRotation.y) * DAMPING;
 
     // Smoothly lerp camera zoom
-    this.camera.position.z += (this.targetZoom - this.camera.position.z) * 0.08;
+    if (applyZoom) {
+      this.camera.position.z += (this.targetZoom - this.camera.position.z) * DAMPING;
+    }
   }
 
   // ── Cleanup ──────────────────────────────────────────
@@ -162,25 +253,40 @@ export default class SceneCamera {
   }
 
   _onPointerDown(e) {
-    // Left-click without modifier → fire onClick callback
-    if (e.button === 0 && !e.metaKey && !e.ctrlKey) {
-      if (this._onClick) this._onClick(e);
-    }
-    // Cmd/Ctrl + left-click or middle-click → start drag
-    if ((e.button === 0 && (e.metaKey || e.ctrlKey)) || e.button === 1) {
-      this.isDragging = true;
-      this._lastDrag.x = e.clientX;
-      this._lastDrag.y = e.clientY;
-      e.preventDefault();
-    }
+    if (e.button === 0 && this._pointerDownHandler && this._pointerDownHandler(e)) return;
+    if (!this._orbitEnabled || e.button !== 0) return;
+    if (this._isInteractiveTarget(e.target)) return;
+
+    // Left-drag rotates the galaxy; a press that never travels becomes a click
+    // on pointerup so selecting an object never fights orbiting.
+    this._activePointerId = e.pointerId;
+    this._downPos.x = e.clientX;
+    this._downPos.y = e.clientY;
+    this._lastDrag.x = e.clientX;
+    this._lastDrag.y = e.clientY;
+    this._pointerMoved = false;
+    this.isDragging = true;
   }
 
-  _onPointerUp() {
+  _onPointerUp(e) {
+    if (!this.isDragging) return;
+    if (this._activePointerId !== null && e.pointerId !== undefined && e.pointerId !== this._activePointerId) return;
+    const wasClick = !this._pointerMoved;
     this.isDragging = false;
+    this._activePointerId = null;
+    this._pointerMoved = false;
+    this._lastDragTime = performance.now() / 1000;
+    if (wasClick && this._orbitEnabled && this._onClick) this._onClick(e);
   }
 
   _onDragMove(e) {
     if (!this.isDragging) return;
+    if (this._activePointerId !== null && e.pointerId !== undefined && e.pointerId !== this._activePointerId) return;
+    if (!this._pointerMoved) {
+      const travelled = Math.hypot(e.clientX - this._downPos.x, e.clientY - this._downPos.y);
+      if (travelled < DRAG_THRESHOLD) return;
+      this._pointerMoved = true;
+    }
     const dx = e.clientX - this._lastDrag.x;
     const dy = e.clientY - this._lastDrag.y;
     this.sceneRotation.y += dx * 0.005;
@@ -201,6 +307,7 @@ export default class SceneCamera {
   }
 
   _onWheel(e) {
+    if (!this._orbitEnabled) return;
     // Only intercept wheel events on the background — let content scroll normally
     if (this._isInteractiveTarget(e.target)) return;
     e.preventDefault();
@@ -237,6 +344,7 @@ export default class SceneCamera {
   }
 
   _onTouchStart(e) {
+    if (!this._orbitEnabled) return;
     if (e.touches.length === 2) {
       this.touchDragging = true;
       const mid = this._midpoint(e.touches);
@@ -247,7 +355,7 @@ export default class SceneCamera {
   }
 
   _onTouchMove(e) {
-    if (!this.touchDragging || e.touches.length !== 2) return;
+    if (!this._orbitEnabled || !this.touchDragging || e.touches.length !== 2) return;
     const mid = this._midpoint(e.touches);
     const currentSpread = this._spread(e.touches);
     const spreadDelta = Math.abs(currentSpread - this._lastSpread);

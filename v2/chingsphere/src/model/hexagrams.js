@@ -91,6 +91,35 @@ export function permutations(items) {
   return result;
 }
 
+// The k-dimensional sub-cube spanned by the lines that differ between two keys:
+// every state reachable by flipping a subset of those lines, plus the single-line
+// edges between those states. It holds all shortest paths at once: k! orderings,
+// 2^k − 2 distinct intermediate states and k · 2^(k−1) edges.
+export function mutationSubcubeBetweenKeys(fromKey, toKey) {
+  const differing = lineIndicesFromMask(fromKey ^ toKey);
+  const keys = [];
+  for (let subset = 0; subset < 1 << differing.length; subset += 1) {
+    let key = fromKey;
+    for (let i = 0; i < differing.length; i += 1) {
+      if (subset & (1 << i)) key = flipLine(key, differing[i]);
+    }
+    keys.push(key);
+  }
+  const edges = [];
+  keys.forEach((key, subset) => {
+    differing.forEach((lineIndex, i) => {
+      if (subset & (1 << i)) return;
+      edges.push({
+        fromKey: key,
+        toKey: keys[subset | (1 << i)],
+        line: lineIndex + 1,
+        lineIndex,
+      });
+    });
+  });
+  return { differing, keys, intermediateKeys: keys.slice(1, -1), edges };
+}
+
 // All shortest mutation paths between two keys.
 // Every ordering of the differing lines is a valid path, so count = k! for k differing lines.
 export function shortestPathsBetweenKeys(fromKey, toKey) {

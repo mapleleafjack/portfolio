@@ -82,9 +82,51 @@ test('level hover previews over the locked level', () => {
   assert.equal(selectViewModel(model, state).levelFocus, 4);
 });
 
+test('multi-line transformations expose the full potential-path sub-cube', () => {
+  const selected = model.byId.get(41);
+  // [changed lines, orderings, sub-cube edges, distinct intermediate hexagrams]
+  const table = [
+    [1, 1, 1, 0],
+    [2, 2, 4, 2],
+    [3, 6, 12, 6],
+    [4, 24, 32, 14],
+    [5, 120, 80, 30],
+    [6, 720, 192, 62],
+  ];
+  for (const [k, orderings, edges, intermediates] of table) {
+    let state = appReducer(createInitialState(), actions.select(selected.id));
+    for (let line = 0; line < k; line += 1) state = appReducer(state, actions.toggleLine(line));
+    const vm = selectViewModel(model, state);
+    assert.equal(vm.paths.length, orderings, `k=${k} orderings`);
+    assert.equal(vm.transforming, true);
+    assert.equal(vm.multi, k > 1);
+    if (k === 1) {
+      assert.equal(vm.subcube, null);
+      const roles = selectRoles(vm);
+      assert.equal(roles.get(selected.id).selected, true);
+      assert.equal(roles.get(vm.target.id).target, true);
+      for (const neighbour of selected.mutationNeighbours) assert.equal(roles.get(neighbour.id)?.neighbour, undefined);
+      assert.equal(roles.get(selected.complementId)?.complement, undefined);
+      continue;
+    }
+    assert.equal(vm.subcube.differingLines.length, k);
+    assert.equal(vm.subcube.intermediateIds.length, intermediates, `k=${k} intermediates`);
+    assert.equal(new Set(vm.subcube.intermediateIds).size, intermediates);
+    assert.equal(vm.subcube.edges.length, edges, `k=${k} edges`);
+    assert.ok(!vm.subcube.intermediateIds.includes(selected.id));
+    assert.ok(!vm.subcube.intermediateIds.includes(vm.target.id));
+
+    const roles = selectRoles(vm);
+    for (const id of vm.subcube.intermediateIds) assert.equal(roles.get(id).intermediate, true);
+    for (const neighbour of selected.mutationNeighbours) assert.equal(roles.get(neighbour.id)?.neighbour, undefined);
+    assert.equal(roles.get(selected.complementId)?.complement, undefined);
+  }
+});
+
 test('roles mark selection, mutations, relations, target and path', () => {
-  const state = run([actions.select(63), actions.toggleLine(0)]);
+  const state = run([actions.select(63)]);
   const vm = selectViewModel(model, state);
+  assert.equal(vm.transforming, false);
   const roles = selectRoles(vm);
   assert.equal(roles.get(63).selected, true);
   assert.equal(roles.get(64).complement, true);
@@ -93,7 +135,6 @@ test('roles mark selection, mutations, relations, target and path', () => {
   for (const neighbour of model.byId.get(63).mutationNeighbours) {
     assert.equal(roles.get(neighbour.id).neighbour, true, `neighbour #${neighbour.id}`);
   }
-  assert.equal(roles.get(vm.target.id).target, true);
 });
 
 test('switching views preserves the selection and transformation but clears stale hover', () => {

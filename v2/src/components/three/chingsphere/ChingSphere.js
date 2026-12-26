@@ -44,6 +44,9 @@ const PREVIEW_FADE_RATE = 2.6;      // preview fully gone at progress ≈ 0.38
 const EXPLORE_FADE_SPAN = 0.45;     // explore glyphs fully in at progress ≈ 0.45
 // The six line directions of the hexagram geometry (0°, 60°, …, 300°).
 const PREVIEW_MERIDIAN_COUNT = 6;
+// Opacity of the potential-path sub-cube network, fading as it grows
+// (2 lines = 4 edges … 6 lines = 192 edges).
+const SUBCUBE_OPACITY = [0, 0.9, 0.55, 0.42, 0.3, 0.2, 0.13];
 
 function toWorld(point) {
   return new THREE.Vector3(point.x * WORLD_RADIUS, point.y * WORLD_RADIUS, point.z * WORLD_RADIUS);
@@ -559,6 +562,7 @@ export default class ChingSphere {
     this._showGuides = state.showGuides;
     this._showAllEdges = state.showAllEdges;
     this._viewMode = state.viewMode;
+    this._transforming = Boolean(vm.transforming);
 
     this._updateGuides(vm.levelFocus);
     this._updateNodes(vm);
@@ -614,6 +618,13 @@ export default class ChingSphere {
     const selected = vm.selected;
     const levelFocus = vm.levelFocus;
     const pathCurrentId = vm.pathNode?.id ?? null;
+    // On-path states keep the strong halo; the rest of the sub-cube stays
+    // highlighted, but fainter, and fades further as the sub-cube grows.
+    const smallSubcube = vm.changedLines.length <= 4;
+    const intermediateHalo = smallSubcube
+      ? { color: COLORS.pathSubcube, opacity: 0.32, scale: 1.24 }
+      : { color: COLORS.pathSubcube, opacity: 0.16, scale: 1.16 };
+    const intermediateGlyphOpacity = smallSubcube ? 0.8 : 0.64;
     let nextPulse = null;
 
     for (const node of this._nodes.values()) {
@@ -627,10 +638,12 @@ export default class ChingSphere {
         if (!levelMatch) opacity = 0.16;
       } else if (selected) {
         const related =
-          role.selected || role.neighbour || role.complement || role.reversed || role.nuclear || role.target || role.path;
+          role.selected || role.neighbour || role.complement || role.reversed || role.nuclear || role.target || role.path ||
+          role.intermediate;
         if (!related) opacity = 0.36;
       }
       if (isHovered) opacity = 1;
+      else if (role.intermediate && !role.path && !role.target) opacity = intermediateGlyphOpacity;
       node.glyph.scale.setScalar(NODE.glyphSize * (isHovered ? NODE.hoverGlyphScale : 1));
 
       let halo = null;
@@ -642,7 +655,8 @@ export default class ChingSphere {
       else if (pathCurrentId === id && vm.pathStep > 0) halo = { color: COLORS.pathActive, opacity: 1, scale: 1.58 };
       else if (role.target) halo = { color: COLORS.target, opacity: 0.95, scale: 1.48 };
       else if (role.neighbour) halo = { color: COLORS.mutation, opacity: 0.92, scale: 1.42 };
-      else if (role.path) halo = { color: COLORS.path, opacity: 0.68, scale: 1.36 };
+      else if (role.path) halo = { color: COLORS.path, opacity: 0.8, scale: 1.42 };
+      else if (role.intermediate) halo = intermediateHalo;
       else if (levelMatch) halo = { color: levelColor(node.hex.yangCount), opacity: 0.95, scale: 1.46 };
 
       if (halo) {
@@ -659,7 +673,8 @@ export default class ChingSphere {
 
       node.baseOpacity = opacity;
       node.important = Boolean(
-        isHovered || role.selected || role.neighbour || role.complement || role.reversed || role.nuclear || role.target || role.path,
+        isHovered || role.selected || role.neighbour || role.complement || role.reversed || role.nuclear || role.target ||
+          role.path || role.intermediate,
       );
     }
     this._pulseNode = nextPulse;
@@ -773,88 +788,79 @@ export default class ChingSphere {
     });
   }
 
+  _drawSubcube(subcube) {
+    const positions = [];
+    for (const edge of subcube.edges) {
+      const a = this._nodes.get(edge.fromId).world;
+      const b = this._nodes.get(edge.toId).world;
+      positions.push(a.x, a.y, a.z, b.x, b.y, b.z);
+    }
+    if (positions.length === 0) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    const opacity = SUBCUBE_OPACITY[Math.min(subcube.differingLines.length, 6)];
+    const mat = new THREE.LineBasicMaterial({
+      color: COLORS.pathSubcube,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+    });
+    mat.userData.baseOpacity = opacity;
+    const lines = new THREE.LineSegments(geo, mat);
+    lines.renderOrder = 4;
+    this._focusGroup.add(lines);
+  }
+
   _rebuildFocus(vm, state) {
     this._clearGroup(this._focusGroup);
     const selected = vm.selected;
     if (!selected) return;
 
     const sPos = this._nodes.get(selected.id).world;
+    const transforming = Boolean(vm.transforming);
+    const multi = Boolean(vm.multi && vm.subcube);
 
-    // Six single-line mutation edges with their changed line number.
-    for (const neighbour of selected.mutationNeighbours) {
-      const nPos = this._nodes.get(neighbour.id).world;
-      this._addBeam(this._focusGroup, sPos, nPos, { color: COLORS.mutation, radius: 0.023, opacity: 0.85 });
-      const mid = sPos.clone().add(nPos).multiplyScalar(0.5);
-      this._addBadge(this._focusGroup, String(neighbour.line), COLORS.mutation, mid);
-    }
-
-    // Complementary — dashed straight line through the centre (antipodal).
-    const compPos = this._nodes.get(selected.complementId).world;
-    this._addDashedPolyline(this._focusGroup, [sPos.clone(), compPos.clone()], COLORS.complement, {
-      dashSize: 0.24,
-      gapSize: 0.16,
-      opacity: 0.9,
-    });
-
-    // Reversed — solid green arc.
-    if (selected.reversedId !== selected.id) {
-      const revPos = this._nodes.get(selected.reversedId).world;
-      const curve = new THREE.QuadraticBezierCurve3(sPos.clone(), this._arcControl(sPos, revPos, 'radial'), revPos.clone());
-      this._addCurveTube(this._focusGroup, curve, COLORS.reversed, { radius: 0.022, opacity: 0.88 });
-    }
-
-    // Nuclear — dotted yellow arc.
-    if (selected.nuclearId !== selected.id) {
-      const nucPos = this._nodes.get(selected.nuclearId).world;
-      const curve = new THREE.QuadraticBezierCurve3(sPos.clone(), this._arcControl(sPos, nucPos, 'side'), nucPos.clone());
-      this._addDashedPolyline(this._focusGroup, curve.getPoints(64), COLORS.nuclear, {
-        dashSize: 0.05,
-        gapSize: 0.15,
-        opacity: 0.95,
-      });
-    }
-
-    // Transformation / path visualisation.
-    if (vm.path && vm.target) {
-      const changedBits = [];
-      for (let i = 0; i < 6; i += 1) if (state.lineMask & (1 << i)) changedBits.push(i);
-
-      // Faint sub-cube of all intermediate states for small transformations.
-      if (changedBits.length >= 2 && changedBits.length <= 4) {
-        const subsets = [0];
-        for (const bit of changedBits) {
-          for (const subset of [...subsets]) subsets.push(subset | (1 << bit));
-        }
-        const positions = [];
-        for (const subset of subsets) {
-          const hex = this.model.byKey.get(selected.key ^ subset);
-          if (!hex) continue;
-          const a = this._nodes.get(hex.id).world;
-          for (const bit of changedBits) {
-            if (subset & (1 << bit)) continue;
-            const other = this.model.byKey.get(hex.key ^ (1 << bit));
-            if (!other) continue;
-            const b = this._nodes.get(other.id).world;
-            positions.push(a.x, a.y, a.z, b.x, b.y, b.z);
-          }
-        }
-        if (positions.length > 0) {
-          const geo = new THREE.BufferGeometry();
-          geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-          const mat = new THREE.LineBasicMaterial({
-            color: COLORS.pathSubcube,
-            transparent: true,
-            opacity: 0.22,
-            depthWrite: false,
-          });
-          mat.userData.baseOpacity = 0.22;
-          const lines = new THREE.LineSegments(geo, mat);
-          lines.renderOrder = 4;
-          this._focusGroup.add(lines);
-        }
+    if (multi) {
+      // All potential paths at once: the sub-cube spanned by the changed lines.
+      this._drawSubcube(vm.subcube);
+    } else if (!transforming) {
+      // Six single-line mutation edges with their changed line number.
+      for (const neighbour of selected.mutationNeighbours) {
+        const nPos = this._nodes.get(neighbour.id).world;
+        this._addBeam(this._focusGroup, sPos, nPos, { color: COLORS.mutation, radius: 0.023, opacity: 0.85 });
+        const mid = sPos.clone().add(nPos).multiplyScalar(0.5);
+        this._addBadge(this._focusGroup, String(neighbour.line), COLORS.mutation, mid);
       }
 
-      // Active ordering: beams brighten as the path advances.
+      // Complementary — dashed straight line through the centre (antipodal).
+      const compPos = this._nodes.get(selected.complementId).world;
+      this._addDashedPolyline(this._focusGroup, [sPos.clone(), compPos.clone()], COLORS.complement, {
+        dashSize: 0.24,
+        gapSize: 0.16,
+        opacity: 0.9,
+      });
+
+      // Reversed — solid green arc.
+      if (selected.reversedId !== selected.id) {
+        const revPos = this._nodes.get(selected.reversedId).world;
+        const curve = new THREE.QuadraticBezierCurve3(sPos.clone(), this._arcControl(sPos, revPos, 'radial'), revPos.clone());
+        this._addCurveTube(this._focusGroup, curve, COLORS.reversed, { radius: 0.022, opacity: 0.88 });
+      }
+
+      // Nuclear — dotted yellow arc.
+      if (selected.nuclearId !== selected.id) {
+        const nucPos = this._nodes.get(selected.nuclearId).world;
+        const curve = new THREE.QuadraticBezierCurve3(sPos.clone(), this._arcControl(sPos, nucPos, 'side'), nucPos.clone());
+        this._addDashedPolyline(this._focusGroup, curve.getPoints(64), COLORS.nuclear, {
+          dashSize: 0.05,
+          gapSize: 0.15,
+          opacity: 0.95,
+        });
+      }
+    }
+
+    // Active ordering on top: beams brighten as the path advances.
+    if (vm.path && vm.target) {
       vm.path.steps.forEach((step, index) => {
         const a = this._nodes.get(step.fromId).world;
         const b = this._nodes.get(step.toId).world;
@@ -883,9 +889,11 @@ export default class ChingSphere {
         labels.set(id, { text: `#${hex.id} ${hex.name}`, color });
       };
       put(selected.id, COLORS.selected);
-      put(selected.reversedId, COLORS.reversed);
-      put(selected.nuclearId, COLORS.nuclear);
-      put(selected.complementId, COLORS.complement);
+      if (!transforming) {
+        put(selected.reversedId, COLORS.reversed);
+        put(selected.nuclearId, COLORS.nuclear);
+        put(selected.complementId, COLORS.complement);
+      }
       if (vm.target) put(vm.target.id, COLORS.target);
       if (vm.pathNode) put(vm.pathNode.id, COLORS.pathActive);
       for (const [id, { text, color }] of labels) {
@@ -931,9 +939,11 @@ export default class ChingSphere {
     const alpha = Math.max(0, Math.min(1, progress / EXPLORE_FADE_SPAN));
     this._exploreAlpha = alpha;
 
+    // Level guides stay visible during transformations; the optional full edge
+    // network steps aside so only the mutation path(s) read as edges.
     this._guideGroup.visible = exploreActive && this._showGuides;
     this._nodeGroup.visible = exploreActive;
-    this._allEdgesLine.visible = exploreActive && this._showAllEdges;
+    this._allEdgesLine.visible = exploreActive && this._showAllEdges && !this._transforming;
     this._levelTorus.visible = exploreActive && this._levelTorusActive;
     if (this._focusGroup) this._focusGroup.visible = exploreActive && alpha > 0.01 && this._focusGroup.children.length > 0;
     if (this._hoverGroup) this._hoverGroup.visible = exploreActive && alpha > 0.01 && this._hoverGroup.children.length > 0;

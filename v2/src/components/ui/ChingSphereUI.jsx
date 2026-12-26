@@ -6,6 +6,7 @@
 
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { createInspector } from '../../../chingsphere/src/ui/inspector.js';
+import { createControls } from '../../../chingsphere/src/ui/controls.js';
 import { createTooltip } from '../../../chingsphere/src/ui/tooltip.js';
 import { createFlatView } from '../../../chingsphere/src/view/flat.js';
 import {
@@ -22,6 +23,12 @@ import '../../styles/chingSphere.css';
 function hintText(state, vm) {
   if (state.pickTarget) return 'Click a hexagram to choose the destination · Esc to cancel';
   if (state.pathPlaying) return state.viewMode === '2d' ? 'Playing mutation path' : 'Playing mutation path · drag to rotate · scroll to zoom';
+  if (vm.selected && vm.transforming) {
+    const what = vm.multi ? 'Potential paths shown' : 'Mutation path shown';
+    return state.viewMode === '2d'
+      ? `${what} · toggle lines in the inspector · Esc to clear`
+      : `${what} · drag to rotate · scroll to zoom · Esc to clear`;
+  }
   if (vm.selected) return 'Toggle lines in the inspector to transform · click another hexagram to select · Esc to clear';
   if (state.viewMode === '2d') return 'Hover to preview · Click a hexagram to select · Scroll to explore';
   return 'Drag to rotate · Scroll to zoom · Hover to preview · Click a hexagram to select · Esc to exit';
@@ -33,9 +40,11 @@ export default function ChingSphereUI({ onClose }) {
   const validation = useMemo(() => getChingValidation(), []);
 
   const inspectorRef = useRef(null);
+  const controlsRef = useRef(null);
   const tooltipRef = useRef(null);
   const flatRef = useRef(null);
   const inspectorApi = useRef(null);
+  const controlsApi = useRef(null);
   const tooltipApi = useRef(null);
   const flatApi = useRef(null);
   const pointer = useRef({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
@@ -52,6 +61,11 @@ export default function ChingSphereUI({ onClose }) {
       getState: () => chingStore.getState(),
       resetCamera: () => chingController.resetCamera?.(),
     });
+    controlsApi.current = createControls({
+      container: controlsRef.current,
+      dispatch: (action) => chingStore.dispatch(action),
+      resetCamera: () => chingController.resetCamera?.(),
+    });
     tooltipApi.current = createTooltip(tooltipRef.current);
 
     if (!initialised.current) {
@@ -64,6 +78,7 @@ export default function ChingSphereUI({ onClose }) {
 
     return () => {
       inspectorApi.current = null;
+      controlsApi.current = null;
       tooltipApi.current = null;
       flatApi.current = null;
       // StrictMode re-runs this effect in dev — drop the SVG the adapter appended
@@ -75,6 +90,7 @@ export default function ChingSphereUI({ onClose }) {
   // Push state → inspector + flat diagram + tooltip on every store change.
   useEffect(() => {
     inspectorApi.current?.render(vm, state);
+    controlsApi.current?.render(vm, state);
     if (state.viewMode === '2d') {
       // Built lazily so the 3D explore open doesn't pay for the 64-node SVG,
       // and only once for the lifetime of the overlay.
@@ -152,6 +168,7 @@ export default function ChingSphereUI({ onClose }) {
 
       <div ref={flatRef} className="flat-view" hidden={state.viewMode !== '2d'} />
 
+      <aside ref={controlsRef} className="panel controls" aria-label="View controls" />
       <aside ref={inspectorRef} className="panel inspector" aria-label="Hexagram inspector" />
       <div ref={tooltipRef} className="tooltip" hidden />
       <footer className="ching-ui__hint">{hintText(state, vm)}</footer>

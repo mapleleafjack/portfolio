@@ -80,8 +80,10 @@ export default function Creative() {
                   <button onClick={openTorus} className="link-underline font-medium bg-transparent border-none cursor-pointer text-[length:inherit] p-0">
                     {p.name}
                   </button>
-                ) : (
+                ) : p.url ? (
                   <a href={p.url} target="_blank" rel="noopener noreferrer" className="link-underline font-medium">{p.name}</a>
+                ) : (
+                  <span className="font-medium">{p.name}</span>
                 )}
                 <p className="text-gray-500 text-xs mt-0.5">{p.description}</p>
               </div>

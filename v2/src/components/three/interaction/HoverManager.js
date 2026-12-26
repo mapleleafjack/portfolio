@@ -35,9 +35,11 @@ export default class HoverManager {
    * @param {boolean} isFocused — whether an explore mode (torus / ching sphere) is active
    * @param {boolean} isMarkerDragging — whether a marker drag is in progress
    * @param {boolean} isCockpitActive — whether cockpit mode is active
+   * @param {string|null} [previewTarget] — key of an object previewed from the nav
+   *   ('/chingsphere', '/torus', '/flyingsaucer' or 'theme')
    * @returns {{ hoveredCube: THREE.Object3D|null, hitTorus: boolean, hitChing: boolean, hitSaucer: boolean, hitToggle: boolean }}
    */
-  update(pointer, camera, isFocused, isMarkerDragging, isCockpitActive) {
+  update(pointer, camera, isFocused, isMarkerDragging, isCockpitActive, previewTarget = null) {
     this._raycaster.setFromCamera(pointer, camera);
     const visibleCubes = this._cubeField.getVisibleCubes();
     const saucerTargets = this._saucer.getRayTargets();
@@ -59,23 +61,19 @@ export default class HoverManager {
     const hitToggle = this._themeToggle && toggleTargets.includes(firstHit);
     const hoveredCube = !hitTorus && !hitChing && !hitSaucer && !hitToggle && firstHit ? firstHit : null;
 
-    // Apply torus hover effect (preview mode only)
-    this._torusKnot.applyHover(hitTorus && !isFocused);
+    // Nav hover preview lights up the matching object as if it were hovered.
+    const activeTorus = (hitTorus || previewTarget === '/torus') && !isFocused;
+    const activeChing = (hitChing || previewTarget === '/chingsphere') && !isFocused;
+    const activeSaucer = (hitSaucer || previewTarget === '/flyingsaucer') && !isFocused && !isCockpitActive;
+    const activeToggle = (hitToggle || previewTarget === 'theme') && !isFocused && !isCockpitActive;
 
-    // Apply ching sphere hover effect (preview mode only)
-    if (this._chingSphere) {
-      this._chingSphere.applyHover(hitChing && !isFocused);
-    }
+    this._torusKnot.applyHover(activeTorus);
+    if (this._chingSphere) this._chingSphere.applyHover(activeChing);
+    this._saucer.applyHover(activeSaucer);
+    if (this._themeToggle) this._themeToggle.applyHover(activeToggle);
 
-    // Apply saucer hover glow effect (preview mode only, not in cockpit)
-    this._saucer.applyHover(hitSaucer && !isFocused && !isCockpitActive);
-
-    // Apply theme toggle hover glow (preview mode only)
-    if (this._themeToggle) {
-      this._themeToggle.applyHover(hitToggle && !isFocused && !isCockpitActive);
-    }
-
-    // Cursor management
+    // Cursor management (pointer hits only so a keyboard-focused nav link
+    // doesn't change the cursor)
     if (isMarkerDragging) {
       document.body.style.cursor = 'grabbing';
     } else if (hitToggle && !isFocused && !isCockpitActive) {
@@ -88,6 +86,12 @@ export default class HoverManager {
       document.body.style.cursor = '';
     }
 
-    return { hoveredCube, hitTorus, hitChing, hitSaucer, hitToggle };
+    return {
+      hoveredCube,
+      hitTorus: activeTorus,
+      hitChing: activeChing,
+      hitSaucer: activeSaucer,
+      hitToggle: activeToggle,
+    };
   }
 }

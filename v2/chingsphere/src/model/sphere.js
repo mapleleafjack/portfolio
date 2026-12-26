@@ -124,6 +124,25 @@ export function createSphereModel() {
       }));
     },
 
+    /** The sub-cube of every state and single-line edge spanned by the differing lines. */
+    subcubeBetween(fromId, toId) {
+      const from = byId.get(fromId);
+      const to = byId.get(toId);
+      if (!from || !to) return null;
+      const subcube = H.mutationSubcubeBetweenKeys(from.key, to.key);
+      return {
+        differingLines: subcube.differing.map((i) => i + 1),
+        hexagramIds: subcube.keys.map((key) => byKey.get(key).id),
+        intermediateIds: subcube.intermediateKeys.map((key) => byKey.get(key).id),
+        edges: subcube.edges.map((edge) => ({
+          line: edge.line,
+          lineIndex: edge.lineIndex,
+          fromId: byKey.get(edge.fromKey).id,
+          toId: byKey.get(edge.toKey).id,
+        })),
+      };
+    },
+
     /** Distinct lines that differ between two hexagram ids (1-based line numbers). */
     changedLines(fromId, toId) {
       const from = byId.get(fromId);

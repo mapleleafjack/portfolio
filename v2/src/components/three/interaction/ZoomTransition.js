@@ -30,14 +30,14 @@ export default class ZoomTransition {
     this._approachDir = new THREE.Vector3();
 
     // ── Zoom-out state ──
-    this._hasEverEnteredExplore = false;
+    this._exiting = false;
     this._exitTransitionElapsed = 0;
     this._exitStartCam = new THREE.Vector3();
     this._exitStartLook = new THREE.Vector3();
   }
 
-  /** Whether the user has ever entered explore mode (controls initial view behavior). */
-  get hasEverEnteredExplore() { return this._hasEverEnteredExplore; }
+  /** Whether the exit transition is currently running. */
+  get isExiting() { return this._exiting; }
 
   /**
    * Begin zoom-in transition toward a torus.
@@ -47,7 +47,7 @@ export default class ZoomTransition {
    */
   startZoomIn(cameraPos, torusWorldPos, approachDir = null) {
     this._transitionElapsed = 0;
-    this._hasEverEnteredExplore = true;
+    this._exiting = false;
     this._zoomStartDist = cameraPos.distanceTo(torusWorldPos);
     this._zoomStartCam.copy(cameraPos);
     this._zoomFixedApproach = Boolean(approachDir);
@@ -71,6 +71,7 @@ export default class ZoomTransition {
    * @param {THREE.Vector3} lookTarget — current smooth lookAt target
    */
   startZoomOut(cameraPos, lookTarget) {
+    this._exiting = true;
     this._exitTransitionElapsed = 0;
     this._exitStartCam.copy(cameraPos);
     this._exitStartLook.copy(lookTarget);
@@ -111,12 +112,7 @@ export default class ZoomTransition {
    * @returns {boolean} true when transition is still active (false when done)
    */
   updateZoomOut(dt, camera) {
-    if (!this._hasEverEnteredExplore) {
-      // Initial load — snap directly
-      camera.position.copy(this._defaultPos);
-      camera.lookAt(this._defaultLook);
-      return false;
-    }
+    if (!this._exiting) return false;
 
     this._exitTransitionElapsed += dt;
     const exitDuration = 0.7;
@@ -127,6 +123,7 @@ export default class ZoomTransition {
     this.smoothLookTarget.lerpVectors(this._exitStartLook, this._defaultLook, eased);
     camera.lookAt(this.smoothLookTarget);
 
+    if (raw >= 1.0) this._exiting = false;
     return raw < 1.0; // true = still transitioning
   }
 }

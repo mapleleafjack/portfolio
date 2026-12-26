@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5180 --strictPort",
-    "build": "vite build --base=./ --outDir ../public/chingsphere --emptyOutDir",
+    "build": "vite build --base=./ --outDir dist --emptyOutDir",
     "test": "node --test tests/",
     "validate": "node --test tests/"
   },

@@ -14,12 +14,14 @@ export function selectViewModel(model, state) {
   let pathStep = 0;
   let pathNode = null;
   let changedLines = [];
+  let subcube = null;
 
   if (selected && state.lineMask !== 0) {
     target = model.byKey.get(selected.key ^ state.lineMask) ?? null;
     if (target) {
       changedLines = model.changedLines(selected.id, target.id);
       paths = model.pathsBetween(selected.id, target.id);
+      if (changedLines.length > 1) subcube = model.subcubeBetween(selected.id, target.id);
       if (paths.length > 0) {
         pathOrderIndex = ((state.pathIndex % paths.length) + paths.length) % paths.length;
         path = paths[pathOrderIndex];
@@ -46,6 +48,10 @@ export function selectViewModel(model, state) {
     target,
     changedLines,
     changedLineIndices: lineIndicesFromMask(state.lineMask),
+    // A transformation is active as soon as at least one line is toggled.
+    transforming: Boolean(target),
+    multi: changedLines.length > 1,
+    subcube,
     paths,
     path,
     pathOrderIndex,
@@ -64,11 +70,17 @@ export function selectRoles(vm) {
     return roles.get(id);
   };
   if (vm.selected) ensure(vm.selected.id).selected = true;
-  for (const id of vm.neighbourIds) ensure(id).neighbour = true;
-  if (vm.relationIds) {
-    ensure(vm.relationIds.complement).complement = true;
-    ensure(vm.relationIds.reversed).reversed = true;
-    ensure(vm.relationIds.nuclear).nuclear = true;
+  if (vm.transforming) {
+    // An active transformation focuses on the mutation path(s); single-line
+    // neighbours and relation partners step aside to avoid clutter.
+    for (const id of vm.subcube?.intermediateIds ?? []) ensure(id).intermediate = true;
+  } else {
+    for (const id of vm.neighbourIds) ensure(id).neighbour = true;
+    if (vm.relationIds) {
+      ensure(vm.relationIds.complement).complement = true;
+      ensure(vm.relationIds.reversed).reversed = true;
+      ensure(vm.relationIds.nuclear).nuclear = true;
+    }
   }
   if (vm.target) ensure(vm.target.id).target = true;
   if (vm.path) {
