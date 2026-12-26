@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { PRESETS, POLOIDAL_FLOW_COLOR, TOROIDAL_FLOW_COLOR } from '../../torus/data/presets';
+import { PRESETS } from '../../torus/data/presets';
 
 export default function TorusInfoPanel({ params = {}, activePreset = -1 }) {
   const [hidden, setHidden] = useState(false);
@@ -12,8 +12,8 @@ export default function TorusInfoPanel({ params = {}, activePreset = -1 }) {
   const q = parseFloat(params.q ?? 2).toFixed(2);
 
   const legendItems = preset?.legend || [
-    { dot: POLOIDAL_FLOW_COLOR, label: 'Poloidal rings', why: 'Circle the tube short-way, preventing drift outward' },
-    { dot: TOROIDAL_FLOW_COLOR, label: 'Toroidal flow lines', why: 'Follow the knot long-way' },
+    { dot: '#5599dd', label: 'Poloidal rings', why: 'Circle the tube short-way, preventing drift outward' },
+    { dot: '#ff8844', label: 'Toroidal flow lines', why: 'Follow the knot long-way' },
     { dot: '#ff4477', label: 'Draggable marker', why: 'Drag anywhere on the surface to explore local geometry' },
   ];
 

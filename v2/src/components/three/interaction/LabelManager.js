@@ -1,7 +1,7 @@
 /**
  * LabelManager — star-map-style 3D hover labels via CSS2DRenderer.
  *
- * Each interactive object (torus, ching sphere, saucer, slime, theme toggle) gets:
+ * Each interactive object (torus, ching sphere, saucer, slime) gets:
  *   - A thin connector line (THREE.Line) from the object to an offset point below
  *   - A CSS2DObject label with constant-size readable text
  *   - A tiny anchor dot at the object's position
@@ -42,12 +42,6 @@ const LABEL_DEFS = [
     name: 'Slime',
     offsetY: -0.40,
     dotColor: 0x7dffb0,
-  },
-  {
-    key: 'toggle',
-    name: 'Sun / Moon',
-    offsetY: -0.30,
-    dotColor: 0xf5c842,
   },
 ];
 
@@ -94,16 +88,14 @@ export default class LabelManager {
   /**
    * @param {import('./TorusKnot').default} torusKnot
    * @param {import('./FlyingSaucer').default} saucer
-   * @param {import('./ThemeToggle').default} themeToggle
    * @param {THREE.Scene} mainScene — the main WebGL scene (for connector lines & dots)
    * @param {THREE.Camera} camera — the main perspective camera
    * @param {import('./ChingSphere').default} [chingSphere]
    * @param {import('./Slime').default} [slime]
    */
-  constructor(torusKnot, saucer, themeToggle, mainScene, camera, chingSphere = null, slime = null) {
+  constructor(torusKnot, saucer, mainScene, camera, chingSphere = null, slime = null) {
     this._torusKnot = torusKnot;
     this._saucer = saucer;
-    this._themeToggle = themeToggle;
     this._mainScene = mainScene;
     this._camera = camera;
 
@@ -116,7 +108,6 @@ export default class LabelManager {
       ching: chingSphere,
       saucer,
       slime,
-      toggle: themeToggle,
     };
 
     // ── Per-label runtime state ───────────────────────
@@ -214,7 +205,7 @@ export default class LabelManager {
   // ═══════════════════════════════════════════════════════
 
   /**
-   * @param {{ hitTorus: boolean, hitChing?: boolean, hitSaucer: boolean, hitSlime?: boolean, hitToggle: boolean }} hoverState
+   * @param {{ hitTorus: boolean, hitChing?: boolean, hitSaucer: boolean, hitSlime?: boolean }} hoverState
    * @param {number} dt — delta time in seconds
    * @param {boolean} hideAll — force-hide all labels (explore mode / cockpit)
    */
@@ -224,7 +215,6 @@ export default class LabelManager {
       ching: hoverState.hitChing,
       saucer: hoverState.hitSaucer,
       slime: hoverState.hitSlime,
-      toggle: hoverState.hitToggle,
     };
 
     for (const [key, label] of this._labels) {
@@ -440,7 +430,7 @@ export default class LabelManager {
 
   /**
    * Immediately hide all labels (no fade-out).
-   * Called when an object is clicked (torus zoom, cockpit entry, theme toggle).
+   * Called when an object is clicked (torus zoom, cockpit entry).
    */
   dismissAll() {
     for (const [, label] of this._labels) {

@@ -22,21 +22,22 @@ const WHITE = new THREE.Color('#ffffff');
 
 // ── Preview orbit & scale constants ────────────────────────
 // Slightly wider orbit / slower period than the torus so the two
-// floating objects never travel together.
+// floating objects never travel together. The phase sets where it starts.
 const ORBIT_RADIUS = 5.8;
 const ORBIT_PERIOD = 70;
 const ORBIT_Y_AMP = 0.8;
 const ORBIT_Y_PERIOD = 24;
+const ORBIT_PHASE = Math.PI + 0.35;
 const PREVIEW_SCALE = 0.09;   // world radius ≈ 0.45 — same footprint as the torus preview
 export const EXPLORE_SCALE = 0.45;   // world radius ≈ 2.25 — framed by the explore camera
 const PREVIEW_RING_OPACITY = 0.24;
 const PREVIEW_EQUATOR_OPACITY = 0.4;
 const PREVIEW_MERIDIAN_OPACITY = 0.15;
 const PREVIEW_AXIS_OPACITY = 0.3;
-const PREVIEW_NODE_OPACITY = 0.85;
+const PREVIEW_NODE_OPACITY = 0.6;
 // A hint of the Yin–Yang level colours — enough to make the miniature pop in
 // the galaxy without breaking the monochrome line-art look.
-const PREVIEW_RING_TINT = 0.5;
+const PREVIEW_RING_TINT = 0.35;
 const PREVIEW_NODE_HOVER_TINT = 0.35;
 // Transition pacing: cross-fade the preview miniature into the explore sphere
 // over a good part of the zoom instead of popping within a few frames.
@@ -111,12 +112,10 @@ export default class ChingSphere {
     this.group = new THREE.Group();
     parentGroup.add(this.group);
 
-    // Random orbit phase so the sphere floats somewhere different every refresh.
-    this._orbitPhaseOffset = Math.random() * Math.PI * 2;
     this.group.position.set(
-      Math.cos(this._orbitPhaseOffset) * ORBIT_RADIUS,
-      Math.sin(this._orbitPhaseOffset) * ORBIT_Y_AMP,
-      Math.sin(this._orbitPhaseOffset) * ORBIT_RADIUS,
+      Math.cos(ORBIT_PHASE) * ORBIT_RADIUS,
+      Math.sin(ORBIT_PHASE) * ORBIT_Y_AMP,
+      Math.sin(ORBIT_PHASE) * ORBIT_RADIUS,
     );
 
     // ── Mode & transition ──────────────────────────────
@@ -1077,10 +1076,10 @@ export default class ChingSphere {
     if (this._targetModeProgress > 0.01 && !this._exploreBuilt) this._buildExplore();
 
     // ── Position: orbit (preview) ↔ centre (explore) ──
-    const orbitAngle = (t / ORBIT_PERIOD) * Math.PI * 2 + this._orbitPhaseOffset;
+    const orbitAngle = (t / ORBIT_PERIOD) * Math.PI * 2 + ORBIT_PHASE;
     const orbitX = Math.cos(orbitAngle) * ORBIT_RADIUS;
     const orbitZ = Math.sin(orbitAngle) * ORBIT_RADIUS;
-    const orbitY = Math.sin((t / ORBIT_Y_PERIOD) * Math.PI * 2 + this._orbitPhaseOffset) * ORBIT_Y_AMP;
+    const orbitY = Math.sin((t / ORBIT_Y_PERIOD) * Math.PI * 2 + ORBIT_PHASE) * ORBIT_Y_AMP;
     // The sphere reaches the centre (and full size) slightly before the zoom-in
     // finishes — easing to a stop at prog ≈ 0.9 (~0.77 s) — so the camera's
     // canonical end position lands exactly on the settled sphere: no drift,

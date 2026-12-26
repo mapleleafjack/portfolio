@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Sun, Moon } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -9,6 +9,9 @@ const EXPERIENCES = [
   { to: '/flyingsaucer', label: 'Flying Saucer', short: 'Saucer' },
 ];
 
+// The galaxy routes all render Home, whose wordmark is the brand.
+const GALAXY_ROUTES = new Set(['/', '/chingsphere', '/torus', '/flyingsaucer']);
+
 // Touch taps pause briefly so the scene can rotate the target into view first.
 const TAP_PREVIEW_MS = 550;
 
@@ -16,6 +19,9 @@ export default function Nav({ onHomeClick, onPreview }) {
   const { resolvedTheme, toggleTheme } = useTheme();
   const isDark = resolvedTheme === 'dark';
   const navigate = useNavigate();
+  const location = useLocation();
+  const pathname = location.pathname.replace(/\/+$/, '') || '/';
+  const showBrand = !GALAXY_ROUTES.has(pathname);
   const touchTapRef = useRef(false);
   const pendingRef = useRef(null);
 
@@ -65,11 +71,13 @@ export default function Nav({ onHomeClick, onPreview }) {
 
   return (
     <nav className="px-4 sm:px-10 pt-4 sm:pt-6 pb-4 flex flex-wrap items-center gap-x-3 sm:gap-x-6 gap-y-2 text-sm">
-      <button onClick={onHomeClick} className="font-semibold link-underline mr-auto flex items-center gap-2 cursor-pointer">
-        <img src={isDark ? '/images/octopus_white.png' : '/images/octopus_bw.png'} alt="" className="w-5 h-5 opacity-70" />
-        Jack Musajo
-      </button>
-      <div className="flex items-center gap-x-3 sm:gap-x-5">
+      {showBrand && (
+        <button onClick={onHomeClick} className="font-semibold link-underline mr-auto flex items-center gap-2 cursor-pointer">
+          <img src={isDark ? '/images/octopus_white.png' : '/images/octopus_bw.png'} alt="" className="w-5 h-5 opacity-70" />
+          Jack Musajo
+        </button>
+      )}
+      <div className={`flex items-center gap-x-3 sm:gap-x-5${showBrand ? '' : ' ml-auto'}`}>
         {EXPERIENCES.map(({ to, label, short }) => (
           <Link
             key={to}
@@ -106,15 +114,7 @@ export default function Nav({ onHomeClick, onPreview }) {
         </a>
       </div>
       <button
-        onClick={(e) => {
-          if (handleTouchClick('theme', toggleTheme, e)) return;
-          toggleTheme();
-        }}
-        onPointerDown={handlePointerDown('theme')}
-        onMouseEnter={() => onPreview?.('theme')}
-        onMouseLeave={() => handlePreviewLeave('theme')}
-        onFocus={() => onPreview?.('theme')}
-        onBlur={() => handlePreviewLeave('theme')}
+        onClick={toggleTheme}
         className="p-1.5 rounded-full transition-all duration-300 hover:bg-[var(--input-bg)]"
         aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
         title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}

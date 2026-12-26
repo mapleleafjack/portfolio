@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { getAccentColor, THEME, onThemeChange } from '../shared';
 
+// Where the saucer's orbit starts (and which way it sets off).
+const ORBIT_START_ANGLE = 3.4;
+
 // ── Active laser beam (dramatic, traveling, double-line + glow cylinder) ──
 class LaserBeam {
   constructor(parentGroup, from, to, accent) {
@@ -326,8 +329,8 @@ export default class FlyingSaucer {
     this.orbitRadiusZ = 3.5 + Math.random() * 1.5;
     this.orbitBaseSpeed = 0.15 + Math.random() * 0.1;
     this.orbitTilt = 0.3 + Math.random() * 0.3;     // tilt of the orbit plane
-    this.orbitAngle = Math.random() * Math.PI * 2;   // current angle (accumulated)
-    this.orbitDirection = Math.random() < 0.5 ? 1 : -1;
+    this.orbitAngle = ORBIT_START_ANGLE;             // current angle (accumulated)
+    this.orbitDirection = 1;
     this.bobSpeed = 1.5 + Math.random() * 0.5;
     this.bobAmount = 0.15;
 

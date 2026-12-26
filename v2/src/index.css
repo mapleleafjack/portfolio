@@ -213,16 +213,16 @@ a:hover {
   display: inline;
 }
 
-/* Terminal cursor at end of typed text */
+/* Thin caret at end of typed text — sits at the same weight as the copy */
 .typewriter-text::after {
   content: '';
   display: inline-block;
-  width: 0.55em;
-  height: 1.05em;
-  background: var(--accent);
+  width: 1px;
+  height: 1em;
+  background: var(--text-subtle);
   vertical-align: text-bottom;
-  margin-left: 1px;
-  animation: cursorBlink 1s step-end infinite;
+  margin-left: 3px;
+  animation: cursorBlink 1.2s step-end infinite;
 }
 
 @keyframes cursorBlink {
@@ -519,21 +519,11 @@ a:hover {
    Three.js interaction hint
    ============================================ */
 
-@keyframes hintFlash {
-  0%, 100% { opacity: 0.75; }
-  50%      { opacity: 1; }
-}
-
+/* Plain fine print: it explains the scene once, then fades (see Home.jsx). */
 .interaction-hint {
-  color: var(--hint-text);
-  background: var(--hint-bg);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  padding: 6px 18px;
-  border-radius: 20px;
-  display: inline-block;
-  border: 1px solid var(--border);
-  animation: hintFlash 4s ease-in-out infinite;
+  color: var(--text-subtle);
+  transition: opacity 0.6s ease;
+  pointer-events: none;
 }
 
 .hint-touch {
@@ -574,11 +564,6 @@ a:hover {
     animation: none;
     opacity: 1;
     transform: none;
-  }
-
-  .interaction-hint {
-    animation: none;
-    opacity: 1;
   }
 }
 

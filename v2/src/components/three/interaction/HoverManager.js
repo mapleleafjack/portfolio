@@ -1,5 +1,5 @@
 /**
- * HoverManager — raycaster-based hover detection across cubes, torus, ching sphere, saucer, slime, and theme toggle.
+ * HoverManager — raycaster-based hover detection across cubes, torus, ching sphere, saucer, and slime.
  *
  * Handles:
  *  - Shared raycaster hit-testing across all scene objects
@@ -17,16 +17,14 @@ export default class HoverManager {
    * @param {import('./CubeField').default} cubeField
    * @param {import('./TorusKnot').default} torusKnot
    * @param {import('./FlyingSaucer').default} saucer
-   * @param {import('./ThemeToggle').default} [themeToggle]
    * @param {import('./ChingSphere').default} [chingSphere]
    * @param {import('./Slime').default} [slime]
    */
-  constructor(raycaster, cubeField, torusKnot, saucer, themeToggle = null, chingSphere = null, slime = null) {
+  constructor(raycaster, cubeField, torusKnot, saucer, chingSphere = null, slime = null) {
     this._raycaster = raycaster;
     this._cubeField = cubeField;
     this._torusKnot = torusKnot;
     this._saucer = saucer;
-    this._themeToggle = themeToggle;
     this._chingSphere = chingSphere;
     this._slime = slime;
   }
@@ -39,14 +37,13 @@ export default class HoverManager {
    * @param {boolean} isMarkerDragging — whether a marker drag is in progress
    * @param {boolean} isCockpitActive — whether cockpit mode is active
    * @param {string|null} [previewTarget] — key of an object previewed from the nav
-   *   ('/chingsphere', '/torus', '/flyingsaucer' or 'theme')
-   * @returns {{ hoveredCube: THREE.Object3D|null, hitTorus: boolean, hitChing: boolean, hitSaucer: boolean, hitSlime: boolean, hitToggle: boolean }}
+   *   ('/chingsphere', '/torus', '/flyingsaucer' or '/slime')
+   * @returns {{ hoveredCube: THREE.Object3D|null, hitTorus: boolean, hitChing: boolean, hitSaucer: boolean, hitSlime: boolean }}
    */
   update(pointer, camera, isFocused, isMarkerDragging, isCockpitActive, previewTarget = null) {
     this._raycaster.setFromCamera(pointer, camera);
     const visibleCubes = this._cubeField.getVisibleCubes();
     const saucerTargets = this._saucer.getRayTargets();
-    const toggleTargets = this._themeToggle ? this._themeToggle.getRayTargets() : [];
     const chingTargets = this._chingSphere ? this._chingSphere.getRayTargets() : [];
     const slimeTargets = this._slime ? this._slime.getRayTargets() : [];
     const rayTargets = [
@@ -54,7 +51,6 @@ export default class HoverManager {
       ...this._torusKnot.getRayTargets(),
       ...chingTargets,
       ...saucerTargets,
-      ...toggleTargets,
       ...slimeTargets,
     ];
     const intersects = this._raycaster.intersectObjects(rayTargets);
@@ -63,9 +59,8 @@ export default class HoverManager {
     const hitTorus = this._torusKnot.isHit(firstHit);
     const hitChing = this._chingSphere ? this._chingSphere.isHit(firstHit) : false;
     const hitSaucer = firstHit && firstHit.userData && firstHit.userData.isSaucer;
-    const hitToggle = this._themeToggle && toggleTargets.includes(firstHit);
     const hitSlime = this._slime && slimeTargets.includes(firstHit);
-    const hoveredCube = !hitTorus && !hitChing && !hitSaucer && !hitToggle && !hitSlime && firstHit
+    const hoveredCube = !hitTorus && !hitChing && !hitSaucer && !hitSlime && firstHit
       ? firstHit
       : null;
 
@@ -74,20 +69,16 @@ export default class HoverManager {
     const activeChing = (hitChing || previewTarget === '/chingsphere') && !isFocused;
     const activeSaucer = (hitSaucer || previewTarget === '/flyingsaucer') && !isFocused && !isCockpitActive;
     const activeSlime = (hitSlime || previewTarget === '/slime') && !isFocused && !isCockpitActive;
-    const activeToggle = (hitToggle || previewTarget === 'theme') && !isFocused && !isCockpitActive;
 
     this._torusKnot.applyHover(activeTorus);
     if (this._chingSphere) this._chingSphere.applyHover(activeChing);
     this._saucer.applyHover(activeSaucer);
     if (this._slime) this._slime.applyHover(activeSlime);
-    if (this._themeToggle) this._themeToggle.applyHover(activeToggle);
 
     // Cursor management (pointer hits only so a keyboard-focused nav link
     // doesn't change the cursor)
     if (isMarkerDragging) {
       document.body.style.cursor = 'grabbing';
-    } else if (hitToggle && !isFocused && !isCockpitActive) {
-      document.body.style.cursor = 'pointer';
     } else if (hitSaucer && !isFocused && !isCockpitActive) {
       document.body.style.cursor = 'pointer';
     } else if (hitChing && !isFocused && !isCockpitActive) {
@@ -104,7 +95,6 @@ export default class HoverManager {
       hitChing: activeChing,
       hitSaucer: activeSaucer,
       hitSlime: activeSlime,
-      hitToggle: activeToggle,
     };
   }
 }

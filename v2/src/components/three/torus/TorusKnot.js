@@ -12,12 +12,10 @@
 // ──────────────────────────────────────────────────────────
 
 import * as THREE from 'three';
-import {
-  DEFAULT_STATE, POLOIDAL_FLOW_COLOR, TOROIDAL_FLOW_COLOR,
-} from '../../../torus/data/presets';
+import { DEFAULT_STATE } from '../../../torus/data/presets';
 import {
   LATTICE_LAYERS,
-  ORBIT_RADIUS, ORBIT_PERIOD, ORBIT_Y_AMP, ORBIT_Y_PERIOD,
+  ORBIT_RADIUS, ORBIT_PERIOD, ORBIT_Y_AMP, ORBIT_Y_PERIOD, ORBIT_PHASE,
   PREVIEW_SCALE, EXPLORE_SCALE,
 } from './sceneConfig';
 import {
@@ -27,11 +25,6 @@ import {
 import TorusKnotParticles from './TorusKnotParticles';
 import TorusKnotMarker from './TorusKnotMarker';
 import { getAccentColor, isDarkMode, onThemeChange } from '../shared';
-
-// A hint of the toroidal flow (energy stream) colour in the galaxy preview
-// wireframe — enough to tie the miniature to the explore field lines without
-// breaking the monochrome line-art look.
-const PREVIEW_FLOW_TINT = 0.6;
 
 export default class TorusKnot {
   /**
@@ -43,13 +36,10 @@ export default class TorusKnot {
     this.group = new THREE.Group();
     parentGroup.add(this.group);
 
-    // Random orbit phase so the torus appears at a different
-    // spot on its orbital path every refresh.
-    this._orbitPhaseOffset = Math.random() * Math.PI * 2;
     this.group.position.set(
-      Math.cos(this._orbitPhaseOffset) * ORBIT_RADIUS,
-      Math.sin(this._orbitPhaseOffset) * ORBIT_Y_AMP,
-      Math.sin(this._orbitPhaseOffset) * ORBIT_RADIUS,
+      Math.cos(ORBIT_PHASE) * ORBIT_RADIUS,
+      Math.sin(ORBIT_PHASE) * ORBIT_Y_AMP,
+      Math.sin(ORBIT_PHASE) * ORBIT_RADIUS,
     );
 
     // ── Internal state ──────────────────────────────────
@@ -214,7 +204,7 @@ export default class TorusKnot {
       Math.round(this._state.p), Math.round(this._state.q),
     );
     const wMat = new THREE.MeshBasicMaterial({
-      color: this._previewWireColor(),
+      color: baseGray,
       wireframe: true,
       transparent: true,
       opacity: 0.20,
@@ -250,12 +240,6 @@ export default class TorusKnot {
     this._glowMesh = new THREE.Mesh(glowGeo, glowMat);
     this._glowMat = glowMat;
     this.group.add(this._glowMesh);
-  }
-
-  /** Preview wireframe colour: theme grey with a hint of the toroidal flow. */
-  _previewWireColor() {
-    const base = this._previewBaseColor || new THREE.Color('#888888');
-    return base.clone().lerp(new THREE.Color(TOROIDAL_FLOW_COLOR), PREVIEW_FLOW_TINT);
   }
 
   // ═══════════════════════════════════════════════════════
@@ -514,7 +498,7 @@ export default class TorusKnot {
       if (pts.length < 2) continue;
       const geo = new THREE.BufferGeometry().setFromPoints(pts);
       const mat = new THREE.LineBasicMaterial({
-        color: POLOIDAL_FLOW_COLOR, transparent: true,
+        color: '#5599dd', transparent: true,
         opacity: 0,  // controlled by mode progress
         depthWrite: false,
       });
@@ -540,7 +524,7 @@ export default class TorusKnot {
       if (pts.length < 2) continue;
       const geo = new THREE.BufferGeometry().setFromPoints(pts);
       const mat = new THREE.LineBasicMaterial({
-        color: TOROIDAL_FLOW_COLOR, transparent: true,
+        color: '#ff8844', transparent: true,
         opacity: 0,  // controlled by mode progress
         depthWrite: false,
       });
@@ -588,7 +572,7 @@ export default class TorusKnot {
           .add(f.normal.clone().multiplyScalar(rr * Math.cos(angle)))
           .add(f.binormal.clone().multiplyScalar(rr * Math.sin(angle)));
         const arrowMat = new THREE.MeshStandardMaterial({
-          color: TOROIDAL_FLOW_COLOR, emissive: '#cc4400', emissiveIntensity: 0.5,
+          color: '#ff8844', emissive: '#cc4400', emissiveIntensity: 0.5,
           roughness: 0.4, transparent: true, opacity: 0,
         });
         this._dirArrowMaterials.push({ mat: arrowMat, targetOpacity: 1 });
@@ -615,7 +599,7 @@ export default class TorusKnot {
         const poloidalDir = f.binormal.clone().multiplyScalar(Math.cos(s))
           .addScaledVector(f.normal, -Math.sin(s)).normalize();
         const arrowMat = new THREE.MeshStandardMaterial({
-          color: POLOIDAL_FLOW_COLOR, emissive: '#225588', emissiveIntensity: 0.5,
+          color: '#5599dd', emissive: '#225588', emissiveIntensity: 0.5,
           roughness: 0.4, transparent: true, opacity: 0,
         });
         this._dirArrowMaterials.push({ mat: arrowMat, targetOpacity: 1 });
@@ -709,15 +693,15 @@ export default class TorusKnot {
 
   _applyPreviewHoverState(hovered) {
     if (!this._previewWireMat || !this._glowMat) return;
-    const base = this._previewWireColor();
+    const baseGray = this._previewBaseColor || new THREE.Color('#888888');
     if (hovered) {
       const accent = getAccentColor();
-      this._previewWireMat.color.copy(base).lerp(accent, 0.7);
+      this._previewWireMat.color.copy(baseGray).lerp(accent, 0.7);
       this._previewWireMat.opacity = 0.65;
       this._glowMat.color.copy(accent);
       this._glowMat.opacity = 0.12;
     } else {
-      this._previewWireMat.color.copy(base);
+      this._previewWireMat.color.copy(baseGray);
       this._previewWireMat.opacity = 0.20;
       this._glowMat.opacity = 0;
     }
@@ -828,8 +812,7 @@ export default class TorusKnot {
       this._buildPreviewBase();
     }
     // Note: colour-only changes no longer affect the preview wireframe
-    // (it keeps its themed grey + toroidal-flow tint). The explore solid still
-    // uses the colour param.
+    // (it stays grayscale). The explore solid still uses the colour param.
 
     // Rebuild explore layers only if they've been built
     if (this._exploreBuilt) {
@@ -920,10 +903,10 @@ export default class TorusKnot {
     }
 
     // Position: smooth lerp between orbit (preview) and center (explore)
-    const orbitAngle = (t / ORBIT_PERIOD) * Math.PI * 2 + this._orbitPhaseOffset;
+    const orbitAngle = (t / ORBIT_PERIOD) * Math.PI * 2 + ORBIT_PHASE;
     const orbitX = Math.cos(orbitAngle) * ORBIT_RADIUS;
     const orbitZ = Math.sin(orbitAngle) * ORBIT_RADIUS;
-    const orbitY = Math.sin((t / ORBIT_Y_PERIOD) * Math.PI * 2 + this._orbitPhaseOffset) * ORBIT_Y_AMP;
+    const orbitY = Math.sin((t / ORBIT_Y_PERIOD) * Math.PI * 2 + ORBIT_PHASE) * ORBIT_Y_AMP;
     const centerPos = new THREE.Vector3(0, 0, 0);
 
     // Target position blends orbit ↔ center based on mode progress
@@ -965,7 +948,7 @@ export default class TorusKnot {
     const baseGray = new THREE.Color(dark ? '#aaaaaa' : '#888888');
     this._previewBaseColor = baseGray.clone();
     if (this._previewWireMat) {
-      this._previewWireMat.color.copy(this._previewWireColor());
+      this._previewWireMat.color.copy(baseGray);
     }
     // Update explore solid / wire colors if they exist and are theme-aware
     if (this._exploreSolidMat) {

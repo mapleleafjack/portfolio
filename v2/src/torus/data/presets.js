@@ -19,13 +19,6 @@ export const DEFAULT_STATE = {
   morphValue: 0,
 };
 
-// ── Flow colours ─────────────────────────────────────────
-// Poloidal rings circle the tube the short way; the toroidal flow runs along
-// the knot the long way. Shared by the legend dots, the explore field
-// lines/arrows and the galaxy preview tint so they always match.
-export const POLOIDAL_FLOW_COLOR = '#5599dd';
-export const TOROIDAL_FLOW_COLOR = '#ff8844';
-
 // ── Morph slider stops (interpolated — see selectMorphPreset) ──
 export const MORPH_PRESETS = [
   { p: 2, q: 3 }, { p: 3, q: 4 }, { p: 3, q: 5 },
@@ -42,8 +35,8 @@ export const PRESETS = [
     params: { p: 2, q: 3, radius: 2.5, tube: 0.45, spinSpeed: 0, color: '#44aadd', metalness: 0.1, roughness: 0.4, fieldLineCount: 18, particleSpeed: 0.5 },
     realWorld: 'Molecular biology — DNA topology & enzymatic unknotting',
     legend: [
-      { dot: POLOIDAL_FLOW_COLOR, label: 'Poloidal rings — magnetic flux encircling the DNA strand' },
-      { dot: TOROIDAL_FLOW_COLOR, label: 'Toroidal flow — enzymatic tracking along the helix' },
+      { dot: '#5599dd', label: 'Poloidal rings — magnetic flux encircling the DNA strand' },
+      { dot: '#ff8844', label: 'Toroidal flow — enzymatic tracking along the helix' },
     ],
   },
   {
@@ -53,8 +46,8 @@ export const PRESETS = [
     params: { p: 1, q: 3, radius: 2.8, tube: 0.55, spinSpeed: 0, color: '#ff6622', metalness: 0.3, roughness: 0.3, fieldLineCount: 30, particleSpeed: 0.9 },
     realWorld: 'ITER (France), JET (UK) — nuclear fusion energy research',
     legend: [
-      { dot: POLOIDAL_FLOW_COLOR, label: 'Poloidal field — confines plasma radially' },
-      { dot: TOROIDAL_FLOW_COLOR, label: 'Toroidal field — guides plasma around chamber' },
+      { dot: '#5599dd', label: 'Poloidal field — confines plasma radially' },
+      { dot: '#ff8844', label: 'Toroidal field — guides plasma around chamber' },
     ],
   },
   {
@@ -64,8 +57,8 @@ export const PRESETS = [
     params: { p: 3, q: 4, radius: 2.5, tube: 0.4, spinSpeed: 0, color: '#ffaa22', metalness: 0.05, roughness: 0.5, fieldLineCount: 24, particleSpeed: 0.6 },
     realWorld: 'Solar Dynamics Observatory — coronal magnetic topology',
     legend: [
-      { dot: POLOIDAL_FLOW_COLOR, label: 'Poloidal rings — flux tube cross-sections' },
-      { dot: TOROIDAL_FLOW_COLOR, label: 'Toroidal flow — plasma motion along loops' },
+      { dot: '#5599dd', label: 'Poloidal rings — flux tube cross-sections' },
+      { dot: '#ff8844', label: 'Toroidal flow — plasma motion along loops' },
     ],
   },
   {
@@ -75,8 +68,8 @@ export const PRESETS = [
     params: { p: 1, q: 2, radius: 2.5, tube: 0.7, spinSpeed: 0, color: '#aaccff', metalness: 0.08, roughness: 0.6, fieldLineCount: 14, particleSpeed: 1.0 },
     realWorld: 'Fluid dynamics — vortex motion, heart hemodynamics',
     legend: [
-      { dot: POLOIDAL_FLOW_COLOR, label: 'Poloidal flow — fluid circulating through ring' },
-      { dot: TOROIDAL_FLOW_COLOR, label: 'Toroidal flow — rotation around the ring' },
+      { dot: '#5599dd', label: 'Poloidal flow — fluid circulating through ring' },
+      { dot: '#ff8844', label: 'Toroidal flow — rotation around the ring' },
     ],
   },
   {
@@ -86,8 +79,8 @@ export const PRESETS = [
     params: { p: 5, q: 3, radius: 2.5, tube: 0.32, spinSpeed: 0, color: '#9944ee', metalness: 0.2, roughness: 0.35, fieldLineCount: 22, particleSpeed: 0.5 },
     realWorld: 'Theoretical physics — topological electrodynamics (2013–2018)',
     legend: [
-      { dot: POLOIDAL_FLOW_COLOR, label: 'Poloidal rings — magnetic field lines' },
-      { dot: TOROIDAL_FLOW_COLOR, label: 'Toroidal lines — electric field lines' },
+      { dot: '#5599dd', label: 'Poloidal rings — magnetic field lines' },
+      { dot: '#ff8844', label: 'Toroidal lines — electric field lines' },
     ],
   },
   {
@@ -97,8 +90,8 @@ export const PRESETS = [
     params: { p: 2, q: 5, radius: 3.0, tube: 0.28, spinSpeed: 0, color: '#8844cc', metalness: 0.12, roughness: 0.45, fieldLineCount: 16, particleSpeed: 0.3 },
     realWorld: 'Astrophysics — galactic dynamo theory, magnetohydrodynamics',
     legend: [
-      { dot: POLOIDAL_FLOW_COLOR, label: 'Poloidal rings — galactic magnetic loops' },
-      { dot: TOROIDAL_FLOW_COLOR, label: 'Toroidal flow — differential rotation of gas' },
+      { dot: '#5599dd', label: 'Poloidal rings — galactic magnetic loops' },
+      { dot: '#ff8844', label: 'Toroidal flow — differential rotation of gas' },
     ],
   },
 ];

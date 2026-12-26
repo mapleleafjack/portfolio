@@ -1,11 +1,32 @@
 import * as THREE from 'three';
-import { getAccentColor, THEME, onThemeChange } from '../shared';
+import { THEME, onThemeChange } from '../shared';
 
-const NUM_CUBES = 18;
+// Galaxy view: cubes are placed in screen space on a shell behind the hero —
+// in frame at rest, outside the hero text block and clear of each other. The
+// cylindrical radius keeps them far from the lens as the scene turns.
+const NUM_CUBES = 10;
+const NUM_CUBES_NARROW = 4;
+const SHELL_RADIUS_MIN = 8.5;
+const SHELL_RADIUS_MAX = 17.0;
+const NEAR_DISTANCE = 7.0;          // camera → cube distance bounds
+const FAR_DISTANCE = 16.0;
+const FRAME_NDC_X = 0.92;           // keep inside the frame…
+const FRAME_NDC_Y = 0.8;            // …and below the nav strip
+const MIN_CUBE_SEPARATION = 4.0;
+const MIN_CUBE_SEPARATION_NARROW = 3.0;
+const HERO_KEEPOUT_X = 0.42;        // hero text block half-extent in NDC (wide view)
+const HERO_KEEPOUT_Y = 0.6;
+const HERO_KEEPOUT_Y_NARROW = 0.45; // portrait: hero fills the width, so keep above/below it
+const NARROW_ASPECT = 1;
+// Matches the galaxy camera in useThreeScene (z = 5, fov = 75°).
+const CAMERA_Z = 5;
+const CAMERA_TAN_HALF_FOV = Math.tan((75 / 2) * (Math.PI / 180));
+
+// Cockpit flight keeps its own box around the saucer.
 const CLEAR_ZONE_X = 6.0;
 const CLEAR_ZONE_Y = 5.0;
 const CLEAR_ZONE_Z = 6.0;
-const MAX_PLACEMENT_TRIES = 20;
+const MAX_PLACEMENT_TRIES = 40;
 const MAX_SPAWN_DELAY = 3.0;  // seconds — cubes appear staggered over this window
 
 // ── Per-frame object pools (avoid GC from new Quaternion / Euler every frame) ──
@@ -22,33 +43,31 @@ const _ePool = new THREE.Euler();
 export default class CubeField {
   /**
    * @param {THREE.Group} parentGroup — sceneGroup to add cubes to
-   * @param {number} [count=18] — number of cubes to create
+   * @param {number} [count] — number of cubes to create (defaults by viewport aspect)
    */
-  constructor(parentGroup, count = NUM_CUBES) {
+  constructor(parentGroup, count = null) {
     this.parentGroup = parentGroup;
     this.cubes = [];
 
-    const accentColor = getAccentColor();
+    const narrow = window.innerWidth / window.innerHeight < NARROW_ASPECT;
+    const total = count ?? (narrow ? NUM_CUBES_NARROW : NUM_CUBES);
+    const placed = [];
 
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < total; i++) {
       const size = 0.3 + Math.random() * 0.5;
       const geometry = new THREE.BoxGeometry(size, size, size);
 
-      // ~20% of cubes get a hint of the accent colour
-      const hasAccent = Math.random() < 0.2;
+      // Neutral wireframe grey — the backdrop stays monochrome so the hero
+      // wordmark and the interactive objects keep the colour.
       const isLight = Math.random() > 0.5;
 
       // Build both light and dark variants so we can swap on theme change
       const darkHex = isLight ? THEME.cubeGray.dark : THEME.cubeDark.dark;
       const lightHex = isLight ? THEME.cubeGray.light : THEME.cubeDark.light;
-      const colorLight = hasAccent
-        ? accentColor.clone().lerp(new THREE.Color(lightHex), 0.6)
-        : new THREE.Color(lightHex);
-      const colorDark = hasAccent
-        ? accentColor.clone().lerp(new THREE.Color(darkHex), 0.6)
-        : new THREE.Color(darkHex);
+      const colorLight = new THREE.Color(lightHex);
+      const colorDark = new THREE.Color(darkHex);
 
-      const opacity = 0.08 + Math.random() * 0.17;
+      const opacity = 0.05 + Math.random() * 0.09;
 
       const material = new THREE.MeshBasicMaterial({
         color: colorLight.clone(),
@@ -59,20 +78,10 @@ export default class CubeField {
 
       const cube = new THREE.Mesh(geometry, material);
 
-      // Spread cubes across a wide area, keeping a clear zone near centre
-      let x, y, z, tries = 0;
-      do {
-        x = (Math.random() - 0.5) * 20;
-        y = (Math.random() - 0.5) * 16;
-        z = (Math.random() - 0.5) * 20;
-        tries++;
-      } while (
-        Math.abs(x) < CLEAR_ZONE_X &&
-        Math.abs(y) < CLEAR_ZONE_Y &&
-        Math.abs(z) < CLEAR_ZONE_Z &&
-        tries < MAX_PLACEMENT_TRIES
-      );
-
+      const pos = this._samplePosition(placed);
+      const x = pos.x;
+      const y = pos.y;
+      const z = pos.z;
       cube.position.set(x, y, z);
 
       // Store per-cube animation data
@@ -105,6 +114,49 @@ export default class CubeField {
     this._themeCleanup = onThemeChange(() => this._applyTheme());
     // Apply correct initial colour
     this._applyTheme();
+  }
+
+  /**
+   * Pick a spot on the shell behind the hero: in frame at rest, outside the
+   * hero text block and clear of the cubes already placed. Gives up spacing
+   * if the frame gets tight, but never the hero block.
+   * @param {THREE.Vector3[]} placed — positions already taken
+   * @returns {THREE.Vector3}
+   */
+  _samplePosition(placed) {
+    const aspect = window.innerWidth / window.innerHeight;
+    const narrow = aspect < NARROW_ASPECT;
+    const minSeparation = narrow ? MIN_CUBE_SEPARATION_NARROW : MIN_CUBE_SEPARATION;
+    const candidate = new THREE.Vector3();
+
+    const tryPass = (spaced) => {
+      for (let tries = 0; tries < MAX_PLACEMENT_TRIES; tries++) {
+        const distance = NEAR_DISTANCE + Math.random() * (FAR_DISTANCE - NEAR_DISTANCE);
+        const ndcX = (Math.random() * 2 - 1) * FRAME_NDC_X;
+        const ndcY = (Math.random() * 2 - 1) * FRAME_NDC_Y;
+
+        const overHero = narrow
+          ? Math.abs(ndcY) < HERO_KEEPOUT_Y_NARROW
+          : Math.abs(ndcX) < HERO_KEEPOUT_X && Math.abs(ndcY) < HERO_KEEPOUT_Y;
+        if (overHero) continue;
+
+        candidate.set(
+          ndcX * distance * CAMERA_TAN_HALF_FOV * aspect,
+          ndcY * distance * CAMERA_TAN_HALF_FOV,
+          CAMERA_Z - distance,
+        );
+        const radius = Math.hypot(candidate.x, candidate.z);
+        if (radius < SHELL_RADIUS_MIN || radius > SHELL_RADIUS_MAX) continue;
+
+        if (spaced && placed.some((p) => p.distanceTo(candidate) < minSeparation)) continue;
+        return candidate.clone();
+      }
+      return null;
+    };
+
+    const spot = tryPass(true) || tryPass(false) || candidate.clone();
+    placed.push(spot);
+    return spot;
   }
 
   /** Swap all cube base colours and opacity to match current theme. */
@@ -294,7 +346,6 @@ export default class CubeField {
     // Save original state on first call so we can restore later
     this.saveOriginalState();
 
-    const accentColor = getAccentColor();
     const dark = document.documentElement.classList.contains('dark');
 
     // Compute all new positions first so we can sort by distance from centre
@@ -345,19 +396,13 @@ export default class CubeField {
       d.idlePhase = Math.random() * Math.PI * 2;
       d.idleSpeed = 0.08 + Math.random() * 0.12;
 
-      // Randomise accent-hint distribution (20% chance)
-      const hasAccent = Math.random() < 0.2;
       const isLight = Math.random() > 0.5;
       const darkHex = isLight ? THEME.cubeGray.dark : THEME.cubeDark.dark;
       const lightHex = isLight ? THEME.cubeGray.light : THEME.cubeDark.light;
-      d.colorLight = hasAccent
-        ? accentColor.clone().lerp(new THREE.Color(lightHex), 0.6)
-        : new THREE.Color(lightHex);
-      d.colorDark = hasAccent
-        ? accentColor.clone().lerp(new THREE.Color(darkHex), 0.6)
-        : new THREE.Color(darkHex);
+      d.colorLight = new THREE.Color(lightHex);
+      d.colorDark = new THREE.Color(darkHex);
       d._currentBase = dark ? d.colorDark : d.colorLight;
-      d.baseOpacity = 0.08 + Math.random() * 0.17;
+      d.baseOpacity = 0.05 + Math.random() * 0.09;
 
       // Reset state — cube stays hidden until _spawnDelay elapses
       cube.visible = false;

@@ -50,7 +50,7 @@ model/knot.js (pure geometry) ◄── TorusKnot.js and tests
 
 | File | Responsibility |
 | --- | --- |
-| `data/presets.js` | `DEFAULT_STATE`, `MORPH_PRESETS` (morph slider stops), `POLOIDAL_FLOW_COLOR` / `TOROIDAL_FLOW_COLOR` (shared flow colours) and the 6 scientific `PRESETS` (params + copy + legend). |
+| `data/presets.js` | `DEFAULT_STATE`, `MORPH_PRESETS` (morph slider stops) and the 6 scientific `PRESETS` (params + copy + legend). |
 | `model/knot.js` | Pure geometry: centreline/surface points, surface normals, frames with arc-length interpolation, curvature samples. |
 | `state/appState.js` | `ActionType`, `createInitialState`, `appReducer`, `pickRandomPresetIndex`, action creators. |
 | `state/selectors.js` | `selectActivePreset`, `selectMorphPreset` (morph slider interpolation and label). |

@@ -2,10 +2,12 @@
 // scale factors and the lattice layer definitions.
 
 // ── Preview orbit constants ────────────────────────────
+// The preview orbits the galaxy on a slow circle; the phase sets where it starts.
 export const ORBIT_RADIUS = 5.0;
 export const ORBIT_PERIOD = 50;
 export const ORBIT_Y_AMP = 0.6;
 export const ORBIT_Y_PERIOD = 18;
+export const ORBIT_PHASE = -0.35;
 export const PREVIEW_SCALE = 0.18;
 export const EXPLORE_SCALE = 0.45;
 

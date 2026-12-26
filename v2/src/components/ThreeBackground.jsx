@@ -22,8 +22,6 @@ import CockpitController from './three/scene/CockpitController';
 import ZoomTransition from './three/interaction/ZoomTransition';
 import HoverManager from './three/interaction/HoverManager';
 import LabelManager from './three/interaction/LabelManager';
-import ThemeToggle from './three/scene/ThemeToggle';
-import { useTheme } from '../context/ThemeContext';
 import useThreeScene from '../hooks/useThreeScene';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion';
 import { WORLD_RADIUS } from '../chingsphere/view/theme.js';
@@ -76,7 +74,6 @@ export default function ThreeBackground({
   previewTarget = null,
 }) {
   const containerRef = useRef(null);
-  const { toggleTheme } = useTheme();
   const resourcesRef = useThreeScene(containerRef);
 
   // Reduced motion: no camera drift, no auto-rotation and a frozen ambient
@@ -96,7 +93,6 @@ export default function ThreeBackground({
   const onSaucerEnterRef = useRef(onSaucerEnter);
   const onSaucerExitRef = useRef(onSaucerExit);
   const previewTargetRef = useRef(previewTarget);
-  const toggleThemeRef = useRef(toggleTheme);
 
   if (onTorusClickRef.current !== onTorusClick) onTorusClickRef.current = onTorusClick;
   if (onChingClickRef.current !== onChingClick) onChingClickRef.current = onChingClick;
@@ -108,7 +104,6 @@ export default function ThreeBackground({
   onSaucerEnterRef.current = onSaucerEnter;
   onSaucerExitRef.current = onSaucerExit;
   previewTargetRef.current = previewTarget;
-  toggleThemeRef.current = toggleTheme;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -147,13 +142,11 @@ export default function ThreeBackground({
     const galaxyManager = new GalaxyManager(galaxyGroup);
     const saucer = new FlyingSaucer(galaxyGroup, cubeField.getCubes(), galaxyManager);
     const slime = new Slime(galaxyGroup);
-    const themeToggle = new ThemeToggle(galaxyGroup, () => toggleThemeRef.current?.());
     const previewObjects = {
       '/chingsphere': chingSphere.group,
       '/torus': torusKnot.group,
       '/flyingsaucer': saucer.group,
       '/slime': slime.group,
-      theme: themeToggle.group,
     };
 
     // ── Theme-aware scene background + bloom params ─────
@@ -243,8 +236,8 @@ export default function ThreeBackground({
       orbitControls.update();
     };
 
-    const hoverManager = new HoverManager(raycaster, cubeField, torusKnot, saucer, themeToggle, chingSphere, slime);
-    const labelManager = new LabelManager(torusKnot, saucer, themeToggle, scene, camera, chingSphere, slime);
+    const hoverManager = new HoverManager(raycaster, cubeField, torusKnot, saucer, chingSphere, slime);
+    const labelManager = new LabelManager(torusKnot, saucer, scene, camera, chingSphere, slime);
 
     // ── Wire cockpit callbacks ──────────────────────────
     cockpit.setOnRequestExit(() => onSaucerExitRef.current?.());
@@ -307,16 +300,6 @@ export default function ThreeBackground({
     // can orbit without accidentally opening whatever was under the cursor.
     const handlePreviewClick = (e) => {
       _rayAt(e);
-
-      const toggleTargets = themeToggle.getRayTargets();
-      const toggleHits = raycaster.intersectObjects(toggleTargets);
-      if (toggleHits.length > 0) {
-        e.preventDefault();
-        e.stopPropagation();
-        labelManager.dismissAll();
-        themeToggle.handleClick();
-        return;
-      }
 
       const slimeTargets = slime.getRayTargets();
       const slimeHits = slimeTargets.length > 0 ? raycaster.intersectObjects(slimeTargets) : [];
@@ -669,8 +652,6 @@ export default function ThreeBackground({
         chingSphere.update(t, dt, camera);
         saucer.update(t, dt);
         slime.update(t, dt);
-        themeToggle.group.visible = false; // hide in cockpit
-        themeToggle.update(dt);
 
         // Render with shake + bloom
         postProcessing.render(galaxyManager.getShake());
@@ -752,13 +733,13 @@ export default function ThreeBackground({
       logoTrio.group.visible = !focused && !chingFocused;
 
       // ── Hover detection ──
-      const { hoveredCube, hitTorus, hitChing, hitSaucer, hitSlime, hitToggle } = hoverManager.update(
+      const { hoveredCube, hitTorus, hitChing, hitSaucer, hitSlime } = hoverManager.update(
         sceneCamera.pointer, camera, focused || chingFocused, _markerDragging, cockpit.isActive, previewKey,
       );
 
       // ── 3D hover labels (star-map style) ──
       labelManager.update(
-        { hitTorus, hitChing, hitSaucer, hitSlime, hitToggle },
+        { hitTorus, hitChing, hitSaucer, hitSlime },
         dt,
         focused || chingFocused || cockpit.isActive,
       );
@@ -798,11 +779,9 @@ export default function ThreeBackground({
         chingSphere.update(t, dt, camera);
         saucer.update(t, dt);
         slime.update(t, dt);
-        themeToggle.update(dt);
       }
       torusKnot.setPreviewVisible(!chingFocused);
       chingSphere.setPreviewVisible(!focused);
-      themeToggle.group.visible = !focused && !chingFocused; // hide during explore
 
       // ── Torus params change detection ──
       const current = torusParamsRef.current;
@@ -847,7 +826,6 @@ export default function ThreeBackground({
       cubeField.dispose();
       logoTrio.dispose();
       torusKnot.dispose();
-      themeToggle.dispose();
       labelManager.dispose();
       clearTimeout(_chingWarmTimer);
       if (_themeCleanup) _themeCleanup();

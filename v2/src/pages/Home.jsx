@@ -43,7 +43,7 @@ function RotatingPhrase() {
   }, [text, deleting, phraseIdx, prefersReducedMotion]);
 
   return (
-    <span className="typewriter-text text-gray-500">
+    <span className="typewriter-text" style={{ color: 'var(--text-subtle)' }}>
       {prefersReducedMotion ? ROTATING_PHRASES[0] : text}
     </span>
   );
@@ -51,11 +51,32 @@ function RotatingPhrase() {
 
 /* ── Home ─────────────────────────────────────────────── */
 
+// The hint is shown once and fades out on the first interaction (or after a
+// few seconds) — it explains the scene, it isn't part of it.
+const HINT_TIMEOUT_MS = 9000;
+
 function InteractionHint() {
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    if (!visible) return;
+    const dismiss = () => setVisible(false);
+    window.addEventListener('pointerdown', dismiss);
+    window.addEventListener('wheel', dismiss, { passive: true });
+    window.addEventListener('keydown', dismiss);
+    const timer = setTimeout(dismiss, HINT_TIMEOUT_MS);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pointerdown', dismiss);
+      window.removeEventListener('wheel', dismiss);
+      window.removeEventListener('keydown', dismiss);
+    };
+  }, [visible]);
+
   return (
-    <p className="interaction-hint text-xs mt-10">
-      <span className="hint-desktop">✦ Drag to rotate · Scroll to zoom · Click an object to explore</span>
-      <span className="hint-touch">✦ Drag to rotate · Pinch to zoom · Tap an object to explore</span>
+    <p className="interaction-hint text-[11px] mt-6" style={{ opacity: visible ? 1 : 0 }}>
+      <span className="hint-desktop">Drag to rotate · Scroll to zoom · Click an object to explore</span>
+      <span className="hint-touch">Drag to rotate · Pinch to zoom · Tap an object to explore</span>
     </p>
   );
 }
@@ -78,13 +99,12 @@ export default function Home() {
         {/* Logo rendered as 3D billboard sprite in ThreeBackground */}
         <div className="h-52 sm:h-80 mb-4" />
 
-        <p className="text-base sm:text-lg leading-relaxed mb-0" style={{ color: 'var(--text-muted)' }}>
+        <p className="text-base sm:text-lg leading-relaxed" style={{ color: 'var(--text-muted)' }}>
           Software engineer
-        </p>
-        <p className="text-base sm:text-lg leading-relaxed min-h-[1.6em] mb-4" style={{ color: 'var(--text-subtle)' }}>
+          <span className="mx-2" style={{ color: 'var(--border-strong)' }}>·</span>
           <RotatingPhrase />
         </p>
-        <div className="flex gap-4 text-sm" style={{ color: 'var(--text-subtle)' }}>
+        <div className="flex gap-4 text-sm mt-2" style={{ color: 'var(--text-subtle)' }}>
           <a href="mailto:jack.musajo@gmail.com" className="link-underline">Email</a>
           <span style={{ color: 'var(--border-strong)' }}>·</span>
           <a href="https://github.com/mapleleafjack" target="_blank" rel="noopener noreferrer" className="link-underline">GitHub</a>

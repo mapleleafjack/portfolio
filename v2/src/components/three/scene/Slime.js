@@ -8,12 +8,13 @@ const MODEL_URL = '/models/slime-animation.glb';
 // The slime follows an orbit path around the galaxy, but hops from spot to
 // spot along it in sync with the model's jump clip instead of gliding along.
 // The ellipse is wide but shallow in depth so the slime never looms close
-// to the camera on its near arc.
+// to the camera on its near arc. The phase sets where it starts.
 const ORBIT_RADIUS_X = 4.2;
 const ORBIT_RADIUS_Z = 1.8;
 const ORBIT_PERIOD = 44;
 const ORBIT_Y_AMP = 0.7;
 const ORBIT_Y_PERIOD = 17;
+const ORBIT_PHASE = 0.4;
 // Each hop advances 18° along the orbit — one full loop ≈ 20 jumps (≈ 57 s).
 const HOP_ANGLE = Math.PI / 10;
 const HOP_ARC = ORBIT_PERIOD * (HOP_ANGLE / (Math.PI * 2)); // orbit-time per hop
@@ -71,7 +72,7 @@ function disposeModel(object) {
  * spot and turns to face where it is about to hop. Glows on hover and gives
  * a little bounce when poked.
  *
- * Follows the vanilla-JS-class pattern of ThemeToggle / FlyingSaucer.
+ * Follows the vanilla-JS-class pattern of CubeField / FlyingSaucer.
  */
 export default class Slime {
   /**
@@ -82,12 +83,11 @@ export default class Slime {
     this.group = new THREE.Group();
     parentGroup.add(this.group);
 
-    // Random orbit phase so the slime floats somewhere different every refresh.
-    this._orbitPhaseOffset = Math.random() * Math.PI * 2;
+    this._orbitPhaseOffset = ORBIT_PHASE;
     this.group.position.set(
-      Math.cos(this._orbitPhaseOffset) * ORBIT_RADIUS_X,
-      Math.sin(this._orbitPhaseOffset) * ORBIT_Y_AMP,
-      Math.sin(this._orbitPhaseOffset) * ORBIT_RADIUS_Z,
+      Math.cos(ORBIT_PHASE) * ORBIT_RADIUS_X,
+      Math.sin(ORBIT_PHASE) * ORBIT_Y_AMP,
+      Math.sin(ORBIT_PHASE) * ORBIT_RADIUS_Z,
     );
     this.group.scale.setScalar(BASE_SCALE);
 
