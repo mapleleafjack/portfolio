@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Sun, Moon } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -8,9 +9,59 @@ const EXPERIENCES = [
   { to: '/flyingsaucer', label: 'Flying Saucer', short: 'Saucer' },
 ];
 
+// Touch taps pause briefly so the scene can rotate the target into view first.
+const TAP_PREVIEW_MS = 550;
+
 export default function Nav({ onHomeClick, onPreview }) {
   const { resolvedTheme, toggleTheme } = useTheme();
   const isDark = resolvedTheme === 'dark';
+  const navigate = useNavigate();
+  const touchTapRef = useRef(false);
+  const pendingRef = useRef(null);
+
+  useEffect(() => () => {
+    if (pendingRef.current) clearTimeout(pendingRef.current.timer);
+  }, []);
+
+  const cancelPending = () => {
+    if (pendingRef.current) {
+      clearTimeout(pendingRef.current.timer);
+      pendingRef.current = null;
+    }
+  };
+
+  // Touch has no hover: the first tap previews the object, the action runs once
+  // the scene has rotated it into view (a second tap skips the pause).
+  const handleTouchClick = (key, action, event) => {
+    if (!touchTapRef.current) return false;
+    touchTapRef.current = false;
+    event.preventDefault();
+    if (pendingRef.current?.key === key) {
+      cancelPending();
+      onPreview?.(null);
+      action();
+      return true;
+    }
+    cancelPending();
+    onPreview?.(key);
+    const timer = setTimeout(() => {
+      pendingRef.current = null;
+      onPreview?.(null);
+      action();
+    }, TAP_PREVIEW_MS);
+    pendingRef.current = { key, timer };
+    return true;
+  };
+
+  const handlePointerDown = (key) => (e) => {
+    touchTapRef.current = e.pointerType === 'touch';
+    if (touchTapRef.current) onPreview?.(key);
+  };
+
+  const handlePreviewLeave = (key) => {
+    if (pendingRef.current?.key === key) return;
+    onPreview?.(null);
+  };
 
   return (
     <nav className="px-4 sm:px-10 pt-4 sm:pt-6 pb-4 flex flex-wrap items-center gap-x-3 sm:gap-x-6 gap-y-2 text-sm">
@@ -25,11 +76,15 @@ export default function Nav({ onHomeClick, onPreview }) {
             to={to}
             className="link-underline"
             title={label}
+            onPointerDown={handlePointerDown(to)}
             onMouseEnter={() => onPreview?.(to)}
-            onMouseLeave={() => onPreview?.(null)}
+            onMouseLeave={() => handlePreviewLeave(to)}
             onFocus={() => onPreview?.(to)}
-            onBlur={() => onPreview?.(null)}
-            onClick={() => onPreview?.(null)}
+            onBlur={() => handlePreviewLeave(to)}
+            onClick={(e) => {
+              if (handleTouchClick(to, () => navigate(to), e)) return;
+              onPreview?.(null);
+            }}
           >
             <span className="sm:hidden">{short}</span>
             <span className="hidden sm:inline">{label}</span>
@@ -37,11 +92,15 @@ export default function Nav({ onHomeClick, onPreview }) {
         ))}
       </div>
       <button
-        onClick={toggleTheme}
+        onClick={(e) => {
+          if (handleTouchClick('theme', toggleTheme, e)) return;
+          toggleTheme();
+        }}
+        onPointerDown={handlePointerDown('theme')}
         onMouseEnter={() => onPreview?.('theme')}
-        onMouseLeave={() => onPreview?.(null)}
+        onMouseLeave={() => handlePreviewLeave('theme')}
         onFocus={() => onPreview?.('theme')}
-        onBlur={() => onPreview?.(null)}
+        onBlur={() => handlePreviewLeave('theme')}
         className="p-1.5 rounded-full transition-all duration-300 hover:bg-[var(--input-bg)]"
         aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
         title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
