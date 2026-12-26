@@ -95,13 +95,18 @@ export default function ThreeBackground({
     } = resources;
 
     // ── Instantiate all managers ────────────────────────
-    const cubeField = new CubeField(sceneGroup);
+    // Everything belonging to the ambient floating galaxy sits under one
+    // group, so explore overlays can swap it for a plain backdrop in one go.
+    const galaxyGroup = new THREE.Group();
+    sceneGroup.add(galaxyGroup);
+
+    const cubeField = new CubeField(galaxyGroup);
     const logoTrio = new LogoTrio(scene);
-    const torusKnot = new TorusKnot(sceneGroup, torusParamsRef.current || {});
+    const torusKnot = new TorusKnot(galaxyGroup, torusParamsRef.current || {});
     const chingSphere = new ChingSphere(sceneGroup, chingModel);
-    const galaxyManager = new GalaxyManager(sceneGroup);
-    const saucer = new FlyingSaucer(sceneGroup, cubeField.getCubes(), galaxyManager);
-    const themeToggle = new ThemeToggle(sceneGroup, () => toggleThemeRef.current?.());
+    const galaxyManager = new GalaxyManager(galaxyGroup);
+    const saucer = new FlyingSaucer(galaxyGroup, cubeField.getCubes(), galaxyManager);
+    const themeToggle = new ThemeToggle(galaxyGroup, () => toggleThemeRef.current?.());
 
     // ── Theme-aware scene background + bloom params ─────
     const _applyBgAndBloom = () => {
@@ -354,6 +359,9 @@ export default function ThreeBackground({
       const chingFocused = chingFocusedRef.current;
       const ching2d = chingFocused && _chingState.viewMode === '2d';
       const saucerFoc = saucerFocusedRef.current;
+
+      // Exploring the I Ching Sphere hides the floating galaxy behind a plain backdrop.
+      galaxyGroup.visible = !chingFocused;
 
       // ── Cockpit mode transition ───────────────────
       if (saucerFoc !== cockpit.isActive) {
@@ -693,6 +701,7 @@ export default function ThreeBackground({
       labelManager.dispose();
       if (_themeCleanup) _themeCleanup();
       if (_scoreEl) { _scoreEl.remove(); _scoreEl = null; }
+      sceneGroup.remove(galaxyGroup);
     };
   }, [resourcesRef]);
 
