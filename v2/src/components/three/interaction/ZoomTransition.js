@@ -25,6 +25,8 @@ export default class ZoomTransition {
     // ── Zoom-in state ──
     this._transitionElapsed = 0;
     this._zoomStartDist = 7.5;
+    this._zoomStartCam = new THREE.Vector3();
+    this._zoomFixedApproach = false;
     this._approachDir = new THREE.Vector3();
 
     // ── Zoom-out state ──
@@ -41,12 +43,19 @@ export default class ZoomTransition {
    * Begin zoom-in transition toward a torus.
    * @param {THREE.Vector3} cameraPos — current camera world position
    * @param {THREE.Vector3} torusWorldPos — torus world position
+   * @param {THREE.Vector3} [approachDir] — optional fixed approach direction (overrides the current view direction)
    */
-  startZoomIn(cameraPos, torusWorldPos) {
+  startZoomIn(cameraPos, torusWorldPos, approachDir = null) {
     this._transitionElapsed = 0;
     this._hasEverEnteredExplore = true;
     this._zoomStartDist = cameraPos.distanceTo(torusWorldPos);
-    this._approachDir.copy(cameraPos).sub(torusWorldPos).normalize();
+    this._zoomStartCam.copy(cameraPos);
+    this._zoomFixedApproach = Boolean(approachDir);
+    if (approachDir) {
+      this._approachDir.copy(approachDir).normalize();
+    } else {
+      this._approachDir.copy(cameraPos).sub(torusWorldPos).normalize();
+    }
 
     // Clamp vertical approach to avoid extreme angles
     const maxVert = 0.85;
@@ -80,10 +89,16 @@ export default class ZoomTransition {
     const duration = 0.85;
     const raw = Math.min(this._transitionElapsed / duration, 1.0);
     const eased = easeInOutCubic(raw);
-    const dist = this._zoomStartDist + (endDist - this._zoomStartDist) * eased;
 
-    const targetCam = torusWorldPos.clone().addScaledVector(this._approachDir, dist);
-    camera.position.copy(targetCam);
+    if (this._zoomFixedApproach) {
+      // Fixed approach direction (e.g. the I Ching Sphere): glide from the
+      // actual start camera to the canonical stand-off so frame one is continuous.
+      const endCam = torusWorldPos.clone().addScaledVector(this._approachDir, endDist);
+      camera.position.lerpVectors(this._zoomStartCam, endCam, eased);
+    } else {
+      const dist = this._zoomStartDist + (endDist - this._zoomStartDist) * eased;
+      camera.position.copy(torusWorldPos).addScaledVector(this._approachDir, dist);
+    }
     camera.lookAt(this.smoothLookTarget);
 
     return raw >= 1.0;

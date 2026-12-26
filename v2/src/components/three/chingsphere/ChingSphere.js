@@ -38,6 +38,10 @@ const PREVIEW_NODE_OPACITY = 0.85;
 // the galaxy without breaking the monochrome line-art look.
 const PREVIEW_RING_TINT = 0.5;
 const PREVIEW_NODE_HOVER_TINT = 0.35;
+// Transition pacing: cross-fade the preview miniature into the explore sphere
+// over a good part of the zoom instead of popping within a few frames.
+const PREVIEW_FADE_RATE = 2.6;      // preview fully gone at progress ≈ 0.38
+const EXPLORE_FADE_SPAN = 0.45;     // explore glyphs fully in at progress ≈ 0.45
 // The six line directions of the hexagram geometry (0°, 60°, …, 300°).
 const PREVIEW_MERIDIAN_COUNT = 6;
 
@@ -121,8 +125,7 @@ export default class ChingSphere {
     this._hovered = false;
     this._previewHovered = false;
     this._previewVisible = true;
-    this._tumbleX = 0;
-    this._tumbleY = 0;
+    this._spinY = 0;
 
     // ── Explore state (built lazily on first explore) ──
     this._exploreBuilt = false;
@@ -145,6 +148,7 @@ export default class ChingSphere {
     this._haloTexture = null;
 
     this._themeCleanup = onThemeChange(() => this._applyThemeColors());
+    this._disposed = false;
 
     this._buildPreviewBase();
   }
@@ -322,6 +326,15 @@ export default class ChingSphere {
     this.group.add(this._glowMesh);
 
     this._applyPreviewVisual();
+  }
+
+  /**
+   * Build the explore geometry ahead of time (scheduled after mount) so the
+   * first click into explore mode doesn't hitch while 64 glyph textures build.
+   */
+  prewarm() {
+    if (this._disposed || this._exploreBuilt) return;
+    this._buildExplore();
   }
 
   // ═══════════════════════════════════════════════════════
@@ -915,7 +928,7 @@ export default class ChingSphere {
 
     // The flat 2D diagram replaces the 3D sphere while viewMode is '2d'.
     const exploreActive = progress > 0.01 && this._viewMode !== '2d';
-    const alpha = Math.max(0, Math.min(1, progress / 0.3));
+    const alpha = Math.max(0, Math.min(1, progress / EXPLORE_FADE_SPAN));
     this._exploreAlpha = alpha;
 
     this._guideGroup.visible = exploreActive && this._showGuides;
@@ -946,7 +959,7 @@ export default class ChingSphere {
    * the point cloud size on hover.
    */
   _applyPreviewVisual() {
-    const previewFade = Math.max(0, 1 - this._modeProgress * 8.0);
+    const previewFade = Math.max(0, 1 - this._modeProgress * PREVIEW_FADE_RATE);
     const previewVisible = previewFade > 0.001 && this._previewVisible;
     if (this._previewGroup) this._previewGroup.visible = previewVisible;
     if (this._glowMesh) this._glowMesh.visible = previewVisible;
@@ -1027,8 +1040,11 @@ export default class ChingSphere {
    */
   update(t, dt, camera) {
     // ── Mode transition lerp ──────────────────────────
+    // Cap the timestep so a long frame (e.g. overlay mount) can't advance the
+    // transition in one visible jump.
     const transitionSpeed = 3.0;
-    this._modeProgress += (this._targetModeProgress - this._modeProgress) * Math.min(transitionSpeed * dt, 1);
+    const transDt = Math.min(dt, 0.033);
+    this._modeProgress += (this._targetModeProgress - this._modeProgress) * Math.min(transitionSpeed * transDt, 1);
     if (Math.abs(this._targetModeProgress - this._modeProgress) < 0.001) {
       this._modeProgress = this._targetModeProgress;
     }
@@ -1041,24 +1057,37 @@ export default class ChingSphere {
     const orbitX = Math.cos(orbitAngle) * ORBIT_RADIUS;
     const orbitZ = Math.sin(orbitAngle) * ORBIT_RADIUS;
     const orbitY = Math.sin((t / ORBIT_Y_PERIOD) * Math.PI * 2 + this._orbitPhaseOffset) * ORBIT_Y_AMP;
-    const targetPos = new THREE.Vector3(orbitX, orbitY, orbitZ).lerp(new THREE.Vector3(0, 0, 0), prog);
-    if (prog > 0.995) {
-      // Explore settled — sit exactly on the scene origin so the orbit pivot
-      // matches the sphere centre (no asymptotic drift while orbiting).
+    // The sphere reaches the centre (and full size) slightly before the zoom-in
+    // finishes — easing to a stop at prog ≈ 0.9 (~0.77 s) — so the camera's
+    // canonical end position lands exactly on the settled sphere: no drift,
+    // no snap when the orbit controls take over.
+    const centerT = Math.min(1, prog / 0.9);
+    const centerBlend = centerT * centerT * (3 - 2 * centerT);
+    if (centerBlend >= 1) {
       this.group.position.set(0, 0, 0);
     } else {
-      this.group.position.lerp(targetPos, Math.min(8.0 * dt, 1));
+      this.group.position.set(
+        orbitX * (1 - centerBlend),
+        orbitY * (1 - centerBlend),
+        orbitZ * (1 - centerBlend),
+      );
     }
 
     // ── Scale ─────────────────────────────────────────
-    const targetScale = PREVIEW_SCALE + (EXPLORE_SCALE - PREVIEW_SCALE) * prog;
+    const targetScale = PREVIEW_SCALE + (EXPLORE_SCALE - PREVIEW_SCALE) * centerBlend;
     this.group.scale.setScalar(targetScale);
 
-    // ── Preview tumble (fades out so the explore sphere stays upright) ──
-    this._tumbleX += dt * 0.16;
-    this._tumbleY += dt * 0.10;
-    this.group.rotation.x = this._tumbleX * (1 - prog);
-    this.group.rotation.y = this._tumbleY * (1 - prog);
+    // ── Preview spin: the globe stays upright (vertical axis) and turns
+    //    slowly; exploring eases it to the nearest canonical yaw (front view).
+    this.group.rotation.x = 0;
+    if (prog <= 0.0001) {
+      this._spinY += dt * 0.14;
+      this.group.rotation.y = this._spinY;
+    } else {
+      const nearestTurn = Math.round(this.group.rotation.y / (Math.PI * 2)) * Math.PI * 2;
+      this.group.rotation.y += (nearestTurn - this.group.rotation.y) * Math.min(4.5 * dt, 1);
+      this._spinY = this.group.rotation.y;
+    }
 
     // Hover pop in preview.
     if (prog < 0.3 && this._hovered) {
@@ -1108,6 +1137,7 @@ export default class ChingSphere {
   // ═══════════════════════════════════════════════════════
 
   dispose() {
+    this._disposed = true;
     if (this._themeCleanup) {
       this._themeCleanup();
       this._themeCleanup = null;

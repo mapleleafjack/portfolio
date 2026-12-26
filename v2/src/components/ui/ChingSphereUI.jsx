@@ -53,14 +53,6 @@ export default function ChingSphereUI({ onClose }) {
       resetCamera: () => chingController.resetCamera?.(),
     });
     tooltipApi.current = createTooltip(tooltipRef.current);
-    flatApi.current = createFlatView({
-      container: flatEl,
-      model: chingModel,
-      callbacks: {
-        onHover: (id) => chingStore.dispatch(chingActions.hover(id)),
-        onClick: handleChingClick,
-      },
-    });
 
     if (!initialised.current) {
       initialised.current = true;
@@ -83,7 +75,21 @@ export default function ChingSphereUI({ onClose }) {
   // Push state → inspector + flat diagram + tooltip on every store change.
   useEffect(() => {
     inspectorApi.current?.render(vm, state);
-    flatApi.current?.update(vm, state);
+    if (state.viewMode === '2d') {
+      // Built lazily so the 3D explore open doesn't pay for the 64-node SVG,
+      // and only once for the lifetime of the overlay.
+      if (!flatApi.current && flatRef.current) {
+        flatApi.current = createFlatView({
+          container: flatRef.current,
+          model: chingModel,
+          callbacks: {
+            onHover: (id) => chingStore.dispatch(chingActions.hover(id)),
+            onClick: handleChingClick,
+          },
+        });
+      }
+      flatApi.current?.update(vm, state);
+    }
     flatRef.current?.classList.toggle('is-picking', Boolean(state.pickTarget));
     if (vm.hovered) tooltipApi.current?.show(vm.hovered, pointer.current.x, pointer.current.y);
     else tooltipApi.current?.hide();

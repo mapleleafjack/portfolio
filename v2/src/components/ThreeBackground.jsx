@@ -10,6 +10,7 @@ import {
   chingStore,
   chingActions,
   selectChingViewModel,
+  getChingValidation,
   handleChingClick,
   chingController,
 } from './three/chingsphere/chingSphereStore';
@@ -23,6 +24,10 @@ import LabelManager from './three/interaction/LabelManager';
 import ThemeToggle from './three/scene/ThemeToggle';
 import { useTheme } from '../context/ThemeContext';
 import useThreeScene from '../hooks/useThreeScene';
+
+// Canonical explore-camera direction for the I Ching Sphere — matches the
+// standalone app's CAMERA_HOME so the sphere opens on the same 3/4 view.
+const CHING_CAMERA_DIR = new THREE.Vector3(10.4, 6.8, 14.6).normalize();
 
 /**
  * ThreeBackground — thin orchestrator for the full-screen 3D scene.
@@ -104,6 +109,12 @@ export default function ThreeBackground({
     const logoTrio = new LogoTrio(scene);
     const torusKnot = new TorusKnot(galaxyGroup, torusParamsRef.current || {});
     const chingSphere = new ChingSphere(sceneGroup, chingModel);
+    // Warm up the explore geometry once the scene has settled so the first
+    // click opens the sphere without a build hitch.
+    const _chingWarmTimer = setTimeout(() => {
+      chingSphere.prewarm();
+      getChingValidation(); // cached — avoids the ~100 ms validation pass on first open
+    }, 1200);
     const galaxyManager = new GalaxyManager(galaxyGroup);
     const saucer = new FlyingSaucer(galaxyGroup, cubeField.getCubes(), galaxyManager);
     const themeToggle = new ThemeToggle(galaxyGroup, () => toggleThemeRef.current?.());
@@ -186,11 +197,11 @@ export default function ThreeBackground({
     });
     chingSphere.applyState(_chingVm, _chingState);
 
+    window.__chingDebug = { chingSphere, orbitControls, camera, sceneGroup, getSceneCamera: () => sceneCamera };
     chingController.resetCamera = () => {
       if (!chingFocusedRef.current) return;
       const center = chingSphere.getWorldPosition();
-      const dir = new THREE.Vector3(10.4, 6.8, 14.6).normalize();
-      camera.position.copy(center).addScaledVector(dir, 4.5);
+      camera.position.copy(center).addScaledVector(CHING_CAMERA_DIR, 4.5);
       orbitControls.target.copy(center);
       orbitControls.update();
     };
@@ -350,9 +361,36 @@ export default function ThreeBackground({
     let _chingZoomDone = false;
     let _lastChingCursor = '';
 
+    // Keeps the I Ching Sphere centred in the space left of the inspector panel
+    // (the standalone app does the same with a camera view offset). The shift is
+    // animated so entering/leaving explore slides smoothly instead of jumping.
+    let _chingShiftX = 0;
+    let _chingShiftApplied = -1;
+    let _chingShiftW = 0;
+    let _chingShiftH = 0;
+    const _updateChingViewOffset = (active, delta) => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      // Inspector panel: right 22px + 362px wide → free area centre is 192px left of viewport centre.
+      const target = active && vw > 780 ? 192 : 0;
+      _chingShiftX += (target - _chingShiftX) * Math.min(8 * delta, 1);
+      if (Math.abs(target - _chingShiftX) < 0.5) _chingShiftX = target;
+      const dirty = _chingShiftX !== _chingShiftApplied
+        || (_chingShiftX > 0 && (vw !== _chingShiftW || vh !== _chingShiftH));
+      if (!dirty) return;
+      _chingShiftApplied = _chingShiftX;
+      _chingShiftW = vw;
+      _chingShiftH = vh;
+      if (_chingShiftX > 0.01) camera.setViewOffset(vw, vh, _chingShiftX, 0, vw, vh);
+      else camera.clearViewOffset();
+    };
+
     const animate = () => {
       animationId = requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.1);
+      // Capped timestep for exponential transitions — a long frame (e.g. overlay
+      // mount) shouldn't advance them in one visible jump.
+      const stepDt = Math.min(dt, 0.033);
       t += dt;
 
       const focused = torusFocusedRef.current;
@@ -435,7 +473,7 @@ export default function ThreeBackground({
           orbitControls.minDistance = 2.8;
           orbitControls.maxDistance = 12;
           _chingZoomDone = false;
-          zoomTransition.startZoomIn(camera.position, chingSphere.getWorldPosition());
+          zoomTransition.startZoomIn(camera.position, chingSphere.getWorldPosition(), CHING_CAMERA_DIR);
           renderer.domElement.style.pointerEvents = 'auto';
         } else {
           _chingZoomDone = false;
@@ -467,9 +505,9 @@ export default function ThreeBackground({
             orbitControls.enabled = true;
             orbitControls.update();
           } else {
-            // The zoom-in was paused by 2D mode — run it from the current camera.
+            // The zoom-in was paused by 2D mode — run it from the canonical angle.
             orbitControls.enabled = false;
-            zoomTransition.startZoomIn(camera.position, chingSphere.getWorldPosition());
+            zoomTransition.startZoomIn(camera.position, chingSphere.getWorldPosition(), CHING_CAMERA_DIR);
           }
         }
       }
@@ -557,7 +595,7 @@ export default function ThreeBackground({
       // ── Input & drift ──
       if (!focused && !chingFocused) {
         sceneCamera.update(t, dt);
-      } else {
+      } else if (focused) {
         sceneCamera.sceneRotation.y += 0.00015;
       }
 
@@ -601,8 +639,12 @@ export default function ThreeBackground({
       }
 
       // ── Scene group rotation ──
-      sceneGroup.rotation.x = sceneCamera.smoothRotation.x;
-      sceneGroup.rotation.y = sceneCamera.smoothRotation.y;
+      // The I Ching Sphere opens in its canonical upright pose: the scene eases
+      // back to identity (vertical axis, front view) while exploring, then eases
+      // out to the galaxy rotation again on exit.
+      const sceneRotLerp = Math.min(6 * stepDt, 1);
+      sceneGroup.rotation.x += ((chingFocused ? 0 : sceneCamera.smoothRotation.x) - sceneGroup.rotation.x) * sceneRotLerp;
+      sceneGroup.rotation.y += ((chingFocused ? 0 : sceneCamera.smoothRotation.y) - sceneGroup.rotation.y) * sceneRotLerp;
 
       // Hide logo when zoomed into torus or the ching sphere
       logoTrio.group.visible = !focused && !chingFocused;
@@ -665,6 +707,9 @@ export default function ThreeBackground({
         onTorusParamsChangeRef.current?.(torusKnot.getState());
       }
 
+      // ── Centre the sphere in the space left of the inspector ──
+      _updateChingViewOffset(chingFocused && !ching2d, stepDt);
+
       // ── Render with shake + bloom ──
       postProcessing.render(galaxyManager.getShake());
 
@@ -699,6 +744,7 @@ export default function ThreeBackground({
       torusKnot.dispose();
       themeToggle.dispose();
       labelManager.dispose();
+      clearTimeout(_chingWarmTimer);
       if (_themeCleanup) _themeCleanup();
       if (_scoreEl) { _scoreEl.remove(); _scoreEl = null; }
       sceneGroup.remove(galaxyGroup);
