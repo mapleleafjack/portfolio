@@ -18,6 +18,7 @@ import { makeGlyphTexture, makeHaloTexture, makeLabelTexture, makeBadgeTexture }
 import { getAccentColor, onThemeChange } from '../shared';
 
 const UP = new THREE.Vector3(0, 1, 0);
+const WHITE = new THREE.Color('#ffffff');
 
 // ── Preview orbit & scale constants ────────────────────────
 // Slightly wider orbit / slower period than the torus so the two
@@ -28,11 +29,15 @@ const ORBIT_Y_AMP = 0.8;
 const ORBIT_Y_PERIOD = 24;
 const PREVIEW_SCALE = 0.09;   // world radius ≈ 0.45 — same footprint as the torus preview
 const EXPLORE_SCALE = 0.45;   // world radius ≈ 2.25 — framed by the 4.5 explore camera stand-off
-const PREVIEW_RING_OPACITY = 0.22;
-const PREVIEW_EQUATOR_OPACITY = 0.38;
+const PREVIEW_RING_OPACITY = 0.24;
+const PREVIEW_EQUATOR_OPACITY = 0.4;
 const PREVIEW_MERIDIAN_OPACITY = 0.15;
 const PREVIEW_AXIS_OPACITY = 0.3;
-const PREVIEW_NODE_OPACITY = 0.55;
+const PREVIEW_NODE_OPACITY = 0.85;
+// A hint of the Yin–Yang level colours — enough to make the miniature pop in
+// the galaxy without breaking the monochrome line-art look.
+const PREVIEW_RING_TINT = 0.5;
+const PREVIEW_NODE_HOVER_TINT = 0.35;
 // The six line directions of the hexagram geometry (0°, 60°, …, 300°).
 const PREVIEW_MERIDIAN_COUNT = 6;
 
@@ -195,7 +200,8 @@ export default class ChingSphere {
       return mat;
     };
 
-    // Latitude rings — the Yin–Yang level planes of the full sphere.
+    // Latitude rings — the Yin–Yang level planes of the full sphere, each
+    // carrying a soft hint of its level colour.
     for (const level of this.model.levels) {
       if (level.radius <= 0.01) continue;
       const mat = track(
@@ -207,6 +213,8 @@ export default class ChingSphere {
         }),
         level.yang === 3 ? PREVIEW_EQUATOR_OPACITY : PREVIEW_RING_OPACITY,
       );
+      mat.userData.tintColor = new THREE.Color(levelColor(level.yang));
+      mat.userData.tint = PREVIEW_RING_TINT;
       this._previewGroup.add(
         new THREE.LineLoop(makeCircleGeometry(level.radius * WORLD_RADIUS, level.y * WORLD_RADIUS, 72), mat),
       );
@@ -250,23 +258,31 @@ export default class ChingSphere {
     axis.computeLineDistances();
     this._previewGroup.add(axis);
 
-    // The 64 hexagram nodes as soft points on the sphere surface.
+    // The 64 hexagram nodes as soft points on the sphere surface, coloured by
+    // their Yin–Yang level (blue → neutral → gold, as in the full sphere).
     const hexagrams = this.model.hexagrams;
     const positions = new Float32Array(hexagrams.length * 3);
+    const colors = new Float32Array(hexagrams.length * 3);
     hexagrams.forEach((hex, i) => {
       const p = toWorld(hex.display);
       positions[i * 3] = p.x;
       positions[i * 3 + 1] = p.y;
       positions[i * 3 + 2] = p.z;
+      const c = new THREE.Color(levelColor(hex.yangCount));
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
     });
     const pointsGeo = new THREE.BufferGeometry();
     pointsGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    pointsGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     this._previewDotTexture = makeDotTexture();
     this._previewPointsMat = track(
       new THREE.PointsMaterial({
         map: this._previewDotTexture,
-        color: baseGray.clone(),
-        size: 0.05,
+        color: 0xffffff,
+        vertexColors: true,
+        size: 0.055,
         sizeAttenuation: true,
         transparent: true,
         opacity: 0,
@@ -274,6 +290,8 @@ export default class ChingSphere {
       }),
       PREVIEW_NODE_OPACITY,
     );
+    this._previewPointsMat.userData.whiteBase = true;
+    this._previewPointsMat.userData.hoverTint = PREVIEW_NODE_HOVER_TINT;
     this._previewPoints = new THREE.Points(pointsGeo, this._previewPointsMat);
     this._previewGroup.add(this._previewPoints);
 
@@ -940,11 +958,14 @@ export default class ChingSphere {
     const hovered = this._previewHovered;
 
     for (const mat of this._previewMaterials || []) {
-      mat.color.copy(base).lerp(accent, hovered ? 0.7 : 0);
-      mat.opacity = (mat.userData.baseOpacity ?? 0.2) * (hovered ? 1.8 : 1) * previewFade;
+      const ud = mat.userData;
+      mat.color.copy(ud.whiteBase ? WHITE : base);
+      if (ud.tintColor && ud.tint) mat.color.lerp(ud.tintColor, ud.tint);
+      mat.color.lerp(accent, hovered ? (ud.hoverTint ?? 0.7) : 0);
+      mat.opacity = (ud.baseOpacity ?? 0.2) * (hovered ? 1.8 : 1) * previewFade;
     }
     if (this._previewPointsMat) {
-      this._previewPointsMat.size = hovered ? 0.07 : 0.05;
+      this._previewPointsMat.size = hovered ? 0.075 : 0.055;
     }
     if (this._glowMat) {
       this._glowMat.color.copy(accent);
