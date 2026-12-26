@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getAccentColor, getThemeColor, THEME, onThemeChange } from '../shared';
+import { getAccentColor, THEME, onThemeChange } from '../shared';
 
 const NUM_CUBES = 18;
 const CLEAR_ZONE_X = 6.0;
@@ -11,7 +11,6 @@ const MAX_SPAWN_DELAY = 3.0;  // seconds — cubes appear staggered over this wi
 // ── Per-frame object pools (avoid GC from new Quaternion / Euler every frame) ──
 const _qPool = new THREE.Quaternion();
 const _ePool = new THREE.Euler();
-const _axisPool = new THREE.Vector3();
 
 /**
  * Manages the field of floating wireframe cubes in the 3D scene.

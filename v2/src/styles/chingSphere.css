@@ -1,8 +1,8 @@
 /*
  * Scoped styles for the I Ching Sphere overlay in the portfolio galaxy.
  * Generated from chingsphere/styles.css: every selector is prefixed with
- * `.ching-ui` and standalone-app-only rules (page shell, flat 2D view,
- * brand, hint) are dropped. Regenerate when the standalone styles change.
+ * `.ching-ui` and standalone-page rules (page shell, brand, hint) are dropped.
+ * Regenerate when the standalone styles change.
  */
 
 .ching-ui {
@@ -12,7 +12,9 @@
   pointer-events: none;
 }
 
-.ching-ui .panel {
+.ching-ui .panel,
+.ching-ui .view-switch,
+.ching-ui .flat-view {
   pointer-events: auto;
 }
 
@@ -124,26 +126,175 @@
 
 
 
+.ching-ui .view-switch {
 
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  padding: 3px;
+  transform: translateX(-50%);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: rgba(10, 15, 26, 0.9);
 
+}
 
+.ching-ui .view-switch button {
 
+  padding: 7px 16px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
 
+}
 
+.ching-ui .view-switch button[aria-pressed="true"] {
 
+  background: rgba(139, 188, 255, 0.2);
+  color: var(--text);
 
+}
 
+.ching-ui .view-switch button:focus-visible,
+.ching-ui .flat-node:focus-visible {
 
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 
+}
 
+.ching-ui .flat-view {
 
+  position: absolute;
+  top: 65px;
+  right: 390px;
+  bottom: 45px;
+  left: 24px;
+  display: flex;
+  overflow: auto;
 
+}
 
+.ching-ui .flat-view[hidden] {
 
+  display: none;
 
+}
 
+.ching-ui .flat-view.is-picking {
 
+  cursor: crosshair;
 
+}
+
+.ching-ui .flat-diagram {
+
+  display: block;
+  flex: none;
+  width: max(680px, min(100%, (100vh - 110px) * 900 / 860));
+  height: auto;
+  margin: auto;
+
+}
+
+.ching-ui .flat-diagram__guides {
+
+  fill: none;
+  stroke: #607693;
+  stroke-width: 1.5;
+  opacity: 0.65;
+  pointer-events: none;
+
+}
+
+.ching-ui .flat-diagram__guides .flat-diagram__front {
+
+  stroke-width: 4;
+
+}
+
+.ching-ui .flat-diagram__guides .flat-diagram__spoke {
+
+  stroke-width: 1;
+  opacity: 0.6;
+
+}
+
+.ching-ui .flat-diagram__guides .flat-diagram__cluster {
+
+  fill: #0a101d;
+  stroke-width: 1.5;
+
+}
+
+.ching-ui .flat-diagram__edges {
+
+  pointer-events: none;
+
+}
+
+.ching-ui .flat-diagram__badge {
+
+  font: 700 14px var(--sans);
+  paint-order: stroke;
+  stroke: #04060b;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+
+}
+
+.ching-ui .flat-node {
+
+  cursor: pointer;
+  transition: opacity 0.15s;
+
+}
+
+.ching-ui .flat-node.is-dim {
+
+  opacity: 0.2;
+
+}
+
+.ching-ui .flat-node__ring {
+
+  fill: #0a101d;
+  stroke: var(--node-color);
+  stroke-width: 2;
+
+}
+
+.ching-ui .flat-node.is-selected .flat-node__ring,
+.ching-ui .flat-node.is-hovered .flat-node__ring {
+
+  stroke-width: 4;
+
+}
+
+.ching-ui .flat-node rect {
+
+  fill: #f5f2e8;
+
+}
+
+.ching-ui .flat-node__label {
+
+  fill: var(--text-dim);
+  font: 7px var(--mono);
+
+}
+
+.ching-ui .hide-labels .flat-node__label {
+
+  display: none;
+
+}
 
 
 
@@ -1505,14 +1656,48 @@
 
 
 @media (max-width: 980px) {
+
   .ching-ui .inspector {
 
     width: 328px;
   
   }
+
+  .ching-ui .flat-view {
+
+    right: 350px;
+  
+  }
 }
 
 @media (max-width: 780px) {
+
+  .ching-ui .view-switch {
+
+    top: 14px;
+    right: 12px;
+    left: auto;
+    transform: none;
+  
+  }
+
+  .ching-ui .flat-view {
+
+    top: 60px;
+    right: 0;
+    bottom: 48vh;
+    left: 0;
+  
+  }
+
+  .ching-ui .flat-diagram {
+
+    width: 680px;
+  
+  }
+
+
+
   .ching-ui .inspector {
 
     top: auto;
@@ -1523,9 +1708,11 @@
     max-height: 46vh;
   
   }
+
 }
 
 @media (max-width: 520px) {
+
   .ching-ui .inspector-compact__sub {
 
     display: none;

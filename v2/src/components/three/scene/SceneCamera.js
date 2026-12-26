@@ -113,9 +113,8 @@ export default class SceneCamera {
    * Apply automatic drift, smooth lerp rotations, logo return-to-center,
    * and camera zoom lerp. Call once per animation frame.
    * @param {number} t — elapsed time in seconds
-   * @param {number} _dt — delta time (unused currently)
    */
-  update(t, _dt) {
+  update(t) {
     // Gentle automatic drift (pauses while user is dragging)
     if (!this.isDragging && !this.touchDragging && this._driftEnabled !== false) {
       this.sceneRotation.y += 0.0008;

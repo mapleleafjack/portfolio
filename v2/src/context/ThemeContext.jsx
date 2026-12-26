@@ -89,6 +89,7 @@ export function ThemeProvider({ children }) {
  * Hook to access the current theme and toggle function.
  * Must be used within <ThemeProvider>.
  */
+// eslint-disable-next-line react-refresh/only-export-components
 export function useTheme() {
   const ctx = useContext(ThemeContext);
   if (!ctx) {

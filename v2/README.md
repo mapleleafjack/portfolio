@@ -29,24 +29,21 @@ src/
 │   │   ├── ColorShift.jsx
 │   │   ├── TorusInfoPanel.jsx
 │   │   ├── TorusControlsPanel.jsx
-│   │   ├── TorusExplorer.jsx
 │   │   └── ChingSphereUI.jsx  # I Ching Sphere explore overlay
 │   └── three/              # Three.js scene modules
 │       ├── shared.js        # Colour & theme utilities
 │       ├── torus/           # Torus knot explorer
 │       ├── chingsphere/     # I Ching Sphere scene object (model/state from ../chingsphere)
-│       ├── planet/          # Planet system + billboard
 │       ├── scene/           # Scene objects (cubes, saucer, etc.)
 │       └── interaction/     # Hover, labels, zoom
 ├── styles/
 │   └── chingSphere.css      # Scoped I Ching Sphere overlay styles
-├── data/                   # Static data
-│   ├── index.js             # Portfolio content (projects, brands, etc.)
-│   ├── planets.json         # Planet config + constellation data
-│   └── colors.json          # Colour palette
-└── torus/                   # Standalone torus engine (dynamic import)
-    └── TorusEngine.js
+└── data/                   # Static data
+    ├── index.js             # Portfolio content (projects, brands, etc.)
+    └── colors.json          # Colour palette
 ```
+
+The standalone I Ching Sphere app lives in [`chingsphere/`](../chingsphere/README.md); the portfolio imports its pure model/state/adapters directly and ships its built release under `public/chingsphere/`.
 
 ## Scripts
 

@@ -76,6 +76,7 @@ export function TorusProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useTorus() {
   const ctx = useContext(TorusContext);
   if (!ctx) throw new Error('useTorus must be used within TorusProvider');

@@ -24,7 +24,6 @@ const CLUSTER_RADIUS = 1.0;
 
 const _q = new THREE.Quaternion();
 const _v = new THREE.Vector3();
-const _zero = new THREE.Vector3(0, 0, 0);
 const _raycaster = new THREE.Raycaster();
 const _plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
 const _intersect = new THREE.Vector3();

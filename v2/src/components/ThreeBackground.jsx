@@ -341,6 +341,8 @@ export default function ThreeBackground({
     let prevParams = { ..._initialParams };
     let _wasFocused = false;
     let _wasChingFocused = false;
+    let _wasChing2d = false;
+    let _chingZoomDone = false;
     let _lastChingCursor = '';
 
     const animate = () => {
@@ -350,6 +352,7 @@ export default function ThreeBackground({
 
       const focused = torusFocusedRef.current;
       const chingFocused = chingFocusedRef.current;
+      const ching2d = chingFocused && _chingState.viewMode === '2d';
       const saucerFoc = saucerFocusedRef.current;
 
       // ── Cockpit mode transition ───────────────────
@@ -423,9 +426,11 @@ export default function ThreeBackground({
           orbitControls.autoRotate = false;
           orbitControls.minDistance = 2.8;
           orbitControls.maxDistance = 12;
+          _chingZoomDone = false;
           zoomTransition.startZoomIn(camera.position, chingSphere.getWorldPosition());
           renderer.domElement.style.pointerEvents = 'auto';
         } else {
+          _chingZoomDone = false;
           orbitControls.enabled = false;
           orbitControls.autoRotate = false;
           orbitControls.minDistance = 2;
@@ -438,6 +443,26 @@ export default function ThreeBackground({
           _chingPointerOnCanvas = false;
           chingStore.dispatch(chingActions.hover(null));
           chingStore.dispatch(chingActions.stopPath());
+        }
+      }
+
+      // ── 3D / 2D switch inside explore mode ────────
+      if (ching2d !== _wasChing2d) {
+        _wasChing2d = ching2d;
+        if (ching2d) {
+          // Flat diagram replaces the 3D sphere — freeze the camera.
+          orbitControls.enabled = false;
+          orbitControls.autoRotate = false;
+        } else if (chingFocused) {
+          if (_chingZoomDone) {
+            orbitControls.target.copy(chingSphere.getWorldPosition());
+            orbitControls.enabled = true;
+            orbitControls.update();
+          } else {
+            // The zoom-in was paused by 2D mode — run it from the current camera.
+            orbitControls.enabled = false;
+            zoomTransition.startZoomIn(camera.position, chingSphere.getWorldPosition());
+          }
         }
       }
 
@@ -530,27 +555,32 @@ export default function ThreeBackground({
 
       // ── Camera transition ──
       if (focused || chingFocused) {
-        const focusPos = chingFocused ? chingSphere.getWorldPosition() : torusKnot.getWorldPosition();
+        if (!ching2d) {
+          const focusPos = chingFocused ? chingSphere.getWorldPosition() : torusKnot.getWorldPosition();
 
-        // Track lookAt toward the focused object
-        zoomTransition.smoothLookTarget.lerp(focusPos, Math.min(4.5 * dt, 0.3));
-        if (!orbitControls.enabled && !_markerDragging) {
-          orbitControls.target.copy(zoomTransition.smoothLookTarget);
-        }
+          // Track lookAt toward the focused object
+          zoomTransition.smoothLookTarget.lerp(focusPos, Math.min(4.5 * dt, 0.3));
+          if (!orbitControls.enabled && !_markerDragging) {
+            orbitControls.target.copy(zoomTransition.smoothLookTarget);
+          }
 
-        if (!orbitControls.enabled && !_markerDragging) {
-          const done = zoomTransition.updateZoomIn(dt, focusPos, camera);
-          if (done && !_markerDragging) {
+          if (!orbitControls.enabled && !_markerDragging) {
+            const done = zoomTransition.updateZoomIn(dt, focusPos, camera);
+            if (done && !_markerDragging) {
+              if (chingFocused) {
+                orbitControls.target.copy(focusPos);
+                _chingZoomDone = true;
+              }
+              orbitControls.enabled = true;
+              orbitControls.update();
+            }
+          } else {
+            // Keep the orbit pivot locked on the ching sphere's centre — the
+            // lerped smoothLookTarget lags behind and would leave it off-axis.
             if (chingFocused) orbitControls.target.copy(focusPos);
-            orbitControls.enabled = true;
+            orbitControls.autoRotate = chingFocused ? Boolean(_chingState.autoRotate) : false;
             orbitControls.update();
           }
-        } else {
-          // Keep the orbit pivot locked on the ching sphere's centre — the
-          // lerped smoothLookTarget lags behind and would leave it off-axis.
-          if (chingFocused) orbitControls.target.copy(focusPos);
-          orbitControls.autoRotate = chingFocused ? Boolean(_chingState.autoRotate) : false;
-          orbitControls.update();
         }
       } else {
         orbitControls.autoRotate = false;
@@ -581,8 +611,8 @@ export default function ThreeBackground({
         focused || chingFocused || cockpit.isActive,
       );
 
-      // ── I Ching Sphere explore hover (hexagram picking) ──
-      if (chingFocused) {
+      // ── I Ching Sphere explore hover (hexagram picking, 3D only) ──
+      if (chingFocused && !ching2d) {
         raycaster.setFromCamera(sceneCamera.pointer, camera);
         const hexId = !sceneCamera.isDragging && _chingPointerOnCanvas
           ? chingSphere.pickHexagram(raycaster)
@@ -596,9 +626,15 @@ export default function ThreeBackground({
           _lastChingCursor = cursor;
           renderer.domElement.style.cursor = cursor;
         }
-      } else if (_lastChingCursor) {
-        _lastChingCursor = '';
-        renderer.domElement.style.cursor = '';
+      } else {
+        if (_lastChingCursor) {
+          _lastChingCursor = '';
+          renderer.domElement.style.cursor = '';
+        }
+        if (_chingHoverId !== null) {
+          _chingHoverId = null;
+          if (chingFocused) chingStore.dispatch(chingActions.hover(null));
+        }
       }
 
       // ── Update subsystems ──
@@ -658,7 +694,7 @@ export default function ThreeBackground({
       if (_themeCleanup) _themeCleanup();
       if (_scoreEl) { _scoreEl.remove(); _scoreEl = null; }
     };
-  }, []);
+  }, [resourcesRef]);
 
   return (
     <div

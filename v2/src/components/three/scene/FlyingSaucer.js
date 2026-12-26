@@ -1,78 +1,6 @@
 import * as THREE from 'three';
 import { getAccentColor, THEME, onThemeChange } from '../shared';
 
-// ── Shared geometry for explosion debris ──
-const DEBRIS_GEO = new THREE.BoxGeometry(0.05, 0.05, 0.05);
-const EXPLOSION_PARTICLES = 10;
-const EXPLOSION_DURATION = 0.9;
-
-// ── Mini-explosion class (small galaxy-style burst) ──
-class MiniExplosion {
-  constructor(parentGroup, position, accent) {
-    this.parentGroup = parentGroup;
-    this.elapsed = 0;
-    this.done = false;
-
-    this.group = new THREE.Group();
-    this.group.position.copy(position);
-    parentGroup.add(this.group);
-
-    this.meshes = [];
-    this.vels = [];
-
-    const neutralMat = new THREE.MeshBasicMaterial({
-      color: 0xaaaaaa, wireframe: true, transparent: true, opacity: 0.7, depthWrite: false,
-    });
-    const accentMat = new THREE.MeshBasicMaterial({
-      color: accent.clone(), wireframe: true, transparent: true, opacity: 0.7, depthWrite: false,
-    });
-    this._mats = [neutralMat, accentMat];
-
-    for (let i = 0; i < EXPLOSION_PARTICLES; i++) {
-      const mat = Math.random() < 0.4 ? accentMat : neutralMat;
-      const mesh = new THREE.Mesh(DEBRIS_GEO, mat);
-      this.group.add(mesh);
-      this.meshes.push(mesh);
-
-      const dir = new THREE.Vector3(
-        (Math.random() - 0.5) * 2,
-        (Math.random() - 0.5) * 2,
-        (Math.random() - 0.5) * 2,
-      ).normalize();
-      const speed = 1.5 + Math.random() * 2.5;
-      this.vels.push(dir.multiplyScalar(speed));
-    }
-  }
-
-  update(dt) {
-    if (this.done) return;
-    this.elapsed += dt;
-    const progress = Math.min(this.elapsed / EXPLOSION_DURATION, 1);
-
-    for (let i = 0; i < this.meshes.length; i++) {
-      const m = this.meshes[i];
-      const v = this.vels[i];
-      m.position.x += v.x * dt;
-      m.position.y += v.y * dt;
-      m.position.z += v.z * dt;
-      v.multiplyScalar(0.96); // drag
-      m.rotation.x += dt * 3;
-      m.rotation.y += dt * 2;
-    }
-
-    const opacity = 0.7 * (1 - progress);
-    for (const mat of this._mats) mat.opacity = opacity;
-
-    if (progress >= 1) this.done = true;
-  }
-
-  dispose() {
-    for (const m of this.meshes) this.group.remove(m);
-    for (const mat of this._mats) mat.dispose();
-    this.parentGroup.remove(this.group);
-  }
-}
-
 // ── Active laser beam (dramatic, traveling, double-line + glow cylinder) ──
 class LaserBeam {
   constructor(parentGroup, from, to, accent) {
@@ -205,7 +133,6 @@ const PLAYER_BOOST = 3.0;   // boost speed
 const PLAYER_BRAKE = 0.6;   // brake speed
 const PLAYER_DODGE_SPEED = 1.2; // strafe/vertical dodge speed
 const PLAYER_COOLDOWN = 0.2; // seconds between player shots
-const MOUSE_SENSITIVITY = 0.0015; // rad/pixel (smoother game feel)
 const PITCH_CLAMP = 1.4;     // ~80° pitch limit
 const GALAXY_BOUNDARY = 6.0;       // distance from origin to trigger galaxy switch
 const GALAXY_SWITCH_COOLDOWN = 4.0; // seconds between galaxy switches

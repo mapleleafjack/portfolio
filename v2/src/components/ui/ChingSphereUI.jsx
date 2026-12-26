@@ -1,12 +1,13 @@
 // React overlay shown while the I Ching Sphere is in explore mode.
-// The inspector and tooltip are the standalone chingsphere DOM adapters
-// (they receive model + view model + dispatch and never compute semantics
-// themselves), mounted into React-owned containers. Styles live in
+// The inspector, tooltip and flat 2D diagram are the standalone chingsphere
+// DOM adapters (they receive model + view model + dispatch and never compute
+// semantics themselves), mounted into React-owned containers. Styles live in
 // src/styles/chingSphere.css, scoped under `.ching-ui`.
 
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { createInspector } from '../../../chingsphere/src/ui/inspector.js';
 import { createTooltip } from '../../../chingsphere/src/ui/tooltip.js';
+import { createFlatView } from '../../../chingsphere/src/view/flat.js';
 import {
   chingModel,
   chingStore,
@@ -14,13 +15,15 @@ import {
   selectChingViewModel,
   getChingValidation,
   chingController,
+  handleChingClick,
 } from '../three/chingsphere/chingSphereStore';
 import '../../styles/chingSphere.css';
 
 function hintText(state, vm) {
   if (state.pickTarget) return 'Click a hexagram to choose the destination · Esc to cancel';
-  if (state.pathPlaying) return 'Playing mutation path · drag to rotate · scroll to zoom';
+  if (state.pathPlaying) return state.viewMode === '2d' ? 'Playing mutation path' : 'Playing mutation path · drag to rotate · scroll to zoom';
   if (vm.selected) return 'Toggle lines in the inspector to transform · click another hexagram to select · Esc to clear';
+  if (state.viewMode === '2d') return 'Hover to preview · Click a hexagram to select · Scroll to explore';
   return 'Drag to rotate · Scroll to zoom · Hover to preview · Click a hexagram to select · Esc to exit';
 }
 
@@ -31,13 +34,16 @@ export default function ChingSphereUI({ onClose }) {
 
   const inspectorRef = useRef(null);
   const tooltipRef = useRef(null);
+  const flatRef = useRef(null);
   const inspectorApi = useRef(null);
   const tooltipApi = useRef(null);
+  const flatApi = useRef(null);
   const pointer = useRef({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
   const initialised = useRef(false);
 
   // Mount the DOM adapters once, mirroring chingsphere/src/main.js.
   useEffect(() => {
+    const flatEl = flatRef.current;
     inspectorApi.current = createInspector({
       container: inspectorRef.current,
       model: chingModel,
@@ -47,6 +53,14 @@ export default function ChingSphereUI({ onClose }) {
       resetCamera: () => chingController.resetCamera?.(),
     });
     tooltipApi.current = createTooltip(tooltipRef.current);
+    flatApi.current = createFlatView({
+      container: flatEl,
+      model: chingModel,
+      callbacks: {
+        onHover: (id) => chingStore.dispatch(chingActions.hover(id)),
+        onClick: handleChingClick,
+      },
+    });
 
     if (!initialised.current) {
       initialised.current = true;
@@ -59,12 +73,18 @@ export default function ChingSphereUI({ onClose }) {
     return () => {
       inspectorApi.current = null;
       tooltipApi.current = null;
+      flatApi.current = null;
+      // StrictMode re-runs this effect in dev — drop the SVG the adapter appended
+      // so the diagram is never mounted twice.
+      flatEl?.replaceChildren();
     };
   }, [validation]);
 
-  // Push state → inspector + tooltip on every store change.
+  // Push state → inspector + flat diagram + tooltip on every store change.
   useEffect(() => {
     inspectorApi.current?.render(vm, state);
+    flatApi.current?.update(vm, state);
+    flatRef.current?.classList.toggle('is-picking', Boolean(state.pickTarget));
     if (vm.hovered) tooltipApi.current?.show(vm.hovered, pointer.current.x, pointer.current.y);
     else tooltipApi.current?.hide();
   }, [vm, state]);
@@ -103,6 +123,28 @@ export default function ChingSphereUI({ onClose }) {
         <h1>I Ching Sphere</h1>
         <p>64 hexagrams · six-dimensional hypercube projected into three dimensions</p>
       </div>
+
+      {/* 3D sphere ↔ flat diagram switch */}
+      <div className="view-switch" role="group" aria-label="Visualization view">
+        <button
+          type="button"
+          data-view="3d"
+          aria-pressed={state.viewMode === '3d'}
+          onClick={() => chingStore.dispatch(chingActions.setViewMode('3d'))}
+        >
+          3D
+        </button>
+        <button
+          type="button"
+          data-view="2d"
+          aria-pressed={state.viewMode === '2d'}
+          onClick={() => chingStore.dispatch(chingActions.setViewMode('2d'))}
+        >
+          2D
+        </button>
+      </div>
+
+      <div ref={flatRef} className="flat-view" hidden={state.viewMode !== '2d'} />
 
       <aside ref={inspectorRef} className="panel inspector" aria-label="Hexagram inspector" />
       <div ref={tooltipRef} className="tooltip" hidden />

@@ -99,9 +99,8 @@ export default class TorusKnotParticles {
   /**
    * Update particle positions and colors for the current frame.
    * Uses pre-allocated vectors and caches getFrame results to avoid GC storms.
-   * @param {number} time — elapsed time in seconds
    */
-  update(time) {
+  update() {
     const state = this._getState();
     const pdLen = this._data.length;
     const pPos = this._positions;

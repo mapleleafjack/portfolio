@@ -132,6 +132,7 @@ export default class ChingSphere {
     this._showGuides = true;
     this._showAllEdges = false;
     this._levelTorusActive = false;
+    this._viewMode = '3d';
 
     // ── Nodes / textures ───────────────────────────────
     this._nodes = new Map();
@@ -526,6 +527,7 @@ export default class ChingSphere {
 
     this._showGuides = state.showGuides;
     this._showAllEdges = state.showAllEdges;
+    this._viewMode = state.viewMode;
 
     this._updateGuides(vm.levelFocus);
     this._updateNodes(vm);
@@ -893,7 +895,8 @@ export default class ChingSphere {
 
     if (!this._exploreBuilt) return;
 
-    const exploreActive = progress > 0.01;
+    // The flat 2D diagram replaces the 3D sphere while viewMode is '2d'.
+    const exploreActive = progress > 0.01 && this._viewMode !== '2d';
     const alpha = Math.max(0, Math.min(1, progress / 0.3));
     this._exploreAlpha = alpha;
 
@@ -968,6 +971,7 @@ export default class ChingSphere {
 
   /** Hexagram id under the ray (explore mode only). */
   pickHexagram(raycaster) {
+    if (this._viewMode === '2d') return null;
     if (!this._exploreBuilt || this._modeProgress < 0.5) return null;
     const hits = raycaster.intersectObjects(this._glyphSprites, false);
     return hits.length > 0 ? hits[0].object.userData.hexagramId : null;

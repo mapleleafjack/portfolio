@@ -120,7 +120,7 @@ export default function useThreeScene(containerRef) {
       }
       resourcesRef.current = null;
     };
-  }, []);
+  }, [containerRef]);
 
   return resourcesRef;
 }

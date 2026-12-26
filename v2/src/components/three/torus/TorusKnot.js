@@ -865,7 +865,8 @@ export default class TorusKnot {
 
   /** Get current state snapshot (for external panels). */
   getState() {
-    const { morphPresets, ...rest } = this._state;
+    const rest = { ...this._state };
+    delete rest.morphPresets;
     return { ...rest, activePreset: this._activePreset };
   }
 
