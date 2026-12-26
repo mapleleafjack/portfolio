@@ -5,11 +5,15 @@
   "description": "Interactive Three.js visualisation of the 64 I Ching hexagrams as a 6-dimensional hypercube projected onto a sphere.",
   "type": "module",
   "scripts": {
-    "dev": "node scripts/serve.mjs",
+    "dev": "vite --host 127.0.0.1 --port 5180 --strictPort",
+    "build": "vite build --base=./ --outDir ../public/chingsphere --emptyOutDir",
     "test": "node --test tests/",
     "validate": "node --test tests/"
   },
   "dependencies": {
     "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^7.3.8"
   }
 }

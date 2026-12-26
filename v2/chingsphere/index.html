@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>I Ching Sphere</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="sphere-canvas" aria-label="Interactive 3D I Ching sphere"></canvas>
+      <div id="flat-view" class="flat-view" hidden></div>
+      <header class="brand">
+        <h1>I Ching Sphere</h1>
+        <p>64 hexagrams · six-dimensional hypercube projected into three dimensions</p>
+      </header>
+      <div class="view-switch" role="group" aria-label="Visualization view">
+        <button type="button" data-view="3d" aria-pressed="true">3D</button>
+        <button type="button" data-view="2d" aria-pressed="false">2D</button>
+      </div>
+      <aside id="levels" class="panel levels" aria-label="Yin–Yang levels"></aside>
+      <aside id="inspector" class="panel inspector" aria-label="Hexagram inspector"></aside>
+      <div id="tooltip" class="tooltip" hidden></div>
+      <footer id="hint" class="hint"></footer>
+    </div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

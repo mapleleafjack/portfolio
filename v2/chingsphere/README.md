@@ -2,17 +2,18 @@
 
 Interactive Three.js visualisation of the 64 I Ching hexagrams as a six-dimensional binary hypercube projected onto a sphere, inspired by Lothar Teikemeier's Ichingsphere and József Drasny's Yi-Globe.
 
-The initial version is a **buildless plain-HTML app** (ES modules + an import map, Three.js from local `node_modules`). The core is deliberately split so it can be ported to React without rewriting the model, state, or Three.js scene.
+The source is a plain-HTML app using ES modules and Three.js. Vite bundles it into a standalone static release. The core is deliberately split so it can be ported to React without rewriting the model, state, or Three.js scene.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `npm install` | Installs `three` (the only runtime dependency). Needed before `npm run dev`. |
-| `npm run dev` | Zero-dependency static server on `http://127.0.0.1:5180` (`PORT=…` to override). |
+| `npm install` | Installs the project dependencies. |
+| `npm run dev` | Starts the Vite development server on `http://127.0.0.1:5180`. |
+| `npm run build` | Replaces `../public/chingsphere/` with the production release. Commit the generated files along with source changes. |
 | `npm test` | Runs all Node tests (`tests/`), including full specification validation. |
 
-Open `index.html` through the dev server, not `file://` (ES modules + import map require HTTP).
+Run these commands from `v2/chingsphere/` using Node.js 20.19+ within version 20, or 22.12+. Open the app through a web server, not `file://` (ES modules require HTTP). The committed release is served at `/chingsphere/` by the portfolio site; Netlify does not build the app separately.
 
 ## Architecture & data flow
 
@@ -46,15 +47,14 @@ src/data/hexagrams.js ┴─► model/sphere.js ──► model/validation.js
 3. **`src/view/` and `src/ui/` are disposable adapters.** They receive `(vm, state)` and dispatch actions; they never mutate state or compute I Ching semantics.
    - React port: `main.js` → `<App>`; `view/scene.js` → `useEffect` wrapper calling `createSphereView` / `update` / `dispose`; `ui/*` render functions → components; `ui/dom.js` retired.
 4. **`src/view/theme.js` is shared visual language** (colours, sizes, world scale) used by both Three.js and DOM UI. It is the only `view/` module the UI imports.
-5. No bundler, no framework, no CSS process. Keep it that way until the React refactor.
+5. Vite bundles the release; the app itself uses no framework or CSS preprocessor.
 
 ## File map
 
 | File | Responsibility |
 | --- | --- |
-| `index.html` | App shell, import map (`three`, `three/addons/`), canvas + panel mount points. |
+| `index.html` | App shell, canvas + panel mount points. |
 | `styles.css` | All UI styling (dark glass panels, glyph bars, tooltip, responsive rules). |
-| `scripts/serve.mjs` | Tiny static file server for `npm run dev` (port `5180`). |
 | `src/main.js` | Composition root: builds model/store/view/UI, wires dispatch, path playback timer, tooltip, Esc key. Exposes `window.__ichingSphere` for debugging. |
 | `src/data/trigrams.js` | 8 trigrams (`lines` bottom→top), names, images, symbols, Chinese. |
 | `src/data/hexagrams.js` | 64 King Wen definitions: `id`, English `name`, `chinese`, `lines` (bottom→top, `1`=yang). Everything else is derived. |
@@ -186,7 +186,7 @@ Rules for changing geometry: **never weaken a check** to make a layout change pa
   4. Add a colour in `src/view/theme.js`, draw it in `rebuildFocus` in `src/view/scene.js`, include it in `selectRoles`/`updateNodes`, and add it to the legend / inspector in `src/ui/inspector.js`.
 - **Tune visuals**: colours and sizes are in `src/view/theme.js`; panel styling in `styles.css`. Keep the five relation styles distinguishable by colour **and** dash/curve.
 - **Add state or interaction**: extend `ActionType` + reducer + `actions` in `appState.js`, derive needed data in `selectors.js`, render in `ui/` and/or `ui/scene.js`, and add a reducer test in `tests/state.test.js`.
-- **Port to React**: keep `data/`, `model/`, `state/appState.js`, `state/selectors.js` untouched. Create an `App` component reading `useReducer(appReducer, createInitialState())`; memoise `selectViewModel(model, state)`; wrap `createSphereView` in a `useEffect` with `useRef(canvas)`; convert `ui/levels.js`, `ui/inspector.js`, `ui/tooltip.js` into components; move `styles.css` alongside. `scripts/serve.mjs` and the import map can then be replaced by Vite.
+- **Port to React**: keep `data/`, `model/`, `state/appState.js`, `state/selectors.js` untouched. Create an `App` component reading `useReducer(appReducer, createInitialState())`; memoise `selectViewModel(model, state)`; wrap `createSphereView` in a `useEffect` with `useRef(canvas)`; convert `ui/levels.js`, `ui/inspector.js`, `ui/tooltip.js` into components; move `styles.css` alongside.
 
 ## Symbolic interpretation (kept in the UI/README, not encoded as hierarchy)
 
@@ -194,7 +194,7 @@ The geometry expresses polarity, balance and transformation. The vertical axis i
 
 ## Known decisions / limitations
 
-- The initial app is intentionally buildless: Three.js is loaded from local `node_modules` through an import map; no CDN, no bundler.
+- The release bundles Three.js locally; it does not depend on a CDN or deployed `node_modules`.
 - The arrangement uses the **Ichingsphere-inspired** equatorial layout (primaries on an inner ring, associated pairs on the outer equator) rather than the flat Yi-Globe layout.
 - Cluster spreads are display-only; `conceptual` remains exact. The UI notes when a spread is applied.
 - For transformations with multiple changed lines, one ordering is drawn as the active path at a time (all orderings reachable via Prev/Next; 720 for a full 6-line change). The sub-cube of intermediate states is drawn faintly for 2–4 changed lines; for 5–6 lines only the active path is drawn to avoid clutter.
