@@ -109,6 +109,20 @@ test('switching views preserves the selection and transformation but clears stal
   assert.equal(appReducer(flat, actions.setViewMode('3d')).selectedId, 41);
 });
 
+test('minimizing the inspector is independent of selection and view changes', () => {
+  const initial = createInitialState();
+  assert.equal(initial.inspectorMinimized, false);
+  let state = appReducer(initial, actions.toggleInspectorMinimized());
+  assert.equal(state.inspectorMinimized, true);
+  state = appReducer(state, actions.select(41));
+  assert.equal(state.inspectorMinimized, true);
+  assert.equal(state.selectedId, 41);
+  state = appReducer(state, actions.setViewMode('2d'));
+  assert.equal(state.inspectorMinimized, true);
+  state = appReducer(state, actions.toggleInspectorMinimized());
+  assert.equal(state.inspectorMinimized, false);
+});
+
 test('flat layout separates nodes while preserving central and equatorial groups', () => {
   const positions = layoutFlatNodes(model);
   assert.equal(positions.size, 64);

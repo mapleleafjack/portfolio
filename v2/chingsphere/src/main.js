@@ -15,6 +15,9 @@ import { createTooltip } from './ui/tooltip.js';
 const model = createSphereModel();
 const validation = validateSphere(model);
 const store = createStore(appReducer, createInitialState());
+if (window.matchMedia('(max-width: 780px)').matches) {
+  store.dispatch(actions.toggleInspectorMinimized());
+}
 
 const app = document.getElementById('app');
 const canvas = document.getElementById('sphere-canvas');

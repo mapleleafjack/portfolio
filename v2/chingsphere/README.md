@@ -143,13 +143,14 @@ Relations use different colour **and** line style/shape so they stay distinguish
 
 ### Interaction & state
 
-- `state` fields: `selectedId`, `hoveredId`, `lineMask` (bits toggled relative to selection → target = `selected.key ^ lineMask`), `pathIndex`, `pathStep`, `pathPlaying`, `pickTarget`, `levelHover`, `levelLock`, `showAllEdges`, `showGuides`, `showLabels`, `autoRotate`.
+- `state` fields: `selectedId`, `hoveredId`, `lineMask` (bits toggled relative to selection → target = `selected.key ^ lineMask`), `pathIndex`, `pathStep`, `pathPlaying`, `pickTarget`, `levelHover`, `levelLock`, `showAllEdges`, `showGuides`, `showLabels`, `autoRotate`, `inspectorMinimized`.
 - **Selection** shows 6 mutation edges + complement/reverse/nuclear links + labels, and dims unrelated nodes. Hover previews edges only when nothing is selected.
 - **2D / 3D switch** selects the original rotatable sphere or a flat globe diagram. Curved bands represent Yin–Yang levels; internal hexagrams and equatorial pairs form grouped clusters. Positions are spread for readability, so the diagram is schematic rather than an exact projection. Selection, level focus, transformations, and paths are shared between views. Scroll the diagram when it does not fit.
 - **Transform explorer**: six line buttons toggle bits in `lineMask`; target and paths are derived in the selector. The path player cycles orderings (`pathIndex`) and plays steps (`pathStep`, 720 ms interval in `main.js`). UI copy always states that orderings are equivalent with no implied chronological order.
 - **Path to…** sets `pickTarget`; the next canvas click sets `lineMask = selected.key ^ clicked.key`.
 - **Levels**: hover sets `levelHover` (preview), click sets/toggles `levelLock`. Effective focus = `levelHover ?? levelLock`.
 - **Inspector rendering**: hover/level changes never rebuild the inspector. During playback only the path DOM (node/edge classes, status text, buttons) is patched in place so buttons remain clickable.
+- **Minimizable inspector**: the minimize button collapses the inspector into a single compact row showing an overview orb or selected hexagram glyph plus its title; tapping the row expands it again. On mobile (≤ 780 px) it starts minimized so the sphere stays unobstructed.
 - **Esc** order: cancel pick → clear selection → unlock level.
 - Canvas view offset (`+79 px` when wide) centres the sphere in the space left by the side panels.
 

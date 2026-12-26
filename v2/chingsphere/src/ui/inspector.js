@@ -45,6 +45,30 @@ function section(title, ...children) {
   return el('section', { class: 'section' }, el('h3', { class: 'section__title' }, title), children);
 }
 
+function sectionWithAction(title, action, ...children) {
+  return el(
+    'section',
+    { class: 'section' },
+    el('div', { class: 'section__head' }, el('h3', { class: 'section__title' }, title), action),
+    children,
+  );
+}
+
+function minimizeButton(dispatch) {
+  return el(
+    'button',
+    {
+      class: 'icon-btn inspector__minimize',
+      type: 'button',
+      title: 'Minimize inspector',
+      'aria-label': 'Minimize inspector',
+      'aria-expanded': 'true',
+      onClick: () => dispatch(actions.toggleInspectorMinimized()),
+    },
+    '▾',
+  );
+}
+
 function factRow(label, value) {
   return el('div', { class: 'fact' }, el('span', { class: 'fact__label' }, label), el('span', { class: 'fact__value' }, value));
 }
@@ -118,8 +142,9 @@ function toggleRow(label, checked, onChange) {
 
 function renderOverview(state, validation, dispatch, resetCamera) {
   return [
-    section(
+    sectionWithAction(
       'Explore the sphere',
+      minimizeButton(dispatch),
       el(
         'p',
         { class: 'lead' },
@@ -422,6 +447,7 @@ function renderSelected(vm, state, validation, model, dispatch, liveRef, getStat
       { class: 'inspector__head' },
       el('div', { class: 'inspector__id' }, `#${hex.id}`),
       el('div', { class: 'inspector__titles' }, el('h2', {}, hex.name), el('div', { class: 'inspector__cn' }, hex.chinese)),
+      minimizeButton(dispatch),
       el(
         'button',
         { class: 'icon-btn icon-btn--close', type: 'button', title: 'Clear selection (Esc)', 'aria-label': 'Clear selection', onClick: () => dispatch(actions.clearSelection()) },
@@ -450,6 +476,36 @@ function renderSelected(vm, state, validation, model, dispatch, liveRef, getStat
   ];
 }
 
+function renderCompact(vm, dispatch) {
+  const selected = vm.selected;
+  const title = selected ? `#${selected.id} · ${selected.name}` : 'Explore the sphere';
+  const sub = selected
+    ? `${selected.chinese} · ${selected.yangCount} Yang · ${selected.yinCount} Yin`
+    : '64 hexagrams · 192 mutation edges';
+  const icon = selected
+    ? glyphElement(selected.lines, { color: levelColor(selected.yangCount), className: 'glyph--xs' })
+    : el('span', { class: 'compact-orb', 'aria-hidden': 'true' });
+
+  return el(
+    'button',
+    {
+      class: 'inspector-compact',
+      type: 'button',
+      'aria-expanded': 'false',
+      'aria-label': `Expand inspector · ${title}`,
+      onClick: () => dispatch(actions.toggleInspectorMinimized()),
+    },
+    el('span', { class: 'inspector-compact__thumb' }, icon),
+    el(
+      'span',
+      { class: 'inspector-compact__text' },
+      el('span', { class: 'inspector-compact__title' }, title),
+      el('span', { class: 'inspector-compact__sub' }, sub),
+    ),
+    el('span', { class: 'inspector-compact__chevron', 'aria-hidden': 'true' }, '▴'),
+  );
+}
+
 export function createInspector({ container, model, validation, dispatch, resetCamera, getState }) {
   let lastBaseKey = null;
   let lastLiveKey = null;
@@ -459,8 +515,10 @@ export function createInspector({ container, model, validation, dispatch, resetC
   function render(vm, state) {
     // Hover/level changes never affect the inspector; playback steps only patch
     // the path DOM in place so buttons stay clickable while a path is playing.
+    container.classList.toggle('is-minimized', Boolean(state.inspectorMinimized));
     const baseKey = [
       state.selectedId ?? '',
+      state.inspectorMinimized ? 1 : 0,
       state.lineMask,
       state.pathIndex,
       state.pickTarget ? 1 : 0,
@@ -487,9 +545,11 @@ export function createInspector({ container, model, validation, dispatch, resetC
     liveRef.path = null;
 
     clear(container);
-    const content = vm.selected
-      ? renderSelected(vm, state, validation, model, dispatch, liveRef, getState)
-      : renderOverview(state, validation, dispatch, resetCamera);
+    const content = state.inspectorMinimized
+      ? [renderCompact(vm, dispatch)]
+      : vm.selected
+        ? renderSelected(vm, state, validation, model, dispatch, liveRef, getState)
+        : renderOverview(state, validation, dispatch, resetCamera);
     container.append(...content);
     container.scrollTop = previousScroll;
   }
