@@ -29,13 +29,17 @@ src/
 │   │   ├── ColorShift.jsx
 │   │   ├── TorusInfoPanel.jsx
 │   │   ├── TorusControlsPanel.jsx
-│   │   └── TorusExplorer.jsx
+│   │   ├── TorusExplorer.jsx
+│   │   └── ChingSphereUI.jsx  # I Ching Sphere explore overlay
 │   └── three/              # Three.js scene modules
 │       ├── shared.js        # Colour & theme utilities
 │       ├── torus/           # Torus knot explorer
+│       ├── chingsphere/     # I Ching Sphere scene object (model/state from ../chingsphere)
 │       ├── planet/          # Planet system + billboard
 │       ├── scene/           # Scene objects (cubes, saucer, etc.)
 │       └── interaction/     # Hover, labels, zoom
+├── styles/
+│   └── chingSphere.css      # Scoped I Ching Sphere overlay styles
 ├── data/                   # Static data
 │   ├── index.js             # Portfolio content (projects, brands, etc.)
 │   ├── planets.json         # Planet config + constellation data

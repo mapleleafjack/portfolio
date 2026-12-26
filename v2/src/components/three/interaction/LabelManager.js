@@ -1,7 +1,7 @@
 /**
  * LabelManager — star-map-style 3D hover labels via CSS2DRenderer.
  *
- * Each interactive object (torus, saucer, theme toggle, planets) gets:
+ * Each interactive object (torus, ching sphere, saucer, theme toggle) gets:
  *   - A thin connector line (THREE.Line) from the object to an offset point below
  *   - A CSS2DObject label with constant-size readable text
  *   - A tiny anchor dot at the object's position
@@ -24,6 +24,12 @@ const LABEL_DEFS = [
     name: 'Torus',
     offsetY: -0.35,          // world-space Y offset (below object)
     dotColor: null,           // null → use accent colour
+  },
+  {
+    key: 'ching',
+    name: 'I Ching Sphere',
+    offsetY: -0.35,
+    dotColor: 0x8bbcff,
   },
   {
     key: 'saucer',
@@ -85,8 +91,9 @@ export default class LabelManager {
    * @param {import('./ThemeToggle').default} themeToggle
    * @param {THREE.Scene} mainScene — the main WebGL scene (for connector lines & dots)
    * @param {THREE.Camera} camera — the main perspective camera
+   * @param {import('./ChingSphere').default} [chingSphere]
    */
-  constructor(torusKnot, saucer, themeToggle, mainScene, camera) {
+  constructor(torusKnot, saucer, themeToggle, mainScene, camera, chingSphere = null) {
     this._torusKnot = torusKnot;
     this._saucer = saucer;
     this._themeToggle = themeToggle;
@@ -99,6 +106,7 @@ export default class LabelManager {
     // ── Object references lookup ──────────────────────
     this._objects = {
       torus: torusKnot,
+      ching: chingSphere,
       saucer,
       toggle: themeToggle,
     };
@@ -122,6 +130,7 @@ export default class LabelManager {
 
     // ── Build each label ──────────────────────────────
     for (const def of LABEL_DEFS) {
+      if (!this._objects[def.key]) continue;
       this._buildLabel(def);
     }
 
@@ -160,7 +169,7 @@ export default class LabelManager {
     cssObj.visible = false;
     el.style.opacity = '0';
 
-    // Apply planet-specific dot colour via CSS variable
+    // Apply custom dot colour via CSS variable
     if (def.dotColor) {
       const dotEl = el.querySelector('.label-3d-dot');
       if (dotEl) {
@@ -197,53 +206,17 @@ export default class LabelManager {
   // ═══════════════════════════════════════════════════════
 
   /**
-   * Register planet data for on-hover labels.
-   * Creates label infrastructure for each planet (line, dot, CSS2DObject).
-   * @param {Array<{ id: string, name: string, colorHex: string, group: THREE.Group }>} planetData
-   */
-  setPlanets(planetData) {
-    // Remove any previously registered planet labels
-    for (const key of this._labels.keys()) {
-      if (key.startsWith('planet-')) {
-        const label = this._labels.get(key);
-        this._mainScene.remove(label.line);
-        this._mainScene.remove(label.dot);
-        this._cssScene.remove(label.cssObj);
-        label.line.geometry.dispose();
-        label.lineMat.dispose();
-        this._labels.delete(key);
-      }
-    }
-
-    for (const pd of planetData) {
-      const key = `planet-${pd.id}`;
-      this._objects[key] = pd.group;
-      const def = {
-        key,
-        name: pd.name,
-        offsetY: -0.40,
-        dotColor: pd.colorHex,
-      };
-      this._buildLabel(def);
-    }
-  }
-
-  /**
-   * @param {{ hitTorus: boolean, hitSaucer: boolean, hitToggle: boolean, hitPlanet?: boolean, planetId?: string|null }} hoverState
+   * @param {{ hitTorus: boolean, hitChing?: boolean, hitSaucer: boolean, hitToggle: boolean }} hoverState
    * @param {number} dt — delta time in seconds
    * @param {boolean} hideAll — force-hide all labels (explore mode / cockpit)
    */
   update(hoverState, dt, hideAll = false) {
     const hoverMap = {
       torus: hoverState.hitTorus,
+      ching: hoverState.hitChing,
       saucer: hoverState.hitSaucer,
       toggle: hoverState.hitToggle,
     };
-
-    // Planet hover — only the specific planet that is hovered
-    if (hoverState.hitPlanet && hoverState.planetId) {
-      hoverMap[`planet-${hoverState.planetId}`] = true;
-    }
 
     for (const [key, label] of this._labels) {
       const hovered = hoverMap[key] && !hideAll;
@@ -342,13 +315,7 @@ export default class LabelManager {
 
     // ── Get world position ────────────────────────────
     const worldPos = new THREE.Vector3();
-    if (obj.isObject3D) {
-      // Direct THREE.Object3D (planet groups)
-      obj.getWorldPosition(worldPos);
-    } else {
-      // Wrapper object with .group (torus, saucer, toggle)
-      obj.group.getWorldPosition(worldPos);
-    }
+    obj.group.getWorldPosition(worldPos);
 
     // ── L-shape points ───────────────────────────────
     //   anchor → horizontal nudge → vertical drop → label

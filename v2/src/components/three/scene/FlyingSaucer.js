@@ -517,7 +517,7 @@ export default class FlyingSaucer {
         d.spawnLerp = 0;
         cube.scale.setScalar(0.001);
         cube.material.opacity = d.baseOpacity;
-        cube.material.color.copy(d.baseColor);
+        cube.material.color.copy(d._currentBase || d.colorLight);
       }
     }
 

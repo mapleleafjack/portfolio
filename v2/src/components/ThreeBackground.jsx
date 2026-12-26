@@ -4,6 +4,15 @@ import { getAccentColor, paramsChanged, cycleGalaxyColor, onThemeChange } from '
 import CubeField from './three/scene/CubeField';
 import LogoTrio from './three/scene/LogoTrio';
 import TorusKnot from './three/torus/TorusKnot';
+import ChingSphere from './three/chingsphere/ChingSphere';
+import {
+  chingModel,
+  chingStore,
+  chingActions,
+  selectChingViewModel,
+  handleChingClick,
+  chingController,
+} from './three/chingsphere/chingSphereStore';
 import SceneCamera from './three/scene/SceneCamera';
 import GalaxyManager from './three/scene/GalaxyEffect';
 import FlyingSaucer from './three/scene/FlyingSaucer';
@@ -12,8 +21,6 @@ import ZoomTransition from './three/interaction/ZoomTransition';
 import HoverManager from './three/interaction/HoverManager';
 import LabelManager from './three/interaction/LabelManager';
 import ThemeToggle from './three/scene/ThemeToggle';
-import PlanetSystem from './three/planet/PlanetSystem';
-import PlanetInfoBillboard from './three/planet/PlanetInfoBillboard';
 import { useTheme } from '../context/ThemeContext';
 import useThreeScene from '../hooks/useThreeScene';
 
@@ -23,8 +30,8 @@ import useThreeScene from '../hooks/useThreeScene';
  * Responsibilities:
  *  - Create scene, camera, renderer, and sceneGroup
  *  - Wire together all managers (CubeField, LogoTrio, TorusKnot,
- *    SceneCamera, GalaxyManager, FlyingSaucer, CockpitController,
- *    ZoomTransition, HoverManager)
+ *    ChingSphere, SceneCamera, GalaxyManager, FlyingSaucer,
+ *    CockpitController, ZoomTransition, HoverManager)
  *  - Run the animation loop, calling each manager's update()
  *  - Handle click → zoom-in / saucer entry / marker drag
  *  - Detect torus param changes and trigger rebuild
@@ -36,16 +43,11 @@ export default function ThreeBackground({
   torusFocused = false,
   onTorusClick = null,
   onTorusParamsChange = null,
+  chingFocused = false,
+  onChingClick = null,
   saucerFocused = false,
   onSaucerEnter = null,
   onSaucerExit = null,
-  onPlanetItemClick = null,
-  onConstellationHover = null,
-  onPlanetZoomChange = null,
-  onBillboardClick = null,
-  planetZoomOutSignal = 0,
-  planetZoomInSignal = 0,
-  planetZoomInTarget = null,
 }) {
   const containerRef = useRef(null);
   const { toggleTheme } = useTheme();
@@ -56,33 +58,23 @@ export default function ThreeBackground({
   const torusParamsRef = useRef(torusParams);
   const torusFocusedRef = useRef(torusFocused);
   const onTorusParamsChangeRef = useRef(onTorusParamsChange);
+  const chingFocusedRef = useRef(chingFocused);
+  const onChingClickRef = useRef(onChingClick);
   const saucerFocusedRef = useRef(saucerFocused);
   const onSaucerEnterRef = useRef(onSaucerEnter);
   const onSaucerExitRef = useRef(onSaucerExit);
   const toggleThemeRef = useRef(toggleTheme);
-  const onPlanetItemClickRef = useRef(onPlanetItemClick);
-  const onConstellationHoverRef = useRef(onConstellationHover);
-  const onPlanetZoomChangeRef = useRef(onPlanetZoomChange);
-  const onBillboardClickRef = useRef(onBillboardClick);
-  const planetZoomOutSignalRef = useRef(planetZoomOutSignal);
-  const planetZoomInSignalRef = useRef(planetZoomInSignal);
-  const planetZoomInTargetRef = useRef(planetZoomInTarget);
 
   if (onTorusClickRef.current !== onTorusClick) onTorusClickRef.current = onTorusClick;
+  if (onChingClickRef.current !== onChingClick) onChingClickRef.current = onChingClick;
   torusParamsRef.current = torusParams;
   torusFocusedRef.current = torusFocused;
   onTorusParamsChangeRef.current = onTorusParamsChange;
+  chingFocusedRef.current = chingFocused;
   saucerFocusedRef.current = saucerFocused;
   onSaucerEnterRef.current = onSaucerEnter;
   onSaucerExitRef.current = onSaucerExit;
   toggleThemeRef.current = toggleTheme;
-  onConstellationHoverRef.current = onConstellationHover;
-  onPlanetItemClickRef.current = onPlanetItemClick;
-  onPlanetZoomChangeRef.current = onPlanetZoomChange;
-  onBillboardClickRef.current = onBillboardClick;
-  planetZoomOutSignalRef.current = planetZoomOutSignal;
-  planetZoomInSignalRef.current = planetZoomInSignal;
-  planetZoomInTargetRef.current = planetZoomInTarget;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -106,6 +98,7 @@ export default function ThreeBackground({
     const cubeField = new CubeField(sceneGroup);
     const logoTrio = new LogoTrio(scene);
     const torusKnot = new TorusKnot(sceneGroup, torusParamsRef.current || {});
+    const chingSphere = new ChingSphere(sceneGroup, chingModel);
     const galaxyManager = new GalaxyManager(sceneGroup);
     const saucer = new FlyingSaucer(sceneGroup, cubeField.getCubes(), galaxyManager);
     const themeToggle = new ThemeToggle(sceneGroup, () => toggleThemeRef.current?.());
@@ -177,37 +170,28 @@ export default function ThreeBackground({
     });
     const zoomTransition = new ZoomTransition();
 
-    // ── Planet system (data-driven 3D anchors + constellations) ──
-    const colorMap = { work: '#f0c830', craft: '#10b981', music: '#d946ef', play: '#f97316' };
-
-    // ── Info billboard (holographic, replaces ChartPanel) ────
-    const infoBillboard = new PlanetInfoBillboard(sceneGroup, camera);
-
-    const planetSystem = new PlanetSystem(sceneGroup, camera, (data) => {
-      onPlanetItemClickRef.current?.(data);
-    }, (data) => {
-      onConstellationHoverRef.current?.(data);
-      infoBillboard.setHoveredItem(data);
-    }, (data) => {
-      onPlanetZoomChangeRef.current?.(data);
-      if (data && data.phase === 'open' && data.planetId) {
-        const pos = planetSystem.getZoomedPlanetWorldPos();
-        const quat = planetSystem.getZoomedPlanetQuat();
-        infoBillboard.show(pos, quat, {
-          id: data.planetId,
-          name: data.planetId.charAt(0).toUpperCase() + data.planetId.slice(1),
-          color: colorMap[data.planetId] || '#f0c830',
-        });
-      } else if (data && data.phase === 'none') {
-        infoBillboard.hide();
-      }
+    // ── I Ching Sphere state sync (store → scene graph) ──
+    let _chingState = chingStore.getState();
+    let _chingVm = selectChingViewModel(_chingState);
+    let _chingHoverId = null;
+    const _chingUnsubscribe = chingStore.subscribe((next) => {
+      _chingState = next;
+      _chingVm = selectChingViewModel(next);
+      chingSphere.applyState(_chingVm, _chingState);
     });
+    chingSphere.applyState(_chingVm, _chingState);
 
-    const hoverManager = new HoverManager(raycaster, cubeField, torusKnot, saucer, themeToggle, planetSystem);
-    const labelManager = new LabelManager(torusKnot, saucer, themeToggle, scene, camera);
+    chingController.resetCamera = () => {
+      if (!chingFocusedRef.current) return;
+      const center = chingSphere.getWorldPosition();
+      const dir = new THREE.Vector3(10.4, 6.8, 14.6).normalize();
+      camera.position.copy(center).addScaledVector(dir, 4.5);
+      orbitControls.target.copy(center);
+      orbitControls.update();
+    };
 
-    // ── Register planet labels with LabelManager ─────
-    labelManager.setPlanets(planetSystem.getPlanetLabelData());
+    const hoverManager = new HoverManager(raycaster, cubeField, torusKnot, saucer, themeToggle, chingSphere);
+    const labelManager = new LabelManager(torusKnot, saucer, themeToggle, scene, camera, chingSphere);
 
     // ── Wire cockpit callbacks ──────────────────────────
     cockpit.setOnRequestExit(() => onSaucerExitRef.current?.());
@@ -217,6 +201,7 @@ export default function ThreeBackground({
 
     // ── Click / marker-drag handler ────────────────────
     let _markerDragging = false;
+    let _chingPointerDown = null;
 
     const handleClick = (e) => {
       const mx = (e.clientX / window.innerWidth) * 2 - 1;
@@ -225,6 +210,14 @@ export default function ThreeBackground({
 
       // Cockpit mode active — ignore normal click handling
       if (cockpit.isActive) return;
+
+      if (chingFocusedRef.current) {
+        // Explore mode — ignore overlay UI clicks; resolve hexagram picks on
+        // pointerup so orbiting the camera never selects a hexagram.
+        if (e.target !== renderer.domElement) return;
+        _chingPointerDown = { x: e.clientX, y: e.clientY };
+        return;
+      }
 
       if (torusFocusedRef.current) {
         // Explore mode — try marker drag on torus
@@ -240,38 +233,7 @@ export default function ThreeBackground({
         return;
       }
 
-      // ── Preview mode: check planet system, then billboard, then theme toggle, then saucer, then torus ──
-
-      // Planets + constellation items
-      const planetTargets = planetSystem.getPlanetTargets();
-      const constellTargets = planetSystem.getConstellationTargets();
-      const allPlanetTargets = [...planetTargets, ...constellTargets];
-      if (allPlanetTargets.length > 0) {
-        const planetHits = raycaster.intersectObjects(allPlanetTargets);
-        if (planetHits.length > 0) {
-          e.preventDefault();
-          e.stopPropagation();
-          planetSystem.handleClick(planetHits[0].object);
-          return;
-        }
-      }
-
-      // Info billboard (holographic panel above zoomed planet)
-      const billboardTargets = infoBillboard.getRayTargets();
-      if (billboardTargets.length > 0) {
-        const billboardHits = raycaster.intersectObjects(billboardTargets);
-        if (billboardHits.length > 0) {
-          e.preventDefault();
-          e.stopPropagation();
-          const link = infoBillboard.getCurrentLink();
-          if (link) {
-            onBillboardClickRef.current?.(link);
-            planetSystem.startZoomOut();
-          }
-          return;
-        }
-      }
-
+      // ── Preview mode: check theme toggle, then saucer, then torus ──
       const toggleTargets = themeToggle.getRayTargets();
       const toggleHits = raycaster.intersectObjects(toggleTargets);
       if (toggleHits.length > 0) {
@@ -294,6 +256,19 @@ export default function ThreeBackground({
         }
         onSaucerEnterRef.current?.();
         return;
+      }
+
+      // Check ching sphere click
+      const chingTargets = chingSphere.getRayTargets();
+      if (chingTargets.length > 0) {
+        const chingHits = raycaster.intersectObjects(chingTargets);
+        if (chingHits.length > 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          labelManager.dismissAll();
+          onChingClickRef.current?.();
+          return;
+        }
       }
 
       // Check torus click
@@ -323,7 +298,20 @@ export default function ThreeBackground({
       }
     };
 
-    const handlePointerUp = () => {
+    const handlePointerUp = (e) => {
+      if (_chingPointerDown) {
+        const down = _chingPointerDown;
+        _chingPointerDown = null;
+        if (chingFocusedRef.current && e) {
+          const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+          if (moved <= 6) {
+            const mx = (e.clientX / window.innerWidth) * 2 - 1;
+            const my = -(e.clientY / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(new THREE.Vector2(mx, my), camera);
+            handleChingClick(chingSphere.pickHexagram(raycaster));
+          }
+        }
+      }
       if (_markerDragging) {
         torusKnot.endMarkerDrag();
         _markerDragging = false;
@@ -332,6 +320,14 @@ export default function ThreeBackground({
         }
       }
     };
+
+    // Hexagram hover picking only applies while the pointer is over the canvas
+    // (not over the inspector panel / back button).
+    let _chingPointerOnCanvas = false;
+    const _onCanvasPointerEnter = () => { _chingPointerOnCanvas = true; };
+    const _onCanvasPointerLeave = () => { _chingPointerOnCanvas = false; };
+    renderer.domElement.addEventListener('pointerenter', _onCanvasPointerEnter);
+    renderer.domElement.addEventListener('pointerleave', _onCanvasPointerLeave);
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('pointerup', handlePointerUp);
@@ -344,9 +340,8 @@ export default function ThreeBackground({
     const _initialParams = torusParamsRef.current || {};
     let prevParams = { ..._initialParams };
     let _wasFocused = false;
-    let _wasPlanetZoomed = false;
-    let _prevZoomOutSignal = planetZoomOutSignalRef.current;
-    let _prevZoomInSignal = planetZoomInSignalRef.current;
+    let _wasChingFocused = false;
+    let _lastChingCursor = '';
 
     const animate = () => {
       animationId = requestAnimationFrame(animate);
@@ -354,8 +349,8 @@ export default function ThreeBackground({
       t += dt;
 
       const focused = torusFocusedRef.current;
+      const chingFocused = chingFocusedRef.current;
       const saucerFoc = saucerFocusedRef.current;
-      const planetZoomed = planetSystem.isZoomed;
 
       // ── Cockpit mode transition ───────────────────
       if (saucerFoc !== cockpit.isActive) {
@@ -401,7 +396,7 @@ export default function ThreeBackground({
       // ── Torus focus transition ────────────────────
       if (focused !== _wasFocused) {
         _wasFocused = focused;
-        sceneCamera.setDriftEnabled(!focused && !cockpit.isActive && !planetSystem.isZoomed);
+        sceneCamera.setDriftEnabled(!focused && !chingFocused && !cockpit.isActive);
         torusKnot.setMode(focused ? 'explore' : 'preview');
         if (focused) {
           orbitControls.enabled = false;
@@ -418,26 +413,31 @@ export default function ThreeBackground({
         }
       }
 
-      // ── Planet zoom state tracking ────────────────
-      // Disable drift when zoomed into a planet so the camera stays put
-      if (planetZoomed !== _wasPlanetZoomed) {
-        _wasPlanetZoomed = planetZoomed;
-        sceneCamera.setDriftEnabled(!planetZoomed && !focused && !cockpit.isActive);
-      }
-
-      // ── Zoom-out signal detection (React requests zoom out) ──
-      if (planetZoomOutSignalRef.current !== _prevZoomOutSignal) {
-        _prevZoomOutSignal = planetZoomOutSignalRef.current;
-        if (planetSystem.isZoomed) planetSystem.startZoomOut();
-      }
-
-      // ── Zoom-in signal detection (React requests zoom to planet) ──
-      if (planetZoomInSignalRef.current !== _prevZoomInSignal) {
-        _prevZoomInSignal = planetZoomInSignalRef.current;
-        // Read the target planet ID from the stored ref (set by handleNavClick)
-        const target = planetZoomInTargetRef.current;
-        if (target) {
-          planetSystem.zoomToPlanet(target);
+      // ── I Ching Sphere focus transition ───────────
+      if (chingFocused !== _wasChingFocused) {
+        _wasChingFocused = chingFocused;
+        sceneCamera.setDriftEnabled(!focused && !chingFocused && !cockpit.isActive);
+        chingSphere.setMode(chingFocused ? 'explore' : 'preview');
+        if (chingFocused) {
+          orbitControls.enabled = false;
+          orbitControls.autoRotate = false;
+          orbitControls.minDistance = 2.8;
+          orbitControls.maxDistance = 12;
+          zoomTransition.startZoomIn(camera.position, chingSphere.getWorldPosition());
+          renderer.domElement.style.pointerEvents = 'auto';
+        } else {
+          orbitControls.enabled = false;
+          orbitControls.autoRotate = false;
+          orbitControls.minDistance = 2;
+          renderer.domElement.style.pointerEvents = cockpit.isActive ? 'auto' : 'none';
+          renderer.domElement.style.cursor = '';
+          _lastChingCursor = '';
+          zoomTransition.startZoomOut(camera.position, zoomTransition.smoothLookTarget);
+          _chingPointerDown = null;
+          _chingHoverId = null;
+          _chingPointerOnCanvas = false;
+          chingStore.dispatch(chingActions.hover(null));
+          chingStore.dispatch(chingActions.stopPath());
         }
       }
 
@@ -497,6 +497,7 @@ export default function ThreeBackground({
 
         galaxyManager.update(t, dt);
         torusKnot.update(t, dt);
+        chingSphere.update(t, dt, camera);
         saucer.update(t, dt);
         themeToggle.group.visible = false; // hide in cockpit
         themeToggle.update(dt);
@@ -521,34 +522,38 @@ export default function ThreeBackground({
       // ═══════════════════════════════════════════════════
 
       // ── Input & drift ──
-      if (!focused && !planetZoomed) {
+      if (!focused && !chingFocused) {
         sceneCamera.update(t, dt);
-      } else if (focused) {
+      } else {
         sceneCamera.sceneRotation.y += 0.00015;
       }
-      // When zoomed into a planet, skip sceneCamera entirely (planet owns the camera)
 
       // ── Camera transition ──
-      if (focused) {
-        const torusPos = torusKnot.getWorldPosition();
+      if (focused || chingFocused) {
+        const focusPos = chingFocused ? chingSphere.getWorldPosition() : torusKnot.getWorldPosition();
 
-        // Track lookAt toward torus
-        zoomTransition.smoothLookTarget.lerp(torusPos, Math.min(4.5 * dt, 0.3));
+        // Track lookAt toward the focused object
+        zoomTransition.smoothLookTarget.lerp(focusPos, Math.min(4.5 * dt, 0.3));
         if (!orbitControls.enabled && !_markerDragging) {
           orbitControls.target.copy(zoomTransition.smoothLookTarget);
         }
 
         if (!orbitControls.enabled && !_markerDragging) {
-          const done = zoomTransition.updateZoomIn(dt, torusPos, camera);
+          const done = zoomTransition.updateZoomIn(dt, focusPos, camera);
           if (done && !_markerDragging) {
+            if (chingFocused) orbitControls.target.copy(focusPos);
             orbitControls.enabled = true;
             orbitControls.update();
           }
         } else {
+          // Keep the orbit pivot locked on the ching sphere's centre — the
+          // lerped smoothLookTarget lags behind and would leave it off-axis.
+          if (chingFocused) orbitControls.target.copy(focusPos);
+          orbitControls.autoRotate = chingFocused ? Boolean(_chingState.autoRotate) : false;
           orbitControls.update();
         }
-      } else if (!planetZoomed) {
-        // Only run zoom-out transition when NOT zoomed into a planet
+      } else {
+        orbitControls.autoRotate = false;
         zoomTransition.updateZoomOut(dt, camera);
         if (!zoomTransition.hasEverEnteredExplore) {
           camera.position.set(0, 0, 5);
@@ -561,56 +566,52 @@ export default function ThreeBackground({
       sceneGroup.rotation.x = sceneCamera.smoothRotation.x;
       sceneGroup.rotation.y = sceneCamera.smoothRotation.y;
 
-      // Hide logo when zoomed into torus or planet
-      logoTrio.group.visible = !focused && !planetZoomed;
+      // Hide logo when zoomed into torus or the ching sphere
+      logoTrio.group.visible = !focused && !chingFocused;
 
       // ── Hover detection ──
-      const { hoveredCube, hitTorus, hitSaucer, hitToggle, hitPlanet, planetId } = hoverManager.update(
-        sceneCamera.pointer, camera, focused, _markerDragging, cockpit.isActive,
+      const { hoveredCube, hitTorus, hitChing, hitSaucer, hitToggle } = hoverManager.update(
+        sceneCamera.pointer, camera, focused || chingFocused, _markerDragging, cockpit.isActive,
       );
-
-      // ── Planet moon visibility (hover-to-reveal in preview mode) ──
-      if (hitPlanet && planetId && !focused && !cockpit.isActive && !planetZoomed) {
-        planetSystem.setHoveredPlanet(planetId);
-      } else if (!hitPlanet || focused || cockpit.isActive || planetZoomed) {
-        planetSystem.clearHoveredPlanet();
-      }
 
       // ── 3D hover labels (star-map style) ──
       labelManager.update(
-        { hitTorus, hitSaucer, hitToggle, hitPlanet, planetId },
+        { hitTorus, hitChing, hitSaucer, hitToggle },
         dt,
-        focused || cockpit.isActive || planetZoomed,
+        focused || chingFocused || cockpit.isActive,
       );
 
-      // ── Planet constellation hover ────────────────
-      if (!focused && !cockpit.isActive) {
-        const cTargets = planetSystem.getConstellationTargets();
-        if (cTargets.length > 0) {
-          raycaster.setFromCamera(sceneCamera.pointer, camera);
-          const cHits = raycaster.intersectObjects(cTargets);
-          planetSystem.handleHover(cHits.length > 0 ? cHits[0].object : null);
-        } else {
-          planetSystem.handleHover(null);
+      // ── I Ching Sphere explore hover (hexagram picking) ──
+      if (chingFocused) {
+        raycaster.setFromCamera(sceneCamera.pointer, camera);
+        const hexId = !sceneCamera.isDragging && _chingPointerOnCanvas
+          ? chingSphere.pickHexagram(raycaster)
+          : null;
+        if (hexId !== _chingHoverId) {
+          _chingHoverId = hexId;
+          chingStore.dispatch(chingActions.hover(hexId));
         }
+        const cursor = hexId != null ? 'pointer' : _chingState.pickTarget ? 'crosshair' : 'grab';
+        if (cursor !== _lastChingCursor) {
+          _lastChingCursor = cursor;
+          renderer.domElement.style.cursor = cursor;
+        }
+      } else if (_lastChingCursor) {
+        _lastChingCursor = '';
+        renderer.domElement.style.cursor = '';
       }
-
-      // ── Planet system update ──────────────────────
-      planetSystem.update(t, dt);
-      infoBillboard.update(t, dt);
 
       // ── Update subsystems ──
       const currentAccent = getAccentColor();
       cubeField.update(t, dt, hoveredCube, currentAccent);
       galaxyManager.update(t, dt);
       torusKnot.update(t, dt);
+      chingSphere.update(t, dt, camera);
+      torusKnot.setPreviewVisible(!chingFocused);
+      chingSphere.setPreviewVisible(!focused);
       saucer.update(t, dt);
-      themeToggle.group.visible = !focused && !planetZoomed; // hide during torus explore or planet zoom
+      themeToggle.group.visible = !focused && !chingFocused; // hide during explore
       themeToggle.update(dt);
-
-      // ── Hide explosions & torus during planet zoom ──
-      galaxyManager.setVisible(!planetZoomed);
-      torusKnot.setPreviewVisible(!planetZoomed);
 
       // ── Torus params change detection ──
       const current = torusParamsRef.current;
@@ -640,6 +641,11 @@ export default function ThreeBackground({
       cancelAnimationFrame(animationId);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
+      renderer.domElement.removeEventListener('pointerenter', _onCanvasPointerEnter);
+      renderer.domElement.removeEventListener('pointerleave', _onCanvasPointerLeave);
+      _chingUnsubscribe();
+      chingController.resetCamera = null;
+      chingSphere.dispose();
       cockpit.dispose();
       sceneCamera.dispose();
       galaxyManager.dispose();
@@ -649,8 +655,6 @@ export default function ThreeBackground({
       torusKnot.dispose();
       themeToggle.dispose();
       labelManager.dispose();
-      planetSystem.dispose();
-      infoBillboard.dispose();
       if (_themeCleanup) _themeCleanup();
       if (_scoreEl) { _scoreEl.remove(); _scoreEl = null; }
     };
