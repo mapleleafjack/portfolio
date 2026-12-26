@@ -70,9 +70,11 @@ export default function ChingSphereUI({ onClose }) {
 
     if (!initialised.current) {
       initialised.current = true;
-      // On mobile the inspector starts collapsed so the sphere stays unobstructed.
-      if (window.matchMedia('(max-width: 780px)').matches && !chingStore.getState().inspectorMinimized) {
-        chingStore.dispatch(chingActions.toggleInspectorMinimized());
+      // On mobile the inspector and controls start collapsed so the visualization stays unobstructed.
+      if (window.matchMedia('(max-width: 780px)').matches) {
+        const current = chingStore.getState();
+        if (!current.inspectorMinimized) chingStore.dispatch(chingActions.toggleInspectorMinimized());
+        if (!current.controlsMinimized) chingStore.dispatch(chingActions.toggleControlsMinimized());
       }
     }
 
@@ -80,6 +82,7 @@ export default function ChingSphereUI({ onClose }) {
       inspectorApi.current = null;
       controlsApi.current = null;
       tooltipApi.current = null;
+      flatApi.current?.dispose();
       flatApi.current = null;
       // StrictMode re-runs this effect in dev — drop the SVG the adapter appended
       // so the diagram is never mounted twice.

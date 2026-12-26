@@ -164,6 +164,19 @@ test('minimizing the inspector is independent of selection and view changes', ()
   assert.equal(state.inspectorMinimized, false);
 });
 
+test('minimizing the controls is independent of the inspector and view changes', () => {
+  const initial = createInitialState();
+  assert.equal(initial.controlsMinimized, false);
+  let state = appReducer(initial, actions.toggleControlsMinimized());
+  assert.equal(state.controlsMinimized, true);
+  assert.equal(state.inspectorMinimized, false);
+  state = appReducer(state, actions.setViewMode('2d'));
+  assert.equal(state.controlsMinimized, true);
+  state = appReducer(state, actions.toggleInspectorMinimized());
+  assert.equal(state.controlsMinimized, true);
+  assert.equal(state.inspectorMinimized, true);
+});
+
 test('flat layout separates nodes while preserving central and equatorial groups', () => {
   const positions = layoutFlatNodes(model);
   assert.equal(positions.size, 64);

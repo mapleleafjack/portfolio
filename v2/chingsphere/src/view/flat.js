@@ -9,6 +9,11 @@ const VERTICAL_RADIUS = 330;
 const RING_DEPTH = 100;
 const EQUATOR_DEPTH = 165;
 const VIEW_LONGITUDE = 240 * Math.PI / 180;
+const VIEW_WIDTH = 900;
+const VIEW_HEIGHT = 860;
+const MAX_ZOOM = 4;
+const MOBILE_QUERY = '(max-width: 780px)';
+const DRAG_THRESHOLD = 6;
 const LEFT_ASSOCIATED = new Set([60, 18, 55, 56, 17, 59]);
 const INTERNAL_OFFSETS = {
   58: [-22, -12], 57: [22, -12], 30: [0, 28],
@@ -53,7 +58,11 @@ function svg(tag, attributes = {}) {
 
 export function createFlatView({ container, model, callbacks }) {
   const positions = layoutFlatNodes(model);
-  const root = svg('svg', { viewBox: '0 0 900 860', class: 'flat-diagram', role: 'group', 'aria-label': 'Flat I Ching diagram' });
+  const root = svg('svg', {
+    viewBox: `0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`,
+    preserveAspectRatio: 'xMidYMid meet',
+    class: 'flat-diagram', role: 'group', 'aria-label': 'Flat I Ching diagram',
+  });
   const guides = svg('g', { class: 'flat-diagram__guides', 'aria-hidden': 'true' });
   guides.append(svg('ellipse', { cx: CENTER_X, cy: CENTER_Y, rx: HORIZONTAL_RADIUS, ry: VERTICAL_RADIUS }));
   guides.append(svg('line', { x1: CENTER_X, y1: 55, x2: CENTER_X, y2: 805, 'stroke-dasharray': '9 10' }));
@@ -92,7 +101,25 @@ export function createFlatView({ container, model, callbacks }) {
   const nodeGroup = svg('g');
   const nodes = new Map();
   root.append(guides, edges, nodeGroup);
-  container.append(root);
+
+  const zoomBar = document.createElement('div');
+  zoomBar.className = 'flat-view__zoom';
+  const zoomControls = {
+    zoomOut: document.createElement('button'),
+    fit: document.createElement('button'),
+    zoomIn: document.createElement('button'),
+  };
+  zoomControls.zoomOut.type = 'button';
+  zoomControls.zoomOut.textContent = '−';
+  zoomControls.zoomOut.setAttribute('aria-label', 'Zoom out');
+  zoomControls.fit.type = 'button';
+  zoomControls.fit.textContent = 'Fit';
+  zoomControls.fit.setAttribute('aria-label', 'Fit diagram to view');
+  zoomControls.zoomIn.type = 'button';
+  zoomControls.zoomIn.textContent = '+';
+  zoomControls.zoomIn.setAttribute('aria-label', 'Zoom in');
+  zoomBar.append(zoomControls.zoomOut, zoomControls.fit, zoomControls.zoomIn);
+  container.append(root, zoomBar);
 
   for (const hex of model.hexagrams) {
     const { x, y } = positions.get(hex.id);
@@ -101,6 +128,7 @@ export function createFlatView({ container, model, callbacks }) {
       'aria-label': `#${hex.id} ${hex.name}, ${hex.yangCount} Yang`, 'aria-pressed': 'false',
     });
     node.style.setProperty('--node-color', levelColor(hex.yangCount));
+    node.append(svg('circle', { r: 28, class: 'flat-node__hit' }));
     node.append(svg('circle', { r: 19, class: 'flat-node__ring' }));
     for (let row = 0; row < 6; row += 1) {
       const yLine = -12 + row * 3.7;
@@ -131,6 +159,187 @@ export function createFlatView({ container, model, callbacks }) {
     nodeGroup.append(node);
   }
   root.addEventListener('click', () => callbacks.onClick(null));
+
+  // On compact screens the diagram is fitted to the viewport instead of
+  // scrolled inside it; touch gestures pan and pinch-zoom through the viewBox.
+  const mobileQuery = window.matchMedia(MOBILE_QUERY);
+  const view = { x: 0, y: 0, width: VIEW_WIDTH, height: VIEW_HEIGHT };
+
+  function isZoomed() {
+    return view.width < VIEW_WIDTH - 0.5;
+  }
+
+  function applyView() {
+    root.setAttribute('viewBox', `${view.x} ${view.y} ${view.width} ${view.height}`);
+    zoomControls.zoomOut.disabled = !isZoomed();
+    zoomControls.fit.disabled = !isZoomed();
+    zoomControls.zoomIn.disabled = view.width <= VIEW_WIDTH / MAX_ZOOM + 0.5;
+  }
+
+  function clampView() {
+    view.width = Math.min(VIEW_WIDTH, Math.max(VIEW_WIDTH / MAX_ZOOM, view.width));
+    view.height = view.width * VIEW_HEIGHT / VIEW_WIDTH;
+    view.x = Math.min(VIEW_WIDTH - view.width, Math.max(0, view.x));
+    view.y = Math.min(VIEW_HEIGHT - view.height, Math.max(0, view.y));
+  }
+
+  function clientToSvg(clientX, clientY) {
+    const matrix = root.getScreenCTM();
+    if (!matrix) return { x: VIEW_WIDTH / 2, y: VIEW_HEIGHT / 2 };
+    const point = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse());
+    return { x: point.x, y: point.y };
+  }
+
+  function zoomAt(clientX, clientY, factor) {
+    const focal = clientToSvg(clientX, clientY);
+    const previousWidth = view.width;
+    const targetWidth = Math.min(VIEW_WIDTH, Math.max(VIEW_WIDTH / MAX_ZOOM, previousWidth / factor));
+    const ratio = targetWidth / previousWidth;
+    view.width = targetWidth;
+    view.height = targetWidth * VIEW_HEIGHT / VIEW_WIDTH;
+    view.x = focal.x - (focal.x - view.x) * ratio;
+    view.y = focal.y - (focal.y - view.y) * ratio;
+    clampView();
+    applyView();
+  }
+
+  function resetView() {
+    view.x = 0;
+    view.y = 0;
+    view.width = VIEW_WIDTH;
+    view.height = VIEW_HEIGHT;
+    applyView();
+  }
+
+  const pointers = new Map();
+  let pan = null;
+  let pinch = null;
+  let gestureMoved = false;
+
+  function startPan(pointerId, clientX, clientY) {
+    const matrix = root.getScreenCTM();
+    pan = {
+      pointerId,
+      startX: clientX,
+      startY: clientY,
+      viewX: view.x,
+      viewY: view.y,
+      scaleX: matrix?.a || 1,
+      scaleY: matrix?.d || 1,
+    };
+  }
+
+  function startPinch() {
+    const [a, b] = [...pointers.values()];
+    const distance = Math.hypot(a.x - b.x, a.y - b.y);
+    if (distance === 0) return;
+    pinch = {
+      distance,
+      focal: clientToSvg((a.x + b.x) / 2, (a.y + b.y) / 2),
+      viewX: view.x,
+      viewY: view.y,
+      viewWidth: view.width,
+    };
+  }
+
+  function onPointerMove(event) {
+    const pointer = pointers.get(event.pointerId);
+    if (!pointer) return;
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+
+    if (pointers.size === 2 && pinch) {
+      const [a, b] = [...pointers.values()];
+      const distance = Math.hypot(a.x - b.x, a.y - b.y);
+      if (distance === 0 || pinch.distance === 0) return;
+      if (Math.abs(distance - pinch.distance) > DRAG_THRESHOLD) gestureMoved = true;
+      const scale = distance / pinch.distance;
+      view.width = pinch.viewWidth / scale;
+      clampView();
+      const ratio = view.width / pinch.viewWidth;
+      view.x = pinch.focal.x - (pinch.focal.x - pinch.viewX) * ratio;
+      view.y = pinch.focal.y - (pinch.focal.y - pinch.viewY) * ratio;
+      clampView();
+      applyView();
+      return;
+    }
+
+    if (pointers.size === 1 && pan && pan.pointerId === event.pointerId) {
+      if (Math.hypot(event.clientX - pan.startX, event.clientY - pan.startY) > DRAG_THRESHOLD) gestureMoved = true;
+      view.x = pan.viewX - (event.clientX - pan.startX) / pan.scaleX;
+      view.y = pan.viewY - (event.clientY - pan.startY) / pan.scaleY;
+      clampView();
+      applyView();
+    }
+  }
+
+  function onPointerUp(event) {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.delete(event.pointerId);
+    if (pointers.size === 1) {
+      // Lifting one finger of a pinch leaves the other finger panning.
+      const [[pointerId, remaining]] = [...pointers.entries()];
+      pinch = null;
+      pan = null;
+      startPan(pointerId, remaining.x, remaining.y);
+      return;
+    }
+    if (pointers.size === 0) {
+      pan = null;
+      pinch = null;
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+    }
+  }
+
+  function onPointerDown(event) {
+    if (!mobileQuery.matches) return;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    gestureMoved = false;
+    if (pointers.size === 1) {
+      pinch = null;
+      startPan(event.pointerId, event.clientX, event.clientY);
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerUp);
+    } else if (pointers.size === 2) {
+      pan = null;
+      startPinch();
+    }
+  }
+
+  function onMediaChange() {
+    resetView();
+  }
+
+  root.addEventListener('pointerdown', onPointerDown);
+  root.addEventListener('click', (event) => {
+    if (!gestureMoved) return;
+    gestureMoved = false;
+    event.stopPropagation();
+    event.preventDefault();
+  }, true);
+  zoomControls.zoomOut.addEventListener('click', () => {
+    const rect = root.getBoundingClientRect();
+    zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 1 / 1.6);
+  });
+  zoomControls.zoomIn.addEventListener('click', () => {
+    const rect = root.getBoundingClientRect();
+    zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, 1.6);
+  });
+  zoomControls.fit.addEventListener('click', resetView);
+  mobileQuery.addEventListener('change', onMediaChange);
+  applyView();
+
+  function dispose() {
+    mobileQuery.removeEventListener('change', onMediaChange);
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('pointercancel', onPointerUp);
+    zoomBar.remove();
+    root.remove();
+  }
 
   function line(aId, bId, color, options = {}) {
     const a = positions.get(aId);
@@ -212,5 +421,5 @@ export function createFlatView({ container, model, callbacks }) {
     }
   }
 
-  return { update };
+  return { update, resetView, dispose };
 }

@@ -22,6 +22,7 @@ export const ActionType = {
   TOGGLE_SHOW_LABELS: 'TOGGLE_SHOW_LABELS',
   TOGGLE_AUTO_ROTATE: 'TOGGLE_AUTO_ROTATE',
   TOGGLE_INSPECTOR_MINIMIZED: 'TOGGLE_INSPECTOR_MINIMIZED',
+  TOGGLE_CONTROLS_MINIMIZED: 'TOGGLE_CONTROLS_MINIMIZED',
   SET_VIEW_MODE: 'SET_VIEW_MODE',
 };
 
@@ -42,6 +43,7 @@ export function createInitialState() {
     showLabels: true,
     autoRotate: false,
     inspectorMinimized: false,
+    controlsMinimized: false,
     viewMode: '3d',
   };
 }
@@ -168,6 +170,8 @@ export function appReducer(state, action) {
       return { ...state, autoRotate: !state.autoRotate };
     case ActionType.TOGGLE_INSPECTOR_MINIMIZED:
       return { ...state, inspectorMinimized: !state.inspectorMinimized };
+    case ActionType.TOGGLE_CONTROLS_MINIMIZED:
+      return { ...state, controlsMinimized: !state.controlsMinimized };
     case ActionType.SET_VIEW_MODE:
       if (!['2d', '3d'].includes(action.mode) || state.viewMode === action.mode) return state;
       return { ...state, viewMode: action.mode, hoveredId: null };
@@ -198,5 +202,6 @@ export const actions = {
   toggleShowLabels: () => ({ type: ActionType.TOGGLE_SHOW_LABELS }),
   toggleAutoRotate: () => ({ type: ActionType.TOGGLE_AUTO_ROTATE }),
   toggleInspectorMinimized: () => ({ type: ActionType.TOGGLE_INSPECTOR_MINIMIZED }),
+  toggleControlsMinimized: () => ({ type: ActionType.TOGGLE_CONTROLS_MINIMIZED }),
   setViewMode: (mode) => ({ type: ActionType.SET_VIEW_MODE, mode }),
 };

@@ -17,6 +17,7 @@ const validation = validateSphere(model);
 const store = createStore(appReducer, createInitialState());
 if (window.matchMedia('(max-width: 780px)').matches) {
   store.dispatch(actions.toggleInspectorMinimized());
+  store.dispatch(actions.toggleControlsMinimized());
 }
 
 const app = document.getElementById('app');

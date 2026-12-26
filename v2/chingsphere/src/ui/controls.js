@@ -42,6 +42,36 @@ function toggleRow(label, checked, onChange) {
   );
 }
 
+function compactButton(dispatch) {
+  return el(
+    'button',
+    {
+      class: 'controls-compact',
+      type: 'button',
+      'aria-expanded': 'false',
+      'aria-label': 'Expand controls · Relationship styles and display toggles',
+      onClick: () => dispatch(actions.toggleControlsMinimized()),
+    },
+    el('span', { class: 'controls-compact__title' }, 'Legend & display'),
+    el('span', { class: 'controls-compact__chevron', 'aria-hidden': 'true' }, '▴'),
+  );
+}
+
+function minimizeButton(dispatch) {
+  return el(
+    'button',
+    {
+      class: 'icon-btn',
+      type: 'button',
+      title: 'Minimize controls',
+      'aria-label': 'Minimize controls',
+      'aria-expanded': 'true',
+      onClick: () => dispatch(actions.toggleControlsMinimized()),
+    },
+    '▾',
+  );
+}
+
 export function createControls({ container, dispatch, resetCamera }) {
   let lastKey = null;
 
@@ -52,12 +82,25 @@ export function createControls({ container, dispatch, resetCamera }) {
       state.showLabels ? 1 : 0,
       state.autoRotate ? 1 : 0,
       state.viewMode,
+      state.controlsMinimized ? 1 : 0,
     ].join('|');
     if (key === lastKey) return;
     lastKey = key;
 
+    const minimized = Boolean(state.controlsMinimized);
+    container.classList.toggle('is-minimized', minimized);
     clear(container);
+    if (minimized) {
+      container.append(compactButton(dispatch));
+      return;
+    }
     container.append(
+      el(
+        'div',
+        { class: 'section__head' },
+        el('h3', { class: 'section__title' }, 'View controls'),
+        minimizeButton(dispatch),
+      ),
       section('Relationship styles', legend()),
       section(
         'Display',
