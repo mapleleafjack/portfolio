@@ -29,7 +29,7 @@ src/data/hexagrams.js ┴─► model/sphere.js ──► model/validation.js
                  state/selectors.js  (view model + role map)
                         ┌───────┴────────┐
                         ▼                ▼
-                view/scene.js      ui/{levels,inspector,tooltip}.js
+                view/scene.js      ui/{inspector,tooltip}.js
                 (Three.js)         (plain DOM)
                         └───────┬────────┘
                                 ▼
@@ -69,7 +69,6 @@ src/data/hexagrams.js ┴─► model/sphere.js ──► model/validation.js
 | `src/view/textures.js` | Canvas → `CanvasTexture` generators: hexagram token, halo, label pill, line badge. |
 | `src/view/scene.js` | Three.js scene: guides, nodes, focus overlay (mutation beams + line badges, relation links, path/sub-cube), hover overlay, pointer picking, OrbitControls, depth cue, resize/view offset. |
 | `src/ui/dom.js` | `el()` helper and DOM hexagram glyph builders. |
-| `src/ui/levels.js` | Left-hand Yin–Yang level chips (hover preview, click lock). |
 | `src/ui/inspector.js` | Right-hand overview / selected details / transform explorer / path player / validation list. Includes in-place path-step patching during playback. |
 | `src/ui/tooltip.js` | Cursor-following hover tooltip. |
 | `tests/sphere.test.js` | Node tests for data completeness, geometry, edges, relations, paths, display separation, and all 15 validation checks. |
@@ -145,14 +144,13 @@ Relations use different colour **and** line style/shape so they stay distinguish
 
 - `state` fields: `selectedId`, `hoveredId`, `lineMask` (bits toggled relative to selection → target = `selected.key ^ lineMask`), `pathIndex`, `pathStep`, `pathPlaying`, `pickTarget`, `levelHover`, `levelLock`, `showAllEdges`, `showGuides`, `showLabels`, `autoRotate`, `inspectorMinimized`.
 - **Selection** shows 6 mutation edges + complement/reverse/nuclear links + labels, and dims unrelated nodes. Hover previews edges only when nothing is selected.
-- **2D / 3D switch** selects the original rotatable sphere or a flat globe diagram. Curved bands represent Yin–Yang levels; internal hexagrams and equatorial pairs form grouped clusters. Positions are spread for readability, so the diagram is schematic rather than an exact projection. Selection, level focus, transformations, and paths are shared between views. Scroll the diagram when it does not fit.
+- **2D / 3D switch** selects the original rotatable sphere or a flat globe diagram. Curved bands represent Yin–Yang levels; internal hexagrams and equatorial pairs form grouped clusters. Positions are spread for readability, so the diagram is schematic rather than an exact projection. Selection, transformations, and paths are shared between views. Scroll the diagram when it does not fit.
 - **Transform explorer**: six line buttons toggle bits in `lineMask`; target and paths are derived in the selector. The path player cycles orderings (`pathIndex`) and plays steps (`pathStep`, 720 ms interval in `main.js`). UI copy always states that orderings are equivalent with no implied chronological order.
 - **Path to…** sets `pickTarget`; the next canvas click sets `lineMask = selected.key ^ clicked.key`.
-- **Levels**: hover sets `levelHover` (preview), click sets/toggles `levelLock`. Effective focus = `levelHover ?? levelLock`.
 - **Inspector rendering**: hover/level changes never rebuild the inspector. During playback only the path DOM (node/edge classes, status text, buttons) is patched in place so buttons remain clickable.
 - **Minimizable inspector**: the minimize button collapses the inspector into a single compact row showing an overview orb or selected hexagram glyph plus its title; tapping the row expands it again. On mobile (≤ 780 px) it starts minimized so the sphere stays unobstructed.
 - **Esc** order: cancel pick → clear selection → unlock level.
-- Canvas view offset (`+79 px` when wide) centres the sphere in the space left by the side panels.
+- Canvas view offset (`+79 px` when wide) shifts the sphere away from the inspector.
 
 ## Validation
 
@@ -187,7 +185,7 @@ Rules for changing geometry: **never weaken a check** to make a layout change pa
   4. Add a colour in `src/view/theme.js`, draw it in `rebuildFocus` in `src/view/scene.js`, include it in `selectRoles`/`updateNodes`, and add it to the legend / inspector in `src/ui/inspector.js`.
 - **Tune visuals**: colours and sizes are in `src/view/theme.js`; panel styling in `styles.css`. Keep the five relation styles distinguishable by colour **and** dash/curve.
 - **Add state or interaction**: extend `ActionType` + reducer + `actions` in `appState.js`, derive needed data in `selectors.js`, render in `ui/` and/or `ui/scene.js`, and add a reducer test in `tests/state.test.js`.
-- **Port to React**: keep `data/`, `model/`, `state/appState.js`, `state/selectors.js` untouched. Create an `App` component reading `useReducer(appReducer, createInitialState())`; memoise `selectViewModel(model, state)`; wrap `createSphereView` in a `useEffect` with `useRef(canvas)`; convert `ui/levels.js`, `ui/inspector.js`, `ui/tooltip.js` into components; move `styles.css` alongside.
+- **Port to React**: keep `data/`, `model/`, `state/appState.js`, `state/selectors.js` untouched. Create an `App` component reading `useReducer(appReducer, createInitialState())`; memoise `selectViewModel(model, state)`; wrap `createSphereView` in a `useEffect` with `useRef(canvas)`; convert `ui/inspector.js` and `ui/tooltip.js` into components; move `styles.css` alongside.
 
 ## Symbolic interpretation (kept in the UI/README, not encoded as hierarchy)
 

@@ -169,7 +169,6 @@ function renderOverview(state, validation, dispatch, resetCamera) {
         el('li', {}, 'Hover a hexagram to preview it; click to select.'),
         el('li', {}, 'Selection reveals its six single-line mutations and its complementary, reversed and nuclear partners.'),
         el('li', {}, 'Toggle lines in the inspector to transform it; cycle or play the mutation orderings.'),
-        el('li', {}, 'Hover or click a Yin–Yang level on the left to isolate that horizontal plane.'),
       ),
     ),
     section('Relationship styles', legend()),

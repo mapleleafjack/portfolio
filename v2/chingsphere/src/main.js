@@ -8,7 +8,6 @@ import { appReducer, createInitialState, actions } from './state/appState.js';
 import { selectViewModel } from './state/selectors.js';
 import { createSphereView } from './view/scene.js';
 import { createFlatView } from './view/flat.js';
-import { createLevelsView } from './ui/levels.js';
 import { createInspector } from './ui/inspector.js';
 import { createTooltip } from './ui/tooltip.js';
 
@@ -67,16 +66,6 @@ for (const button of viewButtons) {
   button.addEventListener('click', () => store.dispatch(actions.setViewMode(button.dataset.view)));
 }
 
-const levelsView = createLevelsView({
-  container: document.getElementById('levels'),
-  model,
-  onHoverLevel: (yang) => store.dispatch(actions.setLevelHover(yang)),
-  onClickLevel: (yang) => {
-    const state = store.getState();
-    store.dispatch(actions.setLevelLock(state.levelLock === yang ? null : yang));
-  },
-});
-
 const inspector = createInspector({
   container: document.getElementById('inspector'),
   model,
@@ -128,7 +117,6 @@ function render() {
 
   view.update(vm, state);
   flatView.update(vm, state);
-  levelsView.update(state);
   inspector.render(vm, state);
   syncPlayback(vm, state);
 

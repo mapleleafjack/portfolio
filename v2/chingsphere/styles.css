@@ -100,7 +100,7 @@ button {
   top: 65px;
   right: 390px;
   bottom: 45px;
-  left: 230px;
+  left: 24px;
   display: flex;
   overflow: auto;
 }
@@ -226,102 +226,6 @@ button {
   backdrop-filter: blur(16px) saturate(1.2);
   -webkit-backdrop-filter: blur(16px) saturate(1.2);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-
-.levels {
-  top: 108px;
-  left: 24px;
-  width: 202px;
-  padding: 14px 12px 11px;
-}
-
-.panel-heading {
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-
-.panel-hint {
-  margin: 4px 0 10px;
-  font-size: 10.5px;
-  color: var(--text-faint);
-}
-
-.levels__list {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.level-chip {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  padding: 6px 7px;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  color: var(--text);
-  cursor: pointer;
-  text-align: left;
-  transition: background 0.16s, border-color 0.16s;
-}
-
-.level-chip:hover,
-.level-chip:focus-visible {
-  background: rgba(120, 160, 230, 0.1);
-  outline: none;
-}
-
-.level-chip.is-active {
-  background: rgba(120, 160, 230, 0.14);
-  border-color: rgba(150, 190, 255, 0.34);
-}
-
-.level-chip.is-locked {
-  border-color: rgba(190, 220, 255, 0.6);
-}
-
-.level-chip__dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--level-color);
-  box-shadow: 0 0 9px var(--level-color);
-  flex: none;
-}
-
-.level-chip__main {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  flex: 1;
-  min-width: 0;
-}
-
-.level-chip__lat {
-  font-size: 13px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.level-chip__sub {
-  font-size: 10px;
-  color: var(--text-faint);
-  white-space: nowrap;
-}
-
-.level-chip__count {
-  flex: none;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  font-size: 10.5px;
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
 }
 
 .inspector {
@@ -1414,13 +1318,8 @@ button {
     width: 328px;
   }
 
-  .levels {
-    width: 184px;
-  }
-
   .flat-view {
     right: 350px;
-    left: 210px;
   }
 }
 
@@ -1433,7 +1332,7 @@ button {
   }
 
   .flat-view {
-    top: 115px;
+    top: 60px;
     right: 0;
     bottom: 48vh;
     left: 0;
@@ -1443,55 +1342,11 @@ button {
     width: 680px;
   }
 
-  .view-mode-2d .levels {
-    top: 60px;
-    right: 12px;
-    left: 12px;
-    width: auto;
-    padding: 5px;
-  }
-
-  .view-mode-2d .levels .panel-heading {
-    display: none;
-  }
-
-  .view-mode-2d .levels__list {
-    flex-direction: row;
-    overflow-x: auto;
-  }
-
-  .view-mode-2d .level-chip {
-    flex: 1 0 auto;
-    justify-content: center;
-    width: auto;
-    padding: 5px;
-  }
-
-  .view-mode-2d .level-chip__main {
-    flex: none;
-  }
-
-  .view-mode-2d .level-chip__count {
-    display: none;
-  }
-
   .brand h1 {
     font-size: 21px;
   }
 
   .brand p {
-    display: none;
-  }
-
-  .levels {
-    top: 64px;
-    left: 12px;
-    width: 150px;
-    padding: 9px;
-  }
-
-  .levels .panel-hint,
-  .level-chip__sub {
     display: none;
   }
 
