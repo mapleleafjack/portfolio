@@ -1,0 +1,633 @@
+/*
+ * Scoped styles for the Achievements overlay in the galaxy.
+ * The 3D stage renders in the canvas; this layer only carries the back
+ * controls, title, hint and the detail card.
+ */
+
+.achievements-ui {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+  font-family: 'Oxanium', sans-serif;
+}
+
+.achievements-ui__top {
+  position: fixed;
+  top: 12px;
+  left: 16px;
+  z-index: 125;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: min(340px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.achievements-ui__back {
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--overlay-bg);
+  color: var(--overlay-text);
+  font-family: 'Oxanium', sans-serif;
+  font-size: 11px;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: all 0.2s;
+  pointer-events: auto;
+}
+
+.achievements-ui__back:hover {
+  background: var(--overlay-bg-hover);
+  color: var(--overlay-text-hover);
+}
+
+.achievements-ui__title {
+  max-width: 100%;
+  pointer-events: none;
+}
+
+.achievements-ui__title h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
+
+.achievements-ui__title p {
+  margin: 4px 0 0;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.achievements-ui__views {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--overlay-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  pointer-events: auto;
+}
+
+.achievements-ui__view-btn {
+  padding: 4px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--overlay-text);
+  font-family: 'Oxanium', sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.achievements-ui__view-btn:hover {
+  color: var(--overlay-text-hover);
+}
+
+.achievements-ui__view-btn.is-active {
+  background: var(--overlay-bg-hover);
+  color: var(--overlay-text-hover);
+}
+
+.achievements-ui__hint {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  max-width: calc(100vw - 40px);
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--hint-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: 'Oxanium', sans-serif;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--hint-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.achievements-ui__card {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 130;
+  width: clamp(320px, 32vw, 460px);
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 4px 32px var(--shadow-lg);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.55;
+  pointer-events: auto;
+}
+
+.achievements-ui__card-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--close-btn);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.achievements-ui__card-close:hover {
+  color: var(--text);
+}
+
+.achievements-ui__eyebrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-right: 26px;
+}
+
+.achievements-ui__company {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.achievements-ui__card h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.achievements-ui__meta {
+  margin: 0 0 12px;
+  font-size: 10.5px;
+  color: var(--text-subtle);
+}
+
+.achievements-ui__summary {
+  margin: 0 0 16px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.achievements-ui__tech {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+
+.achievements-ui__overview {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--input-bg);
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.achievements-ui__section {
+  margin: 0 0 14px;
+}
+
+.achievements-ui__section h3 {
+  margin: 0 0 4px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.achievements-ui__section p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.achievements-ui__section ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.achievements-ui__section li {
+  position: relative;
+  padding-left: 12px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.achievements-ui__section li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.55em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.65;
+}
+
+.achievements-ui__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--divider);
+}
+
+.achievements-ui__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--accent);
+}
+
+.achievements-ui__link:hover {
+  color: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .achievements-ui__card {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+    max-height: min(78vh, calc(100vh - 24px));
+    border-radius: 14px 14px 0 0;
+    padding-bottom: 22px;
+  }
+
+  .achievements-ui__views {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--overlay-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  pointer-events: auto;
+}
+
+.achievements-ui__view-btn {
+  padding: 4px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--overlay-text);
+  font-family: 'Oxanium', sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.achievements-ui__view-btn:hover {
+  color: var(--overlay-text-hover);
+}
+
+.achievements-ui__view-btn.is-active {
+  background: var(--overlay-bg-hover);
+  color: var(--overlay-text-hover);
+}
+
+.achievements-ui__hint {
+    display: none;
+  }
+}
+
+/* ============================================
+   Company layer — badges on the polyhedron vertices + company info
+   ============================================ */
+
+.company-badge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--overlay-bg);
+  color: var(--overlay-text);
+  font-family: 'Oxanium', sans-serif;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  opacity: 0.95;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 18px rgba(0, 0, 0, 0.35);
+  transition: opacity 0.25s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.company-badge:hover,
+.company-badge:focus-visible,
+.company-badge.is-active {
+  opacity: 1;
+  border-color: var(--accent);
+  background: var(--overlay-bg-hover);
+  color: var(--overlay-text-hover);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 22px -2px var(--accent);
+}
+
+.company-badge:focus-visible {
+  outline: none;
+}
+
+.company-badge.is-dimmed {
+  opacity: 0.42;
+}
+
+.company-badge.is-dimmed:hover,
+.company-badge.is-dimmed:focus-visible {
+  opacity: 1;
+}
+
+.company-badge__mark {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: rgba(246, 246, 246, 0.94);
+  color: #161616;
+}
+
+.company-badge__monogram {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.company-badge.has-logo .company-badge__monogram {
+  display: none;
+}
+
+.company-badge__logo {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  display: block;
+}
+
+.company-badge__text {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  white-space: nowrap;
+  text-align: left;
+  pointer-events: auto;
+  text-shadow: 0 0 8px var(--bg), 0 0 2px var(--bg);
+}
+
+.company-badge.is-flip .company-badge__text {
+  left: auto;
+  right: calc(100% + 10px);
+  align-items: flex-end;
+  text-align: right;
+}
+
+.company-badge__name {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--overlay-text);
+}
+
+/* The sub line reserves its space and fades in, so revealing it on hover
+   never shifts the badge or the name under the cursor. */
+.company-badge__sub {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  color: var(--text-subtle);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease;
+}
+
+.company-badge:hover .company-badge__sub,
+.company-badge:focus-visible .company-badge__sub,
+.company-badge.is-active .company-badge__sub {
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (max-width: 719px) {
+  .company-badge {
+    width: 44px;
+    height: 44px;
+  }
+
+  .company-badge__mark {
+    width: 34px;
+    height: 34px;
+  }
+
+  .company-badge__logo {
+    width: 21px;
+    height: 21px;
+  }
+
+  .company-badge__monogram {
+    font-size: 12px;
+  }
+
+  .company-badge__text {
+    display: none;
+  }
+}
+
+.achievements-ui__title h1 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.achievements-ui__company {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.achievements-ui__company-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--input-bg);
+  color: var(--text);
+  font-family: 'Oxanium', sans-serif;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.achievements-ui__company-mark img {
+  width: 12px;
+  height: 12px;
+  object-fit: contain;
+  display: block;
+}
+
+.achievements-ui__title .achievements-ui__company-mark {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+}
+
+.achievements-ui__title .achievements-ui__company-mark img {
+  width: 16px;
+  height: 16px;
+}
+
+.achievements-ui__company-mark--lg {
+  width: 38px;
+  height: 38px;
+  font-size: 15px;
+}
+
+.achievements-ui__company-mark--lg img {
+  width: 24px;
+  height: 24px;
+}
+
+.achievements-ui__company-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding-right: 26px;
+}
+
+.achievements-ui__company-head h2 {
+  margin: 0 0 2px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.achievements-ui__company-head .achievements-ui__meta {
+  margin-bottom: 0;
+}
+
+.achievements-ui__outcome-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.achievements-ui__outcome-list li {
+  padding-left: 0;
+  color: var(--text);
+}
+
+.achievements-ui__outcome-list li::before {
+  display: none;
+}
+
+.achievements-ui__outcome-btn {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--text);
+  font-family: 'Oxanium', sans-serif;
+  font-size: 11.5px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.achievements-ui__outcome-btn:hover,
+.achievements-ui__outcome-btn:focus-visible {
+  background: var(--overlay-bg-hover);
+  border-color: var(--accent);
+  outline: none;
+}
+
+.achievements-ui__outcome-title {
+  flex: 1;
+}
+
+.achievements-ui__outcome-metric {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  white-space: nowrap;
+}

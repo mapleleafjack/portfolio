@@ -7,10 +7,11 @@ const EXPERIENCES = [
   { to: '/chingsphere', label: 'I Ching Sphere', short: 'I Ching' },
   { to: '/torus', label: 'Torus', short: 'Torus' },
   { to: '/flyingsaucer', label: 'Flying Saucer', short: 'Saucer' },
+  { to: '/achievements', label: 'Achievements', short: 'Achievements' },
 ];
 
 // The galaxy routes all render Home, whose wordmark is the brand.
-const GALAXY_ROUTES = new Set(['/', '/chingsphere', '/torus', '/flyingsaucer']);
+const GALAXY_ROUTES = new Set(['/', '/chingsphere', '/torus', '/flyingsaucer', '/achievements']);
 
 // Touch taps pause briefly so the scene can rotate the target into view first.
 const TAP_PREVIEW_MS = 550;

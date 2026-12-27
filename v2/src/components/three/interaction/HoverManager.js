@@ -19,14 +19,16 @@ export default class HoverManager {
    * @param {import('./FlyingSaucer').default} saucer
    * @param {import('./ChingSphere').default} [chingSphere]
    * @param {import('./Slime').default} [slime]
+   * @param {import('../scene/AchievementGraph').default} [achievementGraph]
    */
-  constructor(raycaster, cubeField, torusKnot, saucer, chingSphere = null, slime = null) {
+  constructor(raycaster, cubeField, torusKnot, saucer, chingSphere = null, slime = null, achievementGraph = null) {
     this._raycaster = raycaster;
     this._cubeField = cubeField;
     this._torusKnot = torusKnot;
     this._saucer = saucer;
     this._chingSphere = chingSphere;
     this._slime = slime;
+    this._achievementGateway = achievementGraph;
   }
 
   /**
@@ -38,7 +40,7 @@ export default class HoverManager {
    * @param {boolean} isCockpitActive — whether cockpit mode is active
    * @param {string|null} [previewTarget] — key of an object previewed from the nav
    *   ('/chingsphere', '/torus', '/flyingsaucer' or '/slime')
-   * @returns {{ hoveredCube: THREE.Object3D|null, hitTorus: boolean, hitChing: boolean, hitSaucer: boolean, hitSlime: boolean }}
+   * @returns {{ hoveredCube: THREE.Object3D|null, hitTorus: boolean, hitChing: boolean, hitSaucer: boolean, hitSlime: boolean, hitAchievements: boolean }}
    */
   update(pointer, camera, isFocused, isMarkerDragging, isCockpitActive, previewTarget = null) {
     this._raycaster.setFromCamera(pointer, camera);
@@ -46,12 +48,14 @@ export default class HoverManager {
     const saucerTargets = this._saucer.getRayTargets();
     const chingTargets = this._chingSphere ? this._chingSphere.getRayTargets() : [];
     const slimeTargets = this._slime ? this._slime.getRayTargets() : [];
+    const achievementTargets = this._achievementGateway ? this._achievementGateway.getRayTargets() : [];
     const rayTargets = [
       ...visibleCubes,
       ...this._torusKnot.getRayTargets(),
       ...chingTargets,
       ...saucerTargets,
       ...slimeTargets,
+      ...achievementTargets,
     ];
     const intersects = this._raycaster.intersectObjects(rayTargets);
     const firstHit = intersects.length > 0 ? intersects[0].object : null;
@@ -60,7 +64,8 @@ export default class HoverManager {
     const hitChing = this._chingSphere ? this._chingSphere.isHit(firstHit) : false;
     const hitSaucer = firstHit && firstHit.userData && firstHit.userData.isSaucer;
     const hitSlime = this._slime && slimeTargets.includes(firstHit);
-    const hoveredCube = !hitTorus && !hitChing && !hitSaucer && !hitSlime && firstHit
+    const hitAchievements = achievementTargets.includes(firstHit);
+    const hoveredCube = !hitTorus && !hitChing && !hitSaucer && !hitSlime && !hitAchievements && firstHit
       ? firstHit
       : null;
 
@@ -69,11 +74,13 @@ export default class HoverManager {
     const activeChing = (hitChing || previewTarget === '/chingsphere') && !isFocused;
     const activeSaucer = (hitSaucer || previewTarget === '/flyingsaucer') && !isFocused && !isCockpitActive;
     const activeSlime = (hitSlime || previewTarget === '/slime') && !isFocused && !isCockpitActive;
+    const activeAchievements = (hitAchievements || previewTarget === '/achievements') && !isFocused && !isCockpitActive;
 
     this._torusKnot.applyHover(activeTorus);
     if (this._chingSphere) this._chingSphere.applyHover(activeChing);
     this._saucer.applyHover(activeSaucer);
     if (this._slime) this._slime.applyHover(activeSlime);
+    if (this._achievementGateway) this._achievementGateway.applyHover(activeAchievements);
 
     // Cursor management (pointer hits only so a keyboard-focused nav link
     // doesn't change the cursor)
@@ -85,6 +92,8 @@ export default class HoverManager {
       document.body.style.cursor = 'pointer';
     } else if (hitSlime && !isFocused && !isCockpitActive) {
       document.body.style.cursor = 'pointer';
+    } else if (hitAchievements && !isFocused && !isCockpitActive) {
+      document.body.style.cursor = 'pointer';
     } else if (!hitTorus && !hoveredCube) {
       document.body.style.cursor = '';
     }
@@ -95,6 +104,7 @@ export default class HoverManager {
       hitChing: activeChing,
       hitSaucer: activeSaucer,
       hitSlime: activeSlime,
+      hitAchievements: activeAchievements,
     };
   }
 }

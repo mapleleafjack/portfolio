@@ -66,7 +66,7 @@ export const KEY_PROJECTS = [
         detail: {
           subtitle: 'BlackRock / Preqin — AI-Powered Document Extraction',
           role: 'Senior Software Engineer',
-          period: 'Dec 2024 – present',
+          period: 'Dec 2024 – Jun 2026',
           overview: 'Limited Partnership Agreements (LPAs) are dense legal documents that lawyers had to review manually to extract economic terms — management fees, carried interest, waterfalls. Each document took around 6 hours. I built a tool that uses RAG Chains and LLMs to reduce that to about 1 hour.',
           sections: [
             {
@@ -92,7 +92,7 @@ export const KEY_PROJECTS = [
         detail: {
           subtitle: 'BlackRock / Preqin — Fund Term Analysis Platform',
           role: 'Senior Software Engineer',
-          period: 'Dec 2024 – present',
+          period: 'Dec 2024 – Jun 2026',
           overview: 'Migrated the Term Intelligence product from a standalone PowerBI prototype into the main Service Provider platform — turning a temporary internal tool into a polished product for end users.',
           sections: [
             {
@@ -118,7 +118,7 @@ export const KEY_PROJECTS = [
         detail: {
           subtitle: 'BlackRock / Preqin — Distributed Contact Profile System',
           role: 'Senior Software Engineer',
-          period: 'Dec 2024 – present',
+          period: 'Dec 2024 – Jun 2026',
           overview: 'Owned the full contact profile system spanning 6+ services across Python, TypeScript, and C#/.NET — two separate contact databases with no ID mapping, consumed by multiple micro-frontends via Module Federation.',
           sections: [
             {
@@ -133,6 +133,14 @@ export const KEY_PROJECTS = [
             {
               title: 'Investigations & Incident Response',
               content: '17+ documented investigations tracing issues across MFE → GraphQL → REST API → MongoDB/PostgreSQL → SharePoint/Snowflake. Handled the SharePoint OAuth Expiry production incident (~3,300 stuck contacts, credential rotation across 5 environments). Each investigation follows a forensic methodology: observe → hypothesise → isolate → verify independently → document.',
+            },
+            {
+              title: 'Security & Quality',
+              items: [
+                'Led triage of 5 AI-flagged AppSec findings in the .NET contact API — IDOR, data integrity, DbContext concurrency and weak identity claims — submitting fix PRs for the confirmed issues',
+                'Onboarded preqin-pro-contactdata onto Terraform-defined ApplicationPipelines with SonarQube quality gates on pull requests',
+                'Designed a 5-scenario end-to-end test plan for the flagged-contact sync flow, finding and fixing two bugs before release',
+              ],
             },
             {
               title: 'Knowledge Assets Created',
@@ -156,7 +164,7 @@ export const KEY_PROJECTS = [
         detail: {
           subtitle: 'BlackRock / Preqin — AI Development Framework',
           role: 'Senior Software Engineer',
-          period: 'Dec 2024 – present',
+          period: 'Dec 2024 – Jun 2026',
           overview: 'Adapted BlackRock\'s internal AI-assisted development framework (BreadKit) for the Preqin engineering team, which uses Jira/Bitbucket instead of Azure DevOps. Built the Atlassian MCP integration from scratch and published 8+ reusable workflows.',
           sections: [
             {
@@ -187,7 +195,7 @@ export const KEY_PROJECTS = [
       {
         name: 'Housing Repairs SaaS',
         slug: 'housing-repairs',
-        tech: ['React', 'Ruby on Rails', 'GOV.UK'],
+        tech: ['Next.js', 'Python', 'GOV.UK'],
         description: 'First SaaS product for local councils',
         detail: {
           subtitle: 'Made Tech — GOV.UK Housing Repairs Platform',
@@ -348,7 +356,7 @@ export const KEY_PROJECTS = [
     ],
   },
   {
-    company: 'EGC (Freelance)',
+    company: 'EGC',
     clients: ['EGC'],
     projects: [
       {
@@ -359,8 +367,8 @@ export const KEY_PROJECTS = [
         url: 'https://egccore-production.up.railway.app/',
         detail: {
           subtitle: 'European Grading Company — Comic Book Grading Platform',
-          role: 'Sole Developer (Freelance)',
-          period: '2025 – present',
+          role: 'Sole Developer',
+          period: 'Jun 2026 – Nov 2026',
           liveUrl: 'https://egccore-production.up.railway.app/',
           overview: 'EGC is a comic book grading company that was running their entire operation — intake, grading, invoicing, tracking — through Excel spreadsheets. I was brought in to understand their data flow end-to-end and build a complete software solution from scratch.',
           sections: [

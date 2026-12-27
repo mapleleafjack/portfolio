@@ -824,9 +824,24 @@ body.cockpit-active {
               0 0 12px rgba(240, 200, 48, 0.4);
 }
 
+.label-3d-text-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .label-3d-text {
   display: inline-block;
   line-height: 1;
+}
+
+.label-3d-sub {
+  display: inline-block;
+  font-size: 0.76em;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  opacity: 0.68;
+  line-height: 1.1;
 }
 
 /* Appear animation — slides text up + fades in as the line draws */

@@ -43,6 +43,12 @@ const LABEL_DEFS = [
     offsetY: -0.40,
     dotColor: 0x7dffb0,
   },
+  {
+    key: 'achievements',
+    name: 'Achievements',
+    offsetY: -0.40,
+    dotColor: null,
+  },
 ];
 
 // ── Small shared geometries ─────────────────────────────
@@ -57,7 +63,7 @@ const LINE_MAT = new THREE.LineBasicMaterial({
 });
 
 // ── CSS label HTML (created once, cloned per label) ─────
-function buildLabelHTML(name) {
+function buildLabelHTML(name, sub = '') {
   const container = document.createElement('div');
   container.className = 'label-3d';
 
@@ -65,11 +71,22 @@ function buildLabelHTML(name) {
   dot.className = 'label-3d-dot';
   container.appendChild(dot);
 
+  const textWrap = document.createElement('span');
+  textWrap.className = 'label-3d-text-wrap';
+
   const text = document.createElement('span');
   text.className = 'label-3d-text';
   text.textContent = name;
-  container.appendChild(text);
+  textWrap.appendChild(text);
 
+  if (sub) {
+    const subEl = document.createElement('span');
+    subEl.className = 'label-3d-sub';
+    subEl.textContent = sub;
+    textWrap.appendChild(subEl);
+  }
+
+  container.appendChild(textWrap);
   return container;
 }
 
@@ -92,8 +109,9 @@ export default class LabelManager {
    * @param {THREE.Camera} camera — the main perspective camera
    * @param {import('./ChingSphere').default} [chingSphere]
    * @param {import('./Slime').default} [slime]
+   * @param {import('../scene/AchievementGraph').default} [achievementGraph]
    */
-  constructor(torusKnot, saucer, mainScene, camera, chingSphere = null, slime = null) {
+  constructor(torusKnot, saucer, mainScene, camera, chingSphere = null, slime = null, achievementGraph = null) {
     this._torusKnot = torusKnot;
     this._saucer = saucer;
     this._mainScene = mainScene;
@@ -108,6 +126,7 @@ export default class LabelManager {
       ching: chingSphere,
       saucer,
       slime,
+      achievements: achievementGraph,
     };
 
     // ── Per-label runtime state ───────────────────────
@@ -163,7 +182,7 @@ export default class LabelManager {
     this._mainScene.add(dot);
 
     // ── CSS label ─────────────────────────────────────
-    const el = buildLabelHTML(def.name);
+    const el = buildLabelHTML(def.name, def.sub);
     const cssObj = new CSS2DObject(el);
     cssObj.visible = false;
     el.style.opacity = '0';
@@ -215,10 +234,12 @@ export default class LabelManager {
       ching: hoverState.hitChing,
       saucer: hoverState.hitSaucer,
       slime: hoverState.hitSlime,
+      achievements: hoverState.hitAchievements,
     };
+    const activeKeys = hoverState.activeKeys || null;
 
     for (const [key, label] of this._labels) {
-      const hovered = hoverMap[key] && !hideAll;
+      const hovered = !hideAll && (activeKeys ? activeKeys.has(key) : Boolean(hoverMap[key]));
       this._updateLabelState(label, hovered, dt);
       this._updateLabelGeometry(label, key, dt);
     }
@@ -319,8 +340,9 @@ export default class LabelManager {
     // ── L-shape points ───────────────────────────────
     //   anchor → horizontal nudge → vertical drop → label
     const anchor  = worldPos.clone();
-    const corner  = new THREE.Vector3(worldPos.x + H_OFFSET, worldPos.y, worldPos.z);
-    const labelPt = new THREE.Vector3(worldPos.x + H_OFFSET, worldPos.y + def.offsetY, worldPos.z);
+    const hOffset = def.hOffset ?? H_OFFSET;
+    const corner  = new THREE.Vector3(worldPos.x + hOffset, worldPos.y, worldPos.z);
+    const labelPt = new THREE.Vector3(worldPos.x + hOffset, worldPos.y + def.offsetY, worldPos.z);
 
     // ── Appear progress (0 → 1, only during APPEARING) ──
     let drawT = 1; // default: fully drawn
@@ -429,6 +451,40 @@ export default class LabelManager {
   }
 
   /**
+   * Register an additional label target (dynamically created scene objects).
+   * @param {string} key
+   * @param {{ group: THREE.Object3D }} object — anchor (its `group` supplies world position)
+   * @param {{ name: string, sub?: string, offsetY?: number, hOffset?: number, dotColor?: number|null }} def
+   */
+  register(key, object, def = {}) {
+    if (this._labels.has(key)) this.unregister(key);
+    this._objects[key] = object;
+    this._buildLabel({
+      key,
+      name: def.name || key,
+      sub: def.sub || '',
+      offsetY: def.offsetY ?? -0.4,
+      hOffset: def.hOffset,
+      dotColor: def.dotColor ?? null,
+    });
+  }
+
+  /** Remove a dynamically registered label. */
+  unregister(key) {
+    const label = this._labels.get(key);
+    if (!label) return;
+    this._mainScene.remove(label.line);
+    this._mainScene.remove(label.dot);
+    this._cssScene.remove(label.cssObj);
+    label.cssEl.remove();
+    label.line.geometry.dispose();
+    label.lineMat.dispose();
+    label.dotMat.dispose();
+    this._labels.delete(key);
+    delete this._objects[key];
+  }
+
+  /**
    * Immediately hide all labels (no fade-out).
    * Called when an object is clicked (torus zoom, cockpit entry).
    */
@@ -449,19 +505,9 @@ export default class LabelManager {
 
   /** Clean up all resources. */
   dispose() {
-    for (const [, label] of this._labels) {
-      // Remove from scenes
-      this._mainScene.remove(label.line);
-      this._mainScene.remove(label.dot);
-      this._cssScene.remove(label.cssObj);
-
-      // Dispose geometries & materials
-      label.line.geometry.dispose();
-      label.lineMat.dispose();
-      // DOT_GEO and DOT_MAT are shared — don't dispose here
-      // (they'll be garbage-collected when the module unloads)
+    for (const key of [...this._labels.keys()]) {
+      this.unregister(key);
     }
-    this._labels.clear();
     if (this._themeCleanup) {
       this._themeCleanup();
       this._themeCleanup = null;

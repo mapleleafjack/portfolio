@@ -7,7 +7,9 @@ import ColorShift from './components/ui/ColorShift';
 import TorusInfoPanel from './components/ui/TorusInfoPanel';
 import TorusControlsPanel from './components/ui/TorusControlsPanel';
 import ChingSphereUI from './components/ui/ChingSphereUI';
+import AchievementsUI from './components/ui/AchievementsUI';
 import { chingStore, chingActions } from './components/three/chingsphere/chingSphereStore';
+import { ACHIEVEMENTS, ACHIEVEMENT_COMPANIES } from './data/achievements';
 import { TorusProvider, useTorus } from './context/TorusContext';
 import { ThemeProvider } from './context/ThemeContext';
 
@@ -58,6 +60,64 @@ function AppContent() {
   const enterSaucerCockpit = useCallback(() => navigate('/flyingsaucer'), [navigate]);
   const exitSaucerCockpit = useCallback(() => navigate('/'), [navigate]);
 
+  // ── Achievements mode is addressable at /achievements ──
+  const achievementsFocused = pathname === '/achievements';
+  const [achievementTheme, setAchievementTheme] = useState(null);
+  const [achievementCompany, setAchievementCompany] = useState(null);
+  const [achievementSelected, setAchievementSelected] = useState(null);
+  const [achievementView, setAchievementView] = useState('graph');
+
+  useEffect(() => {
+    if (!achievementsFocused) {
+      setAchievementTheme(null);
+      setAchievementCompany(null);
+      setAchievementSelected(null);
+      setAchievementView('graph');
+    }
+  }, [achievementsFocused]);
+
+  const openAchievements = useCallback(() => navigate('/achievements'), [navigate]);
+  const closeAchievements = useCallback(() => navigate('/'), [navigate]);
+  const handleAchievementThemeSelect = useCallback((themeId) => {
+    setAchievementTheme(themeId);
+    setAchievementCompany(null);
+    setAchievementSelected(null);
+  }, []);
+  const handleAchievementCompanySelect = useCallback((companyId) => {
+    setAchievementTheme(null);
+    setAchievementSelected(null);
+    setAchievementCompany((current) => (current === companyId ? null : companyId));
+  }, []);
+  const handleAchievementSelect = useCallback((achievementId) => {
+    setAchievementSelected(achievementId);
+    setAchievementCompany((current) => {
+      if (!current) return current;
+      const achievement = ACHIEVEMENTS.find((item) => item.id === achievementId);
+      const company = ACHIEVEMENT_COMPANIES.find((item) => item.id === current);
+      if (company && achievement && achievement.company !== company.name) return null;
+      return current;
+    });
+  }, []);
+  const handleAchievementBack = useCallback(() => {
+    if (achievementSelected) {
+      setAchievementSelected(null);
+      return;
+    }
+    if (achievementCompany) {
+      setAchievementCompany(null);
+      return;
+    }
+    if (achievementTheme) setAchievementTheme(null);
+  }, [achievementSelected, achievementCompany, achievementTheme]);
+  const handleAchievementBackToThemes = useCallback(() => {
+    setAchievementTheme(null);
+    setAchievementCompany(null);
+    setAchievementSelected(null);
+  }, []);
+  const handleAchievementClearSelection = useCallback(() => {
+    setAchievementSelected(null);
+  }, []);
+
   // ── Home/logo click: return to galaxy view ──────
   const handleHomeClick = useCallback(() => {
     if (window.location.pathname !== '/') {
@@ -65,26 +125,34 @@ function AppContent() {
     }
   }, [navigate]);
 
-  // ── ESC key to exit torus focus / ching sphere explore ──────
+  // ── ESC key to exit torus focus / ching sphere explore / achievements ──────
   useEffect(() => {
-    if (!torusFocused && !chingFocused) return;
+    if (!torusFocused && !chingFocused && !achievementsFocused) return;
     const onKey = (e) => {
       if (e.key !== 'Escape') return;
       if (torusFocused) {
         closeTorus();
         return;
       }
-      // Ching sphere Esc order:
-      // cancel pick → clear selection → unlock level → leave explore.
-      const state = chingStore.getState();
-      if (state.pickTarget) chingStore.dispatch(chingActions.cancelPickTarget());
-      else if (state.selectedId != null) chingStore.dispatch(chingActions.clearSelection());
-      else if (state.levelLock != null) chingStore.dispatch(chingActions.setLevelLock(null));
-      else closeChingSphere();
+      if (chingFocused) {
+        // Ching sphere Esc order:
+        // cancel pick → clear selection → unlock level → leave explore.
+        const state = chingStore.getState();
+        if (state.pickTarget) chingStore.dispatch(chingActions.cancelPickTarget());
+        else if (state.selectedId != null) chingStore.dispatch(chingActions.clearSelection());
+        else if (state.levelLock != null) chingStore.dispatch(chingActions.setLevelLock(null));
+        else closeChingSphere();
+        return;
+      }
+      // Achievements Esc order: detail card → company → theme → galaxy.
+      if (achievementSelected) setAchievementSelected(null);
+      else if (achievementCompany) setAchievementCompany(null);
+      else if (achievementTheme) setAchievementTheme(null);
+      else closeAchievements();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [torusFocused, closeTorus, chingFocused, closeChingSphere]);
+  }, [torusFocused, closeTorus, chingFocused, closeChingSphere, achievementsFocused, achievementSelected, achievementCompany, achievementTheme, closeAchievements]);
 
   // ── Engine state sync callback ──────────────────────
   const handleEngineStateChange = useCallback((engineState) => {
@@ -112,6 +180,16 @@ function AppContent() {
           saucerFocused={saucerFocused}
           onSaucerEnter={enterSaucerCockpit}
           onSaucerExit={exitSaucerCockpit}
+          achievementsFocused={achievementsFocused}
+          onAchievementsClick={openAchievements}
+          achievementTheme={achievementTheme}
+          achievementCompany={achievementCompany}
+          achievementSelected={achievementSelected}
+          achievementView={achievementView}
+          onAchievementThemeSelect={handleAchievementThemeSelect}
+          onAchievementCompanySelect={handleAchievementCompanySelect}
+          onAchievementSelect={handleAchievementSelect}
+          onAchievementBack={handleAchievementBack}
           previewTarget={previewTarget}
         />
       </Suspense>
@@ -119,16 +197,16 @@ function AppContent() {
       <div style={{
         position: 'fixed', inset: 0, zIndex: 0,
         background: 'radial-gradient(ellipse at center, var(--vignette-from) 0%, var(--vignette-to) 70%)',
-        opacity: (torusFocused || chingFocused) ? 1 : 0,
+        opacity: (torusFocused || chingFocused || achievementsFocused) ? 1 : 0,
         transition: 'opacity 0.35s',
         pointerEvents: 'none',
       }} />
 
       <CursorTrail />
       <div style={{
-        opacity: (torusFocused || chingFocused || saucerFocused) ? 0 : 1,
+        opacity: (torusFocused || chingFocused || saucerFocused || achievementsFocused) ? 0 : 1,
         transition: 'opacity 0.35s',
-        pointerEvents: (torusFocused || chingFocused || saucerFocused) ? 'none' : 'auto',
+        pointerEvents: (torusFocused || chingFocused || saucerFocused || achievementsFocused) ? 'none' : 'auto',
       }}>
         <Nav onHomeClick={handleHomeClick} onPreview={setPreviewTarget} />
       </div>
@@ -195,10 +273,25 @@ function AppContent() {
       {/* ── I Ching Sphere Explore Overlay ────────────── */}
       {chingFocused && <ChingSphereUI onClose={closeChingSphere} />}
 
+      {/* ── Achievements Overlay ──────────────────────── */}
+      {achievementsFocused && (
+        <AchievementsUI
+          themeId={achievementTheme}
+          companyId={achievementCompany}
+          selectedId={achievementSelected}
+          view={achievementView}
+          onViewChange={setAchievementView}
+          onBackToGalaxy={closeAchievements}
+          onBackToThemes={handleAchievementBackToThemes}
+          onAchievementSelect={handleAchievementSelect}
+          onClearSelection={handleAchievementClearSelection}
+        />
+      )}
+
       <div style={{
-        opacity: (torusFocused || chingFocused || saucerFocused) ? 0 : 1,
+        opacity: (torusFocused || chingFocused || saucerFocused || achievementsFocused) ? 0 : 1,
         transition: 'opacity 0.35s',
-        pointerEvents: (torusFocused || chingFocused || saucerFocused) ? 'none' : 'auto',
+        pointerEvents: (torusFocused || chingFocused || saucerFocused || achievementsFocused) ? 'none' : 'auto',
       }}>
         <Suspense fallback={null}>
         <Routes>
@@ -206,6 +299,7 @@ function AppContent() {
         <Route path="/chingsphere" element={<PageWrapper><Home /></PageWrapper>} />
         <Route path="/torus" element={<PageWrapper><Home /></PageWrapper>} />
         <Route path="/flyingsaucer" element={<PageWrapper><Home /></PageWrapper>} />
+        <Route path="/achievements" element={<PageWrapper><Home /></PageWrapper>} />
         <Route path="/work" element={<main className="max-w-5xl mx-auto px-6 py-8 sm:py-12"><PageWrapper><Work /></PageWrapper></main>} />
         <Route path="/work/:slug" element={<main className="max-w-5xl mx-auto px-6 py-8 sm:py-12"><PageWrapper><Project /></PageWrapper></main>} />
         <Route path="/about" element={<main className="max-w-5xl mx-auto px-6 py-8 sm:py-12"><PageWrapper><About /></PageWrapper></main>} />

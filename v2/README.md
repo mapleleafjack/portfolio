@@ -33,21 +33,26 @@ src/
 │   │   ├── ColorShift.jsx
 │   │   ├── TorusInfoPanel.jsx
 │   │   ├── TorusControlsPanel.jsx
-│   │   └── ChingSphereUI.jsx  # I Ching Sphere explore overlay
+│   │   ├── ChingSphereUI.jsx  # I Ching Sphere explore overlay
+│   │   └── AchievementsUI.jsx # Achievements overlay (controls + detail card)
 │   └── three/              # Three.js scene modules
 │       ├── shared.js        # Colour & theme utilities
 │       ├── torus/           # Torus knot scene object (core in src/torus)
 │       ├── chingsphere/     # I Ching Sphere scene object (core in src/chingsphere)
-│       ├── scene/           # Scene objects (cubes, saucer, etc.)
-│       └── interaction/     # Hover, labels, zoom
+│       ├── scene/           # Scene objects (cubes, saucer, slime, achievements)
+│       └── interaction/     # Hover, labels, company badges, zoom
 ├── styles/
-│   └── chingSphere.css      # Scoped I Ching Sphere overlay styles
+│   ├── chingSphere.css      # Scoped I Ching Sphere overlay styles
+│   └── achievements.css     # Scoped Achievements overlay styles
 └── data/                   # Static data
     ├── index.js             # Portfolio content (projects, brands, etc.)
+    ├── achievements.js      # Themes, companies, skills/notions and highlights (Obsidian vault + KEY_PROJECTS)
     └── colors.json          # Colour palette
 ```
 
 The I Ching Sphere core lives in [`src/chingsphere/`](./src/chingsphere/README.md); the galaxy scene and the explore overlay import its pure model/state/adapters directly and the explore view opens at `/chingsphere` (click the floating sphere in the galaxy or follow the direct link). The torus knot core lives in [`src/torus/`](./src/torus/README.md) (presets, pure geometry, reducer/store; `TorusContext` bridges the store into React) and its explorer opens at `/torus`. The flying saucer cockpit is likewise addressable at `/flyingsaucer`.
+
+The achievements mode at `/achievements` is an in-scene 3D knowledge graph: the tilted polyhedron preview (or the nav link) zooms into a graph distributed through 3D space inside a faceted icosahedron shell — a multidimensional polygon that reads distinctly from any orbit angle. Themes, achievements and skill/notion concepts are nodes in 3D volume; edges connect theme hubs to achievements, achievements to the skills/notions they use, and achievements to related work (curated pairs, shared-project highlights and shared skills/notions). A nested inner icosahedron and radial struts form the polyhedral grid, and each theme's constellation is wrapped in a 3D convex hull when focused. The remaining 7 polyhedron vertices carry large company logo badges (favicon logos reused from `BRANDS`) — the top of the visual hierarchy. Hovering or focusing a company traces its outcomes with tethers and opens a company card (period, role, themes, outcome list and site link); `CompanyBadgeLayer.js` renders the badges as accessible CSS2D buttons. Hover any node to trace its links, click a theme to focus its constellation, click a star for the extended detail card (or a link to the full project write-up where one exists); `Esc` steps back through detail → company → theme → galaxy. A Graph / Constellations switch swaps between an Obsidian-style 3D force-directed layout and a 3D star-chart layout of the same graph. The graph is built in `src/components/three/scene/AchievementGraph.js` from the deterministic layouts in `achievementGraphLayout.js`.
 
 ## Scripts
 
@@ -55,7 +60,7 @@ The I Ching Sphere core lives in [`src/chingsphere/`](./src/chingsphere/README.m
 - `npm run build` — Production build
 - `npm run preview` — Preview production build
 - `npm run lint` — Lint with ESLint
-- `npm test` — Run the chingsphere and torus core tests
+- `npm test` — Run the chingsphere, torus, achievements data and achievement graph layout tests
 
 ## Site metadata
 

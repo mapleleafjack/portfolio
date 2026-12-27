@@ -18,33 +18,54 @@ import SceneCamera from './three/scene/SceneCamera';
 import GalaxyManager from './three/scene/GalaxyEffect';
 import FlyingSaucer from './three/scene/FlyingSaucer';
 import Slime from './three/scene/Slime';
+import AchievementGraph, {
+  themeLabelKey,
+  achievementLabelKey,
+  conceptLabelKey,
+  GRAPH_RADIUS as ACHIEVEMENT_GRAPH_RADIUS,
+} from './three/scene/AchievementGraph';
+import { ACHIEVEMENT_COMPANIES, ACHIEVEMENT_GROUPS, ACHIEVEMENTS, ACHIEVEMENT_SKILLS } from '../data/achievements';
 import CockpitController from './three/scene/CockpitController';
 import ZoomTransition from './three/interaction/ZoomTransition';
 import HoverManager from './three/interaction/HoverManager';
 import LabelManager from './three/interaction/LabelManager';
+import CompanyBadgeLayer from './three/interaction/CompanyBadgeLayer';
 import useThreeScene from '../hooks/useThreeScene';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion';
 import { WORLD_RADIUS } from '../chingsphere/view/theme.js';
 
-// Canonical explore-camera direction for the I Ching Sphere — opens on a 3/4 view.
+// Canonical explore-camera directions — open on a 3/4 view.
 const CHING_CAMERA_DIR = new THREE.Vector3(10.4, 6.8, 14.6).normalize();
+const ACHIEVEMENT_CAMERA_DIR = new THREE.Vector3(3.4, 2.7, 8.2).normalize();
+// Keep the flat graph within a comfortable tilt (camera never goes edge-on).
+const ACHIEVEMENT_POLAR_MIN = 0.2;
+const ACHIEVEMENT_POLAR_MAX = Math.PI - 0.2;
 
 // The explore sphere renders at EXPLORE_SCALE × the model sphere radius.
 const CHING_EXPLORE_RADIUS = WORLD_RADIUS * EXPLORE_SCALE;
 
-// Sphere framing: centred in the viewport and filling 80% of its smaller dimension.
+// Explore-stage framing: centred in the viewport and filling 80% of its
+// smaller dimension.
 function measureChingStage() {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   return { vw, vh, cx: vw / 2, cy: vh / 2, radius: Math.min(vw, vh) * 0.4 };
 }
 
-// Camera distance at which the explore sphere projects to the stage's radius
-// for the given vertical field of view.
-function chingFitDistance(stage, fov) {
+// Camera distance at which a sphere of the given radius projects to the
+// stage's radius for the given vertical field of view.
+function fitDistance(exploreRadius, stage, fov) {
   const tanHalfFov = Math.tan((fov * Math.PI) / 360);
   const tanAlpha = (stage.radius / (stage.vh / 2)) * tanHalfFov;
-  return CHING_EXPLORE_RADIUS / Math.sin(Math.atan(tanAlpha));
+  return exploreRadius / Math.sin(Math.atan(tanAlpha));
+}
+
+function chingFitDistance(stage, fov) {
+  return fitDistance(CHING_EXPLORE_RADIUS, stage, fov);
+}
+
+function achievementFitDistance(stage, fov) {
+  return fitDistance(ACHIEVEMENT_GRAPH_RADIUS, stage, fov);
 }
 
 /**
@@ -71,6 +92,16 @@ export default function ThreeBackground({
   saucerFocused = false,
   onSaucerEnter = null,
   onSaucerExit = null,
+  achievementsFocused = false,
+  onAchievementsClick = null,
+  achievementTheme = null,
+  achievementCompany = null,
+  achievementSelected = null,
+  achievementView = 'graph',
+  onAchievementThemeSelect = null,
+  onAchievementCompanySelect = null,
+  onAchievementSelect = null,
+  onAchievementBack = null,
   previewTarget = null,
 }) {
   const containerRef = useRef(null);
@@ -92,6 +123,16 @@ export default function ThreeBackground({
   const saucerFocusedRef = useRef(saucerFocused);
   const onSaucerEnterRef = useRef(onSaucerEnter);
   const onSaucerExitRef = useRef(onSaucerExit);
+  const achievementsFocusedRef = useRef(achievementsFocused);
+  const onAchievementsClickRef = useRef(onAchievementsClick);
+  const achievementThemeRef = useRef(achievementTheme);
+  const achievementCompanyRef = useRef(achievementCompany);
+  const achievementSelectedRef = useRef(achievementSelected);
+  const onAchievementThemeSelectRef = useRef(onAchievementThemeSelect);
+  const onAchievementCompanySelectRef = useRef(onAchievementCompanySelect);
+  const onAchievementSelectRef = useRef(onAchievementSelect);
+  const onAchievementBackRef = useRef(onAchievementBack);
+  const achievementViewRef = useRef(achievementView);
   const previewTargetRef = useRef(previewTarget);
 
   if (onTorusClickRef.current !== onTorusClick) onTorusClickRef.current = onTorusClick;
@@ -103,6 +144,16 @@ export default function ThreeBackground({
   saucerFocusedRef.current = saucerFocused;
   onSaucerEnterRef.current = onSaucerEnter;
   onSaucerExitRef.current = onSaucerExit;
+  achievementsFocusedRef.current = achievementsFocused;
+  onAchievementsClickRef.current = onAchievementsClick;
+  achievementThemeRef.current = achievementTheme;
+  achievementCompanyRef.current = achievementCompany;
+  achievementSelectedRef.current = achievementSelected;
+  onAchievementThemeSelectRef.current = onAchievementThemeSelect;
+  onAchievementCompanySelectRef.current = onAchievementCompanySelect;
+  onAchievementSelectRef.current = onAchievementSelect;
+  onAchievementBackRef.current = onAchievementBack;
+  achievementViewRef.current = achievementView;
   previewTargetRef.current = previewTarget;
 
   useEffect(() => {
@@ -142,11 +193,13 @@ export default function ThreeBackground({
     const galaxyManager = new GalaxyManager(galaxyGroup);
     const saucer = new FlyingSaucer(galaxyGroup, cubeField.getCubes(), galaxyManager);
     const slime = new Slime(galaxyGroup);
+    const achievementGraph = new AchievementGraph(sceneGroup, camera);
     const previewObjects = {
       '/chingsphere': chingSphere.group,
       '/torus': torusKnot.group,
       '/flyingsaucer': saucer.group,
       '/slime': slime.group,
+      '/achievements': achievementGraph.group,
     };
 
     // ── Theme-aware scene background + bloom params ─────
@@ -227,7 +280,7 @@ export default function ThreeBackground({
     });
     chingSphere.applyState(_chingVm, _chingState);
 
-    window.__chingDebug = { chingSphere, orbitControls, camera, sceneGroup, getSceneCamera: () => sceneCamera };
+    window.__chingDebug = { chingSphere, achievementGraph, orbitControls, camera, sceneGroup, getSceneCamera: () => sceneCamera };
     chingController.resetCamera = () => {
       if (!chingFocusedRef.current) return;
       const center = chingSphere.getWorldPosition();
@@ -236,8 +289,46 @@ export default function ThreeBackground({
       orbitControls.update();
     };
 
-    const hoverManager = new HoverManager(raycaster, cubeField, torusKnot, saucer, chingSphere, slime);
-    const labelManager = new LabelManager(torusKnot, saucer, scene, camera, chingSphere, slime);
+    const hoverManager = new HoverManager(raycaster, cubeField, torusKnot, saucer, chingSphere, slime, achievementGraph);
+    const labelManager = new LabelManager(torusKnot, saucer, scene, camera, chingSphere, slime, achievementGraph);
+
+    // Register labels for the achievement graph nodes.
+    const themeLabelKeys = ACHIEVEMENT_GROUPS.map((group) => themeLabelKey(group.id));
+    for (const group of ACHIEVEMENT_GROUPS) {
+      const node = achievementGraph.getThemeNode(group.id);
+      if (!node) continue;
+      labelManager.register(themeLabelKey(group.id), { group: node }, {
+        name: group.name,
+        sub: `${group.achievements.length} achievement${group.achievements.length === 1 ? '' : 's'}`,
+        offsetY: -0.44,
+        hOffset: 0,
+      });
+    }
+    for (const achievement of ACHIEVEMENTS) {
+      const node = achievementGraph.getAchievementNode(achievement.id);
+      if (!node) continue;
+      labelManager.register(achievementLabelKey(achievement.id), { group: node }, {
+        name: achievement.title,
+        sub: achievement.metric,
+        offsetY: -0.3,
+        hOffset: 0,
+      });
+    }
+    for (const concept of ACHIEVEMENT_SKILLS) {
+      const node = achievementGraph.getConceptNode(concept.id);
+      if (!node) continue;
+      labelManager.register(conceptLabelKey(concept.id), { group: node }, {
+        name: concept.name,
+        sub: concept.kind === 'skill' ? 'skill' : 'notion',
+        offsetY: -0.26,
+        hOffset: 0,
+      });
+    }
+
+    const companyBadges = new CompanyBadgeLayer(ACHIEVEMENT_COMPANIES, achievementGraph, {
+      onSelect: (companyId) => onAchievementCompanySelectRef.current?.(companyId),
+    });
+    if (window.__chingDebug) window.__chingDebug.companyBadges = companyBadges;
 
     // ── Wire cockpit callbacks ──────────────────────────
     cockpit.setOnRequestExit(() => onSaucerExitRef.current?.());
@@ -249,6 +340,8 @@ export default function ThreeBackground({
     // ── Click / marker-drag handling ────────────────────
     let _markerDragging = false;
     let _chingPointerDown = null;
+    let _achievementPointerDown = null;
+    let _pointerOverAchievementUI = false;
     let _orbiting = false;
 
     const _rayAt = (e) => {
@@ -264,6 +357,14 @@ export default function ThreeBackground({
         if (!cockpit.isMobile && document.pointerLockElement !== renderer.domElement) {
           renderer.domElement.requestPointerLock();
         }
+        return true;
+      }
+
+      if (achievementsFocusedRef.current) {
+        if (e.button !== 0) return true;
+        // Overlay UI (back button, detail card) and company badges own their clicks.
+        if (e.target?.closest?.('.achievements-ui') || e.target?.closest?.('.company-badge')) return true;
+        _achievementPointerDown = { x: e.clientX, y: e.clientY };
         return true;
       }
 
@@ -300,6 +401,16 @@ export default function ThreeBackground({
     // can orbit without accidentally opening whatever was under the cursor.
     const handlePreviewClick = (e) => {
       _rayAt(e);
+
+      const previewTargets = achievementGraph.getRayTargets();
+      const previewHits = previewTargets.length > 0 ? raycaster.intersectObjects(previewTargets) : [];
+      if (previewHits.length > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        labelManager.dismissAll();
+        onAchievementsClickRef.current?.();
+        return;
+      }
 
       const slimeTargets = slime.getRayTargets();
       const slimeHits = slimeTargets.length > 0 ? raycaster.intersectObjects(slimeTargets) : [];
@@ -351,6 +462,9 @@ export default function ThreeBackground({
 
     // ── Marker drag pointer handlers ────────────────────
     const handlePointerMove = (e) => {
+      _pointerOverAchievementUI = Boolean(
+        e.target?.closest?.('.achievements-ui') || e.target?.closest?.('.company-badge'),
+      );
       if (!_markerDragging) return;
       const mx = (e.clientX / window.innerWidth) * 2 - 1;
       const my = -(e.clientY / window.innerHeight) * 2 + 1;
@@ -364,6 +478,25 @@ export default function ThreeBackground({
     };
 
     const handlePointerUp = (e) => {
+      if (_achievementPointerDown) {
+        const down = _achievementPointerDown;
+        _achievementPointerDown = null;
+        if (achievementsFocusedRef.current && e) {
+          const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+          if (moved <= 6) {
+            _rayAt(e);
+            const targets = achievementGraph.getRayTargets();
+            const hits = targets.length > 0 ? raycaster.intersectObjects(targets) : [];
+            if (hits.length > 0) {
+              const { achievementStageType, id } = hits[0].object.userData || {};
+              if (achievementStageType === 'theme') onAchievementThemeSelectRef.current?.(id);
+              else if (achievementStageType === 'achievement') onAchievementSelectRef.current?.(id);
+            } else {
+              onAchievementBackRef.current?.();
+            }
+          }
+        }
+      }
       if (_chingPointerDown) {
         const down = _chingPointerDown;
         _chingPointerDown = null;
@@ -414,15 +547,34 @@ export default function ThreeBackground({
     let prevParams = { ..._initialParams };
     const _initialFocused = torusFocusedRef.current;
     const _initialChingFocused = chingFocusedRef.current;
+    const _initialAchievementsFocused = achievementsFocusedRef.current;
     let _wasFocused = _initialFocused;
     let _wasChingFocused = _initialChingFocused;
+    let _wasAchievementsFocused = _initialAchievementsFocused;
+    let _wasAchievementTheme = achievementThemeRef.current;
     let _wasChing2d = false;
     let _chingZoomDone = _initialChingFocused;
     let _lastChingCursor = '';
 
-    // Deep links (/torus, /chingsphere) open straight into the settled explore
-    // view — the zoom transition only plays when arriving from the galaxy.
-    if (_initialChingFocused) {
+    // Deep links (/torus, /chingsphere, /achievements) open straight into the
+    // settled view — the transition only plays when arriving from the galaxy.
+    if (_initialAchievementsFocused) {
+      achievementGraph.setMode('explore', { instant: true });
+      camera.position
+        .copy(ACHIEVEMENT_CAMERA_DIR)
+        .multiplyScalar(achievementFitDistance(measureChingStage(), camera.fov));
+      orbitControls.target.set(0, 0, 0);
+      zoomTransition.smoothLookTarget.set(0, 0, 0);
+      orbitControls.minDistance = 2.8;
+      orbitControls.maxDistance = 14;
+      orbitControls.minPolarAngle = ACHIEVEMENT_POLAR_MIN;
+      orbitControls.maxPolarAngle = ACHIEVEMENT_POLAR_MAX;
+      orbitControls.enabled = true;
+      orbitControls.update();
+      sceneCamera.resetRotation();
+      sceneGroup.rotation.set(0, 0, 0);
+      renderer.domElement.style.pointerEvents = 'auto';
+    } else if (_initialChingFocused) {
       chingSphere.setMode('explore', { instant: true });
       const center = chingSphere.getWorldPosition();
       camera.position.copy(center).addScaledVector(
@@ -460,12 +612,17 @@ export default function ThreeBackground({
       const chingFocused = chingFocusedRef.current;
       const ching2d = chingFocused && _chingState.viewMode === '2d';
       const saucerFoc = saucerFocusedRef.current;
+      const achievementsFocused = achievementsFocusedRef.current;
+      const achievementThemeId = achievementThemeRef.current;
+      const achievementCompanyId = achievementCompanyRef.current;
+      const achievementSelectedId = achievementSelectedRef.current;
       const reducedMotion = reducedMotionRef.current;
-      const ambientPaused = reducedMotion && !focused && !chingFocused && !cockpit.isActive;
+      const ambientPaused = reducedMotion && !focused && !chingFocused && !achievementsFocused && !cockpit.isActive;
       const zoomingOut = zoomTransition.isExiting;
 
-      // Exploring the I Ching Sphere hides the floating galaxy behind a plain backdrop.
-      galaxyGroup.visible = !chingFocused;
+      // Exploring the I Ching Sphere or Achievements hides the floating galaxy
+      // behind a plain backdrop; the achievement sphere takes the stage instead.
+      galaxyGroup.visible = !chingFocused && !achievementsFocused;
 
       // ── Cockpit mode transition ───────────────────
       if (saucerFoc !== cockpit.isActive) {
@@ -555,6 +712,8 @@ export default function ThreeBackground({
           orbitControls.autoRotate = false;
           orbitControls.minDistance = 2.8;
           orbitControls.maxDistance = 12;
+          orbitControls.minPolarAngle = 0;
+          orbitControls.maxPolarAngle = Math.PI;
           renderer.domElement.style.pointerEvents = cockpit.isActive ? 'auto' : 'none';
           renderer.domElement.style.cursor = '';
           _lastChingCursor = '';
@@ -591,6 +750,48 @@ export default function ThreeBackground({
             );
           }
         }
+      }
+
+      // ── Achievements focus transition ─────────────
+      if (achievementsFocused !== _wasAchievementsFocused) {
+        _wasAchievementsFocused = achievementsFocused;
+        achievementGraph.setMode(achievementsFocused ? 'explore' : 'preview');
+        if (achievementsFocused) {
+          orbitControls.enabled = false;
+          orbitControls.autoRotate = false;
+          orbitControls.minDistance = 2.8;
+          orbitControls.maxDistance = 14;
+          orbitControls.minPolarAngle = ACHIEVEMENT_POLAR_MIN;
+          orbitControls.maxPolarAngle = ACHIEVEMENT_POLAR_MAX;
+          zoomTransition.smoothLookTarget.copy(achievementGraph.getWorldPosition());
+          zoomTransition.startZoomIn(
+            camera.position,
+            achievementGraph.getWorldPosition(),
+            ACHIEVEMENT_CAMERA_DIR,
+            achievementFitDistance(measureChingStage(), camera.fov),
+          );
+          sceneCamera.resetRotation();
+          renderer.domElement.style.pointerEvents = 'auto';
+          labelManager.dismissAll();
+        } else {
+          orbitControls.enabled = false;
+          orbitControls.autoRotate = false;
+          orbitControls.minDistance = 2.8;
+          orbitControls.maxDistance = 12;
+          orbitControls.minPolarAngle = 0;
+          orbitControls.maxPolarAngle = Math.PI;
+          renderer.domElement.style.pointerEvents = cockpit.isActive ? 'auto' : 'none';
+          renderer.domElement.style.cursor = '';
+          sceneCamera.setZoomTarget(5);
+          zoomTransition.startZoomOut(camera.position, zoomTransition.smoothLookTarget);
+          _achievementPointerDown = null;
+          _pointerOverAchievementUI = false;
+          labelManager.dismissAll();
+        }
+      }
+      if (achievementThemeId !== _wasAchievementTheme) {
+        _wasAchievementTheme = achievementThemeId;
+        labelManager.dismissAll();
       }
 
       // ═══════════════════════════════════════════════════
@@ -652,6 +853,7 @@ export default function ThreeBackground({
         chingSphere.update(t, dt, camera);
         saucer.update(t, dt);
         slime.update(t, dt);
+        achievementGraph.update(dt);
 
         // Render with shake + bloom
         postProcessing.render(galaxyManager.getShake());
@@ -673,7 +875,7 @@ export default function ThreeBackground({
       // ═══════════════════════════════════════════════════
 
       // ── Input & drift ──
-      const galaxyOrbitEnabled = !focused && !chingFocused && !cockpit.isActive;
+      const galaxyOrbitEnabled = !focused && !chingFocused && !achievementsFocused && !cockpit.isActive;
       sceneCamera.setOrbitEnabled(galaxyOrbitEnabled);
       if (galaxyOrbitEnabled) {
         sceneCamera.update(t, dt, !zoomingOut);
@@ -682,16 +884,20 @@ export default function ThreeBackground({
       }
 
       // ── Nav hover preview: rotate the scene to bring the hovered object into view ──
-      const previewKey = !focused && !chingFocused && !sceneCamera.isInteracting
+      const previewKey = !focused && !chingFocused && !achievementsFocused && !sceneCamera.isInteracting
         ? previewTargetRef.current
         : null;
       const previewObject = previewObjects[previewKey];
       if (previewObject) sceneCamera.aimAt(previewObject.position);
 
       // ── Camera transition ──
-      if (focused || chingFocused) {
+      if (focused || chingFocused || achievementsFocused) {
         if (!ching2d) {
-          const focusPos = chingFocused ? chingSphere.getWorldPosition() : torusKnot.getWorldPosition();
+          const focusPos = chingFocused
+            ? chingSphere.getWorldPosition()
+            : achievementsFocused
+              ? achievementGraph.getWorldPosition()
+              : torusKnot.getWorldPosition();
 
           // Track lookAt toward the focused object
           zoomTransition.smoothLookTarget.lerp(focusPos, Math.min(4.5 * dt, 0.3));
@@ -722,27 +928,53 @@ export default function ThreeBackground({
       }
 
       // ── Scene group rotation ──
-      // The I Ching Sphere opens in its canonical upright pose: the scene eases
-      // back to identity (vertical axis, front view) while exploring, then eases
-      // out to the galaxy rotation again on exit.
+      // The I Ching Sphere and Achievements open in their canonical upright
+      // pose: the scene eases back to identity while exploring, then eases out
+      // to the galaxy rotation again on exit.
       const sceneRotLerp = Math.min(6 * stepDt, 1);
-      sceneGroup.rotation.x += ((chingFocused ? 0 : sceneCamera.smoothRotation.x) - sceneGroup.rotation.x) * sceneRotLerp;
-      sceneGroup.rotation.y += ((chingFocused ? 0 : sceneCamera.smoothRotation.y) - sceneGroup.rotation.y) * sceneRotLerp;
+      const upright = chingFocused || achievementsFocused;
+      sceneGroup.rotation.x += ((upright ? 0 : sceneCamera.smoothRotation.x) - sceneGroup.rotation.x) * sceneRotLerp;
+      sceneGroup.rotation.y += ((upright ? 0 : sceneCamera.smoothRotation.y) - sceneGroup.rotation.y) * sceneRotLerp;
 
-      // Hide logo when zoomed into torus or the ching sphere
-      logoTrio.group.visible = !focused && !chingFocused;
+      // Hide logo when zoomed into torus, the ching sphere or achievements
+      logoTrio.group.visible = !focused && !chingFocused && !achievementsFocused;
 
       // ── Hover detection ──
-      const { hoveredCube, hitTorus, hitChing, hitSaucer, hitSlime } = hoverManager.update(
-        sceneCamera.pointer, camera, focused || chingFocused, _markerDragging, cockpit.isActive, previewKey,
+      const { hoveredCube, hitTorus, hitChing, hitSaucer, hitSlime, hitAchievements } = hoverManager.update(
+        sceneCamera.pointer, camera, focused || chingFocused || achievementsFocused, _markerDragging, cockpit.isActive, previewKey,
       );
 
+      // ── Achievement graph hover ──
+      let achievementHoverKey = null;
+      if (achievementsFocused) {
+        let stageHit = null;
+        if (!_pointerOverAchievementUI) {
+          raycaster.setFromCamera(sceneCamera.pointer, camera);
+          const stageTargets = achievementGraph.getRayTargets();
+          const stageHits = stageTargets.length > 0 ? raycaster.intersectObjects(stageTargets) : [];
+          if (stageHits.length > 0) stageHit = stageHits[0].object;
+        }
+        achievementHoverKey = stageHit?.userData?.labelKey || null;
+        document.body.style.cursor = achievementHoverKey ? 'pointer' : '';
+      }
+
       // ── 3D hover labels (star-map style) ──
-      labelManager.update(
-        { hitTorus, hitChing, hitSaucer, hitSlime },
-        dt,
-        focused || chingFocused || cockpit.isActive,
-      );
+      if (achievementsFocused) {
+        const activeKeys = new Set();
+        // Theme labels orient the overview; once a theme is focused the UI
+        // heading names it, so hide the floating label to keep the view clean.
+        if (!achievementThemeId && window.innerWidth >= 720) {
+          themeLabelKeys.forEach((key) => activeKeys.add(key));
+        }
+        if (achievementHoverKey) activeKeys.add(achievementHoverKey);
+        labelManager.update({ activeKeys }, dt, false);
+      } else {
+        labelManager.update(
+          { hitTorus, hitChing, hitSaucer, hitSlime, hitAchievements },
+          dt,
+          focused || chingFocused || cockpit.isActive,
+        );
+      }
 
       // ── I Ching Sphere explore hover (hexagram picking, 3D only) ──
       if (chingFocused && !ching2d) {
@@ -779,9 +1011,40 @@ export default function ThreeBackground({
         chingSphere.update(t, dt, camera);
         saucer.update(t, dt);
         slime.update(t, dt);
+        const hoveredCompanyId = companyBadges.hoveredId;
+        achievementGraph.update(dt, {
+          themeId: achievementThemeId,
+          companyId: achievementCompanyId,
+          hoveredCompanyId,
+          hoveredKey: achievementHoverKey,
+          selectedId: achievementSelectedId,
+          view: achievementViewRef.current,
+          reducedMotion,
+        });
       }
-      torusKnot.setPreviewVisible(!chingFocused);
-      chingSphere.setPreviewVisible(!focused);
+      const badgeVisible = achievementsFocused && achievementGraph.modeProgress > 0.55;
+      const hoveredCompanyId = companyBadges.hoveredId;
+      const activeCompanyId = badgeVisible
+        ? (hoveredCompanyId
+          || achievementGraph.getCompanyIdForAchievementKey(achievementHoverKey)
+          || (achievementSelectedId ? achievementGraph.getCompanyIdForAchievement(achievementSelectedId) : null)
+          || achievementCompanyId)
+        : null;
+      companyBadges.update(dt, {
+        visible: badgeVisible,
+        activeCompanyId,
+        dimOthers: badgeVisible && Boolean(
+          achievementThemeId
+          || achievementCompanyId
+          || achievementHoverKey
+          || achievementSelectedId
+          || hoveredCompanyId,
+        ),
+        camera,
+      });
+      torusKnot.setPreviewVisible(!chingFocused && !achievementsFocused);
+      chingSphere.setPreviewVisible(!focused && !achievementsFocused);
+      achievementGraph.setPreviewVisible(!focused && !chingFocused && !cockpit.isActive);
 
       // ── Torus params change detection ──
       const current = torusParamsRef.current;
@@ -802,6 +1065,7 @@ export default function ThreeBackground({
       renderer.autoClear = true;
 
       css2DRenderer.render(labelManager.getScene(), camera);
+      css2DRenderer.render(companyBadges.getScene(), camera);
     };
 
     animate();
@@ -823,10 +1087,12 @@ export default function ThreeBackground({
       galaxyManager.dispose();
       saucer.dispose();
       slime.dispose();
+      achievementGraph.dispose();
       cubeField.dispose();
       logoTrio.dispose();
       torusKnot.dispose();
       labelManager.dispose();
+      companyBadges.dispose();
       clearTimeout(_chingWarmTimer);
       if (_themeCleanup) _themeCleanup();
       if (_scoreEl) { _scoreEl.remove(); _scoreEl = null; }
