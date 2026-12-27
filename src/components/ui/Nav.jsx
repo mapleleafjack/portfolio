@@ -1,13 +1,58 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Sun, Moon } from 'lucide-react';
+import { Sun, Moon, Torus as TorusIcon } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 
-const EXPERIENCES = [
-  { to: '/chingsphere', label: 'I Ching Sphere', short: 'I Ching' },
-  { to: '/torus', label: 'Torus', short: 'Torus' },
-  { to: '/flyingsaucer', label: 'Flying Saucer', short: 'Saucer' },
+function ChingSphereIcon({ size = 18, ...props }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <circle cx="12" cy="12" r="9.25" />
+      <path d="M8 9h8" />
+      <path d="M8 12h3M13 12h3" />
+      <path d="M8 15h8" />
+    </svg>
+  );
+}
+
+function FlyingSaucerIcon({ size = 18, ...props }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M8 10a4 4 0 0 1 8 0" />
+      <ellipse cx="12" cy="13" rx="9.5" ry="3.25" />
+      <path d="M8.5 13h.01M12 13h.01M15.5 13h.01" />
+    </svg>
+  );
+}
+
+const TOP_LINKS = [
   { to: '/achievements', label: 'Achievements', short: 'Achievements' },
+];
+
+const CORNER_LINKS = [
+  { to: '/chingsphere', label: 'I Ching Sphere', Icon: ChingSphereIcon },
+  { to: '/torus', label: 'Torus', Icon: TorusIcon },
+  { to: '/flyingsaucer', label: 'Flying Saucer', Icon: FlyingSaucerIcon },
 ];
 
 // The galaxy routes all render Home, whose wordmark is the brand.
@@ -70,47 +115,65 @@ export default function Nav({ onHomeClick, onPreview }) {
     onPreview?.(null);
   };
 
+  const linkHandlers = (to) => ({
+    onPointerDown: handlePointerDown(to),
+    onMouseEnter: () => onPreview?.(to),
+    onMouseLeave: () => handlePreviewLeave(to),
+    onFocus: () => onPreview?.(to),
+    onBlur: () => handlePreviewLeave(to),
+    onClick: (e) => {
+      if (handleTouchClick(to, () => navigate(to), e)) return;
+      onPreview?.(null);
+    },
+  });
+
   return (
-    <nav className="px-4 sm:px-10 pt-4 sm:pt-6 pb-4 flex flex-wrap items-center gap-x-3 sm:gap-x-6 gap-y-2 text-sm">
-      {showBrand && (
-        <button onClick={onHomeClick} className="font-semibold link-underline mr-auto flex items-center gap-2 cursor-pointer">
-          <img src={isDark ? '/images/octopus_white.png' : '/images/octopus_bw.png'} alt="" className="w-5 h-5 opacity-70" />
-          Jack Musajo
+    <>
+      <nav className="px-4 sm:px-10 pt-4 sm:pt-6 pb-4 flex flex-wrap items-center gap-x-3 sm:gap-x-6 gap-y-2 text-sm">
+        {showBrand && (
+          <button onClick={onHomeClick} className="font-semibold link-underline mr-auto flex items-center gap-2 cursor-pointer">
+            <img src={isDark ? '/images/octopus_white.png' : '/images/octopus_bw.png'} alt="" className="w-5 h-5 opacity-70" />
+            Jack Musajo
+          </button>
+        )}
+        <div className={`flex items-center gap-x-3 sm:gap-x-5${showBrand ? '' : ' ml-auto'}`}>
+          {TOP_LINKS.map(({ to, label, short }) => (
+            <Link key={to} to={to} className="link-underline" title={label} {...linkHandlers(to)}>
+              <span className="sm:hidden">{short}</span>
+              <span className="hidden sm:inline">{label}</span>
+            </Link>
+          ))}
+        </div>
+        <button
+          onClick={toggleTheme}
+          className="p-1.5 rounded-full transition-all duration-300 hover:bg-[var(--input-bg)]"
+          aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+          title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+          style={{ color: 'var(--text-muted)' }}
+        >
+          <span className="block transition-transform duration-500" style={{ transform: isDark ? 'rotate(180deg)' : 'rotate(0deg)' }}>
+            {isDark ? <Sun size={16} /> : <Moon size={16} />}
+          </span>
         </button>
-      )}
-      <div className={`flex items-center gap-x-3 sm:gap-x-5${showBrand ? '' : ' ml-auto'}`}>
-        {EXPERIENCES.map(({ to, label, short }) => (
-          <Link
-            key={to}
-            to={to}
-            className="link-underline"
-            title={label}
-            onPointerDown={handlePointerDown(to)}
-            onMouseEnter={() => onPreview?.(to)}
-            onMouseLeave={() => handlePreviewLeave(to)}
-            onFocus={() => onPreview?.(to)}
-            onBlur={() => handlePreviewLeave(to)}
-            onClick={(e) => {
-              if (handleTouchClick(to, () => navigate(to), e)) return;
-              onPreview?.(null);
-            }}
-          >
-            <span className="sm:hidden">{short}</span>
-            <span className="hidden sm:inline">{label}</span>
-          </Link>
-        ))}
-      </div>
-      <button
-        onClick={toggleTheme}
-        className="p-1.5 rounded-full transition-all duration-300 hover:bg-[var(--input-bg)]"
-        aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-        title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-        style={{ color: 'var(--text-muted)' }}
-      >
-        <span className="block transition-transform duration-500" style={{ transform: isDark ? 'rotate(180deg)' : 'rotate(0deg)' }}>
-          {isDark ? <Sun size={16} /> : <Moon size={16} />}
-        </span>
-      </button>
-    </nav>
+      </nav>
+      <nav aria-label="3D experiences" className="corner-nav">
+        {CORNER_LINKS.map(({ to, label, Icon }) => {
+          const active = pathname === to;
+          return (
+            <Link
+              key={to}
+              to={to}
+              title={label}
+              aria-label={label}
+              aria-current={active ? 'page' : undefined}
+              className={`corner-nav-link${active ? ' corner-nav-link--active' : ''}`}
+              {...linkHandlers(to)}
+            >
+              <Icon size={18} strokeWidth={1.75} />
+            </Link>
+          );
+        })}
+      </nav>
+    </>
   );
 }
