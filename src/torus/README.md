@@ -6,7 +6,7 @@ This folder is the shared core of the torus view: pure data, pure knot geometry 
 
 ## Commands
 
-Run from `v2/` (Node.js 20.19+ or 22.12+):
+Run from the repository root (Node.js 20.19+ or 22.12+):
 
 | Command | What it does |
 | --- | --- |

@@ -6,7 +6,7 @@ This folder is the shared core of the portfolio's I Ching Sphere: pure data/mode
 
 ## Commands
 
-Run from `v2/` (Node.js 20.19+ or 22.12+):
+Run from the repository root (Node.js 20.19+ or 22.12+):
 
 | Command | What it does |
 | --- | --- |
@@ -195,7 +195,7 @@ The geometry expresses polarity, balance and transformation. The vertical axis i
 
 ## Known decisions / limitations
 
-- Three.js is a normal dependency of the portfolio (`v2/package.json`); nothing here depends on a CDN.
+- Three.js is a normal dependency of the portfolio (`package.json`); nothing here depends on a CDN.
 - The arrangement uses the **Ichingsphere-inspired** equatorial layout (primaries on an inner ring, associated pairs on the outer equator) rather than the flat Yi-Globe layout.
 - Cluster spreads are display-only; `conceptual` remains exact. The UI notes when a spread is applied.
 - For transformations with multiple changed lines, every ordering is drawn together as the potential-path sub-cube (fading with `k`: 4 edges at k = 2, 192 at k = 6) and one ordering is highlighted as the active path at a time (all orderings reachable via Prev/Next; 720 for a full 6-line change). Every sub-cube state is highlighted, but active-path states keep strong halos while the rest use fainter halos and lower brightness (fading further for 5–6 changed lines, where every hexagram is an intermediate state). A single-line transformation shows only its one mutation edge and target, with the same secondary elements hidden.
