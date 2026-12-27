@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test src/chingsphere/tests/ src/torus/tests/ src/data/tests/ src/components/three/scene/tests/",
+    "test": "node --test",
     "lint": "eslint .",
     "preview": "vite preview"
   },

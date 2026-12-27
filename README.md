@@ -71,9 +71,9 @@ The achievements mode at `/achievements` is an in-scene 3D knowledge graph: the 
 - `npm run lint` — Lint with ESLint
 - `npm test` — Run the chingsphere, torus, achievements data and achievement graph layout tests
 
-Requires Node.js 20.19+ or 22.12+ (`.nvmrc` pins 20). Album audio in `public/music/` is tracked with
-Git LFS (see `.gitattributes`) — run `git lfs install` before cloning, otherwise the `.mp3` files
-arrive as pointer text.
+Requires Node.js 20.19+ or 22.12+ (`.nvmrc` pins 24, which Netlify builds also use via
+`netlify.toml`). Album audio in `public/music/` is tracked with Git LFS (see `.gitattributes`) — run
+`git lfs install` before cloning, otherwise the `.mp3` files arrive as pointer text.
 
 ## Site metadata
 
