@@ -17,7 +17,6 @@ import {
 import SceneCamera from './three/scene/SceneCamera';
 import GalaxyManager from './three/scene/GalaxyEffect';
 import FlyingSaucer from './three/scene/FlyingSaucer';
-import Slime from './three/scene/Slime';
 import AchievementGraph, {
   themeLabelKey,
   achievementLabelKey,
@@ -74,7 +73,7 @@ function achievementFitDistance(stage, fov) {
  * Responsibilities:
  *  - Create scene, camera, renderer, and sceneGroup
  *  - Wire together all managers (CubeField, LogoTrio, TorusKnot,
- *    ChingSphere, SceneCamera, GalaxyManager, FlyingSaucer, Slime,
+ *    ChingSphere, SceneCamera, GalaxyManager, FlyingSaucer,
  *    CockpitController, ZoomTransition, HoverManager)
  *  - Run the animation loop, calling each manager's update()
  *  - Handle click → zoom-in / saucer entry / marker drag
@@ -192,13 +191,11 @@ export default function ThreeBackground({
     }, 1200);
     const galaxyManager = new GalaxyManager(galaxyGroup);
     const saucer = new FlyingSaucer(galaxyGroup, cubeField.getCubes(), galaxyManager);
-    const slime = new Slime(galaxyGroup);
     const achievementGraph = new AchievementGraph(sceneGroup, camera);
     const previewObjects = {
       '/chingsphere': chingSphere.group,
       '/torus': torusKnot.group,
       '/flyingsaucer': saucer.group,
-      '/slime': slime.group,
       '/achievements': achievementGraph.group,
     };
 
@@ -289,8 +286,8 @@ export default function ThreeBackground({
       orbitControls.update();
     };
 
-    const hoverManager = new HoverManager(raycaster, cubeField, torusKnot, saucer, chingSphere, slime, achievementGraph);
-    const labelManager = new LabelManager(torusKnot, saucer, scene, camera, chingSphere, slime, achievementGraph);
+    const hoverManager = new HoverManager(raycaster, cubeField, torusKnot, saucer, chingSphere, null, achievementGraph);
+    const labelManager = new LabelManager(torusKnot, saucer, scene, camera, chingSphere, null, achievementGraph);
 
     // Register labels for the achievement graph nodes.
     const themeLabelKeys = ACHIEVEMENT_GROUPS.map((group) => themeLabelKey(group.id));
@@ -409,16 +406,6 @@ export default function ThreeBackground({
         e.stopPropagation();
         labelManager.dismissAll();
         onAchievementsClickRef.current?.();
-        return;
-      }
-
-      const slimeTargets = slime.getRayTargets();
-      const slimeHits = slimeTargets.length > 0 ? raycaster.intersectObjects(slimeTargets) : [];
-      if (slimeHits.length > 0) {
-        e.preventDefault();
-        e.stopPropagation();
-        labelManager.dismissAll();
-        slime.poke();
         return;
       }
 
@@ -852,7 +839,6 @@ export default function ThreeBackground({
         torusKnot.update(t, dt);
         chingSphere.update(t, dt, camera);
         saucer.update(t, dt);
-        slime.update(t, dt);
         achievementGraph.update(dt);
 
         // Render with shake + bloom
@@ -1010,7 +996,6 @@ export default function ThreeBackground({
         torusKnot.update(t, dt);
         chingSphere.update(t, dt, camera);
         saucer.update(t, dt);
-        slime.update(t, dt);
         const hoveredCompanyId = companyBadges.hoveredId;
         achievementGraph.update(dt, {
           themeId: achievementThemeId,
@@ -1086,7 +1071,6 @@ export default function ThreeBackground({
       sceneCamera.dispose();
       galaxyManager.dispose();
       saucer.dispose();
-      slime.dispose();
       achievementGraph.dispose();
       cubeField.dispose();
       logoTrio.dispose();

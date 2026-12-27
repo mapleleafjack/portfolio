@@ -99,20 +99,6 @@ export default function Nav({ onHomeClick, onPreview }) {
             <span className="hidden sm:inline">{label}</span>
           </Link>
         ))}
-        <a
-          href="https://www.slimechan.xyz/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="link-underline"
-          title="Slime — slimechan.xyz"
-          onMouseEnter={() => onPreview?.('/slime')}
-          onMouseLeave={() => handlePreviewLeave('/slime')}
-          onFocus={() => onPreview?.('/slime')}
-          onBlur={() => handlePreviewLeave('/slime')}
-          onClick={() => onPreview?.(null)}
-        >
-          Slime
-        </a>
       </div>
       <button
         onClick={toggleTheme}
