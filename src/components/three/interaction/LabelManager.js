@@ -38,6 +38,12 @@ const LABEL_DEFS = [
     dotColor: 0x88ccff,
   },
   {
+    key: 'toggle',
+    name: 'Sun / Moon',
+    offsetY: -0.30,
+    dotColor: 0xf5c842,
+  },
+  {
     key: 'slime',
     name: 'Slime',
     offsetY: -0.40,
@@ -110,8 +116,9 @@ export default class LabelManager {
    * @param {import('./ChingSphere').default} [chingSphere]
    * @param {import('./Slime').default} [slime]
    * @param {import('../scene/AchievementGraph').default} [achievementGraph]
+   * @param {import('../scene/ThemeToggle').default} [themeToggle]
    */
-  constructor(torusKnot, saucer, mainScene, camera, chingSphere = null, slime = null, achievementGraph = null) {
+  constructor(torusKnot, saucer, mainScene, camera, chingSphere = null, slime = null, achievementGraph = null, themeToggle = null) {
     this._torusKnot = torusKnot;
     this._saucer = saucer;
     this._mainScene = mainScene;
@@ -125,6 +132,7 @@ export default class LabelManager {
       torus: torusKnot,
       ching: chingSphere,
       saucer,
+      toggle: themeToggle,
       slime,
       achievements: achievementGraph,
     };
@@ -224,7 +232,7 @@ export default class LabelManager {
   // ═══════════════════════════════════════════════════════
 
   /**
-   * @param {{ hitTorus: boolean, hitChing?: boolean, hitSaucer: boolean, hitSlime?: boolean }} hoverState
+   * @param {{ hitTorus: boolean, hitChing?: boolean, hitSaucer: boolean, hitToggle?: boolean, hitSlime?: boolean }} hoverState
    * @param {number} dt — delta time in seconds
    * @param {boolean} hideAll — force-hide all labels (explore mode / cockpit)
    */
@@ -233,6 +241,7 @@ export default class LabelManager {
       torus: hoverState.hitTorus,
       ching: hoverState.hitChing,
       saucer: hoverState.hitSaucer,
+      toggle: hoverState.hitToggle,
       slime: hoverState.hitSlime,
       achievements: hoverState.hitAchievements,
     };

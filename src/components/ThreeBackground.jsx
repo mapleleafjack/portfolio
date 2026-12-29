@@ -29,6 +29,8 @@ import ZoomTransition from './three/interaction/ZoomTransition';
 import HoverManager from './three/interaction/HoverManager';
 import LabelManager from './three/interaction/LabelManager';
 import CompanyBadgeLayer from './three/interaction/CompanyBadgeLayer';
+import ThemeToggle from './three/scene/ThemeToggle';
+import { useTheme } from '../context/ThemeContext';
 import useThreeScene from '../hooks/useThreeScene';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion';
 import { WORLD_RADIUS } from '../chingsphere/view/theme.js';
@@ -105,12 +107,16 @@ export default function ThreeBackground({
 }) {
   const containerRef = useRef(null);
   const resourcesRef = useThreeScene(containerRef);
+  const { toggleTheme } = useTheme();
 
   // Reduced motion: no camera drift, no auto-rotation and a frozen ambient
   // preview scene. User-driven interaction (explore / cockpit) still runs.
   const prefersReducedMotion = usePrefersReducedMotion();
   const reducedMotionRef = useRef(prefersReducedMotion);
   reducedMotionRef.current = prefersReducedMotion;
+
+  const toggleThemeRef = useRef(toggleTheme);
+  toggleThemeRef.current = toggleTheme;
 
   // ── Stable refs (avoid re-running the Three.js effect) ──
   const onTorusClickRef = useRef(onTorusClick);
@@ -191,12 +197,14 @@ export default function ThreeBackground({
     }, 1200);
     const galaxyManager = new GalaxyManager(galaxyGroup);
     const saucer = new FlyingSaucer(galaxyGroup, cubeField.getCubes(), galaxyManager);
+    const themeToggle = new ThemeToggle(galaxyGroup, () => toggleThemeRef.current?.());
     const achievementGraph = new AchievementGraph(sceneGroup, camera);
     const previewObjects = {
       '/chingsphere': chingSphere.group,
       '/torus': torusKnot.group,
       '/flyingsaucer': saucer.group,
       '/achievements': achievementGraph.group,
+      theme: themeToggle.group,
     };
 
     // ── Theme-aware scene background + bloom params ─────
@@ -286,8 +294,8 @@ export default function ThreeBackground({
       orbitControls.update();
     };
 
-    const hoverManager = new HoverManager(raycaster, cubeField, torusKnot, saucer, chingSphere, null, achievementGraph);
-    const labelManager = new LabelManager(torusKnot, saucer, scene, camera, chingSphere, null, achievementGraph);
+    const hoverManager = new HoverManager(raycaster, cubeField, torusKnot, saucer, chingSphere, null, achievementGraph, themeToggle);
+    const labelManager = new LabelManager(torusKnot, saucer, scene, camera, chingSphere, null, achievementGraph, themeToggle);
 
     // Register labels for the achievement graph nodes.
     const themeLabelKeys = ACHIEVEMENT_GROUPS.map((group) => themeLabelKey(group.id));
@@ -398,6 +406,16 @@ export default function ThreeBackground({
     // can orbit without accidentally opening whatever was under the cursor.
     const handlePreviewClick = (e) => {
       _rayAt(e);
+
+      const toggleTargets = themeToggle.getRayTargets();
+      const toggleHits = toggleTargets.length > 0 ? raycaster.intersectObjects(toggleTargets) : [];
+      if (toggleHits.length > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        labelManager.dismissAll();
+        themeToggle.handleClick();
+        return;
+      }
 
       const previewTargets = achievementGraph.getRayTargets();
       const previewHits = previewTargets.length > 0 ? raycaster.intersectObjects(previewTargets) : [];
@@ -839,6 +857,8 @@ export default function ThreeBackground({
         torusKnot.update(t, dt);
         chingSphere.update(t, dt, camera);
         saucer.update(t, dt);
+        themeToggle.group.visible = false; // hide in cockpit
+        themeToggle.update(dt);
         achievementGraph.update(dt);
 
         // Render with shake + bloom
@@ -926,7 +946,7 @@ export default function ThreeBackground({
       logoTrio.group.visible = !focused && !chingFocused && !achievementsFocused;
 
       // ── Hover detection ──
-      const { hoveredCube, hitTorus, hitChing, hitSaucer, hitSlime, hitAchievements } = hoverManager.update(
+      const { hoveredCube, hitTorus, hitChing, hitSaucer, hitToggle, hitSlime, hitAchievements } = hoverManager.update(
         sceneCamera.pointer, camera, focused || chingFocused || achievementsFocused, _markerDragging, cockpit.isActive, previewKey,
       );
 
@@ -956,7 +976,7 @@ export default function ThreeBackground({
         labelManager.update({ activeKeys }, dt, false);
       } else {
         labelManager.update(
-          { hitTorus, hitChing, hitSaucer, hitSlime, hitAchievements },
+          { hitTorus, hitChing, hitSaucer, hitToggle, hitSlime, hitAchievements },
           dt,
           focused || chingFocused || cockpit.isActive,
         );
@@ -996,6 +1016,7 @@ export default function ThreeBackground({
         torusKnot.update(t, dt);
         chingSphere.update(t, dt, camera);
         saucer.update(t, dt);
+        themeToggle.update(dt);
         const hoveredCompanyId = companyBadges.hoveredId;
         achievementGraph.update(dt, {
           themeId: achievementThemeId,
@@ -1030,6 +1051,7 @@ export default function ThreeBackground({
       torusKnot.setPreviewVisible(!chingFocused && !achievementsFocused);
       chingSphere.setPreviewVisible(!focused && !achievementsFocused);
       achievementGraph.setPreviewVisible(!focused && !chingFocused && !cockpit.isActive);
+      themeToggle.group.visible = !focused && !chingFocused && !achievementsFocused;
 
       // ── Torus params change detection ──
       const current = torusParamsRef.current;
@@ -1077,6 +1099,7 @@ export default function ThreeBackground({
       torusKnot.dispose();
       labelManager.dispose();
       companyBadges.dispose();
+      themeToggle.dispose();
       clearTimeout(_chingWarmTimer);
       if (_themeCleanup) _themeCleanup();
       if (_scoreEl) { _scoreEl.remove(); _scoreEl = null; }

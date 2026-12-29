@@ -145,7 +145,15 @@ export default function Nav({ onHomeClick, onPreview }) {
           ))}
         </div>
         <button
-          onClick={toggleTheme}
+          onClick={(e) => {
+            if (handleTouchClick('theme', toggleTheme, e)) return;
+            toggleTheme();
+          }}
+          onPointerDown={handlePointerDown('theme')}
+          onMouseEnter={() => onPreview?.('theme')}
+          onMouseLeave={() => handlePreviewLeave('theme')}
+          onFocus={() => onPreview?.('theme')}
+          onBlur={() => handlePreviewLeave('theme')}
           className="p-1.5 rounded-full transition-all duration-300 hover:bg-[var(--input-bg)]"
           aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
