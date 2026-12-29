@@ -7,12 +7,14 @@ const RETURN_DELAY = 2.0; // seconds before user rotation returns to center
 const DRAG_THRESHOLD = 4; // pixels before a press becomes a drag rather than a click
 // Matches the OrbitControls damping used by the explore views.
 const DAMPING = 0.075;
+// Gyro only adds a slight logo tilt (~7° max), never rotates the whole scene.
+const GYRO_MAX_LOGO_TILT = 0.12;
 
 /**
  * Manages all user input for the galaxy view: pointer tracking, one-finger
- * drag/left-drag rotation, scroll-wheel zoom, two-finger pinch zoom, and
- * device tilt (gyro) when available. Also handles automatic drift and smooth
- * lerp of all rotation and zoom values.
+ * drag/left-drag rotation, scroll-wheel zoom, two-finger pinch zoom, and a
+ * slight device-tilt (gyro) tilt of the logo when available. Also handles
+ * automatic drift and smooth lerp of all rotation and zoom values.
  *
  * Explore views hand orbiting to OrbitControls instead, so this class only
  * rotates while orbit input is enabled. Touch gestures match OrbitControls:
@@ -64,20 +66,28 @@ export default class SceneCamera {
     this._lastSpread = 0;
 
     // ── Gyro ────────────────────────────────────────
-    this._gyroOffset = { x: 0, y: 0 };
-    this._lastGyroTime = 0;
+    this._gyroTilt = { x: 0, y: 0 };
     this._gyro = new GyroControls({
       onChange: (delta) => {
         if (!this._orbitEnabled) return;
-        this.sceneRotation.x += delta.x;
-        this.sceneRotation.y += delta.y;
-        this.userRotation.x += delta.x;
-        this.userRotation.y += delta.y;
-        this._gyroOffset.x += delta.x;
-        this._gyroOffset.y += delta.y;
-        const now = performance.now() / 1000;
-        this._lastGyroTime = now;
-        this._lastDragTime = now;
+        const nextX = THREE.MathUtils.clamp(
+          this._gyroTilt.x + delta.x,
+          -GYRO_MAX_LOGO_TILT,
+          GYRO_MAX_LOGO_TILT,
+        );
+        const nextY = THREE.MathUtils.clamp(
+          this._gyroTilt.y + delta.y,
+          -GYRO_MAX_LOGO_TILT,
+          GYRO_MAX_LOGO_TILT,
+        );
+        const tiltX = nextX - this._gyroTilt.x;
+        const tiltY = nextY - this._gyroTilt.y;
+        if (tiltX === 0 && tiltY === 0) return;
+        this._gyroTilt.x = nextX;
+        this._gyroTilt.y = nextY;
+        this.userRotation.x += tiltX;
+        this.userRotation.y += tiltY;
+        this._lastDragTime = performance.now() / 1000;
       },
     });
 
@@ -136,9 +146,8 @@ export default class SceneCamera {
     if (this._orbitEnabled === enabled) return;
     this._orbitEnabled = enabled;
     this._gyro.reset();
-    this._gyroOffset.x = 0;
-    this._gyroOffset.y = 0;
-    this._lastGyroTime = 0;
+    this._gyroTilt.x = 0;
+    this._gyroTilt.y = 0;
     if (!enabled) {
       this.isDragging = false;
       this.touchDragging = false;
@@ -167,9 +176,8 @@ export default class SceneCamera {
     this.userRotation.y = 0;
     this.smoothUserRotation.x = 0;
     this.smoothUserRotation.y = 0;
-    this._gyroOffset.x = 0;
-    this._gyroOffset.y = 0;
-    this._lastGyroTime = 0;
+    this._gyroTilt.x = 0;
+    this._gyroTilt.y = 0;
     this._gyro.reset();
   }
 
@@ -246,23 +254,6 @@ export default class SceneCamera {
       this.sceneRotation.x += Math.sin(t * 0.15) * 0.00012;
     }
 
-    // When the phone is still, ease the gyro contribution back to centre like
-    // the desktop idle return.
-    if (
-      this._orbitEnabled &&
-      now - this._lastGyroTime > RETURN_DELAY &&
-      (this._gyroOffset.x !== 0 || this._gyroOffset.y !== 0)
-    ) {
-      const backX = -this._gyroOffset.x * 0.03;
-      const backY = -this._gyroOffset.y * 0.03;
-      this.sceneRotation.x += backX;
-      this.sceneRotation.y += backY;
-      this._gyroOffset.x += backX;
-      this._gyroOffset.y += backY;
-      if (Math.abs(this._gyroOffset.x) < 1e-4) this._gyroOffset.x = 0;
-      if (Math.abs(this._gyroOffset.y) < 1e-4) this._gyroOffset.y = 0;
-    }
-
     // Smoothly lerp scene rotation (with damping / inertia feel)
     this.smoothRotation.x += (this.sceneRotation.x - this.smoothRotation.x) * DAMPING;
     this.smoothRotation.y += (this.sceneRotation.y - this.smoothRotation.y) * DAMPING;
@@ -272,6 +263,8 @@ export default class SceneCamera {
     if (!this.isDragging && !this.touchDragging && now - this._lastDragTime > RETURN_DELAY) {
       this.userRotation.x += (0 - this.userRotation.x) * 0.03;
       this.userRotation.y += (0 - this.userRotation.y) * 0.03;
+      this._gyroTilt.x += (0 - this._gyroTilt.x) * 0.03;
+      this._gyroTilt.y += (0 - this._gyroTilt.y) * 0.03;
     }
     this.smoothUserRotation.x += (this.userRotation.x - this.smoothUserRotation.x) * DAMPING;
     this.smoothUserRotation.y += (this.userRotation.y - this.smoothUserRotation.y) * DAMPING;

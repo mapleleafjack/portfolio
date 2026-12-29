@@ -2,7 +2,7 @@
 // posture the phone was in when the first sample arrived, so enabling the gyro
 // never makes the scene jump.
 
-const RADIANS_PER_DEGREE = 0.024;
+const RADIANS_PER_DEGREE = 0.008;
 // Ignore large orientation jumps (e.g. the phone being flipped over).
 const MAX_STEP_DEGREES = 24;
 const MAX_RAW_JUMP_DEGREES = 60;
