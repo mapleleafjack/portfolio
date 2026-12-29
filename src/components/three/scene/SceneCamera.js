@@ -7,8 +7,8 @@ const RETURN_DELAY = 2.0; // seconds before user rotation returns to center
 const DRAG_THRESHOLD = 4; // pixels before a press becomes a drag rather than a click
 // Matches the OrbitControls damping used by the explore views.
 const DAMPING = 0.075;
-// Gyro only adds a slight logo tilt (~7° max), never rotates the whole scene.
-const GYRO_MAX_LOGO_TILT = 0.12;
+// Gyro only adds a subtle logo tilt (~10° max), never rotates the whole scene.
+const GYRO_MAX_LOGO_TILT = 0.18;
 
 /**
  * Manages all user input for the galaxy view: pointer tracking, one-finger
