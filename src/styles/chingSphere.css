@@ -344,7 +344,6 @@
 }
 
 .ching-ui .inspector {
-
   top: 22px;
   right: 22px;
   width: 362px;
@@ -356,8 +355,81 @@
 
 }
 
-.ching-ui .controls {
+.ching-ui .inspector:not(.is-minimized) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 
+}
+
+.ching-ui .inspector:not(.is-minimized) > .inspector__head,
+.ching-ui .inspector:not(.is-minimized) > .section__head {
+  flex: none;
+
+}
+
+/* The inspector is contextual: hidden until a hexagram is selected. */
+.ching-ui .inspector.is-empty {
+  display: none;
+
+}
+
+.ching-ui .inspector__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(140, 170, 220, 0.35) transparent;
+
+}
+
+/* Bottom-sheet affordances: grabber and section tabs are mobile-only. */
+.ching-ui .sheet-grab {
+  display: none;
+
+}
+
+.ching-ui .inspector-tabs {
+  display: none;
+
+}
+
+.ching-ui .legend-details .legend-details__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  cursor: pointer;
+  list-style: none;
+
+}
+
+.ching-ui .legend-details__summary::-webkit-details-marker {
+  display: none;
+
+}
+
+.ching-ui .legend-details__summary::after {
+  content: "▾";
+  font-size: 11px;
+  color: var(--text-faint);
+  transition: transform 0.15s;
+
+}
+
+.ching-ui .legend-details[open] .legend-details__summary {
+  margin-bottom: 9px;
+
+}
+
+.ching-ui .legend-details[open] .legend-details__summary::after {
+  transform: rotate(180deg);
+
+}
+
+.ching-ui .controls {
   top: 128px;
   left: 16px;
   width: 252px;
@@ -366,6 +438,35 @@
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(140, 170, 220, 0.35) transparent;
+
+}
+
+.ching-ui .controls:not(.is-minimized) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+}
+
+.ching-ui .controls:not(.is-minimized) > .section__head {
+  flex: none;
+
+}
+
+.ching-ui .controls__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(140, 170, 220, 0.35) transparent;
+
+}
+
+.ching-ui .controls__body .section:first-child {
+  padding-top: 14px;
+  margin-top: 14px;
+  border-top: 1px solid rgba(130, 160, 210, 0.12);
 
 }
 
@@ -741,6 +842,60 @@
   color: var(--text-faint);
   text-align: right;
 
+}
+
+.ching-ui .picker {
+  margin-bottom: 9px;
+}
+
+.ching-ui .picker__label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.ching-ui .picker__search,
+.ching-ui .picker__select {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 1px solid rgba(140, 175, 225, 0.22);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 11.5px;
+  line-height: 1.2;
+}
+
+.ching-ui .picker__search {
+  margin-bottom: 5px;
+}
+
+.ching-ui .picker__search::placeholder {
+  color: var(--text-faint);
+}
+
+.ching-ui .picker__search:focus-visible,
+.ching-ui .picker__select:focus-visible {
+  outline: none;
+  border-color: rgba(160, 195, 245, 0.4);
+  box-shadow: 0 0 0 2px rgba(124, 177, 255, 0.55);
+}
+
+.ching-ui .picker__select:disabled {
+  opacity: 0.45;
+}
+
+.ching-ui .picker__select option {
+  background: #0e1622;
+  color: var(--text);
 }
 
 .ching-ui .toggle {
@@ -2070,11 +2225,185 @@
 
   .ching-ui .controls {
 
-    top: 48px;
-    left: 16px;
-    width: 196px;
-    max-height: 32vh;
-    padding: 10px;
+    top: auto;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    width: auto;
+    max-height: 68vh;
+    padding: 20px 14px 14px;
+    border-radius: 22px;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  
+  }
+
+  .ching-ui .controls.is-minimized {
+
+    top: 60px;
+    right: auto;
+    bottom: auto;
+    left: 12px;
+    width: auto;
+    max-width: calc(100vw - 24px);
+    max-height: none;
+    padding: 6px;
+  
+  }
+
+  .ching-ui .controls-compact {
+
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+  
+  }
+
+  .ching-ui .inspector-compact {
+
+    min-height: 44px;
+  
+  }
+
+  .ching-ui .sheet-grab {
+
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 50%;
+    z-index: 3;
+    width: 72px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    transform: translateX(-50%);
+    cursor: grab;
+    touch-action: none;
+  
+  }
+
+  .ching-ui .sheet-grab__bar {
+
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(190, 208, 235, 0.45);
+    transform: translateX(-50%);
+  
+  }
+
+  .ching-ui .sheet-grab:focus-visible {
+
+    outline: none;
+  
+  }
+
+  .ching-ui .sheet-grab:focus-visible .sheet-grab__bar {
+
+    box-shadow: 0 0 0 2px rgba(124, 177, 255, 0.55);
+  
+  }
+
+  .ching-ui .inspector-tabs {
+
+    display: flex;
+    flex: none;
+    gap: 4px;
+    margin-bottom: 12px;
+    padding: 3px;
+    border: 1px solid rgba(140, 175, 225, 0.16);
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.05);
+  
+  }
+
+  .ching-ui .inspector-tab {
+
+    flex: 1;
+    min-height: 44px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 650;
+    cursor: pointer;
+  
+  }
+
+  .ching-ui .inspector-tab.is-active {
+
+    background: rgba(139, 188, 255, 0.2);
+    color: var(--text);
+  
+  }
+
+  .ching-ui .inspector-tab:focus-visible {
+
+    outline: 2px solid rgba(124, 177, 255, 0.55);
+    outline-offset: 1px;
+  
+  }
+
+  .ching-ui .inspector[data-tab="transform"] .inspector-panel--details,
+  .ching-ui .inspector[data-tab="details"] .inspector-panel--transform {
+
+    display: none;
+  
+  }
+
+  .ching-ui .controls .section {
+
+    padding-top: 12px;
+    margin-top: 12px;
+  
+  }
+
+  .ching-ui .picker__search,
+  .ching-ui .picker__select {
+
+    min-height: 44px;
+    padding: 8px 11px;
+    border-radius: 10px;
+    font-size: 16px;
+  
+  }
+
+  .ching-ui .picker__search {
+
+    margin-bottom: 6px;
+  
+  }
+
+  .ching-ui .toggle {
+
+    min-height: 44px;
+    font-size: 13px;
+  
+  }
+
+  .ching-ui .toggle__track {
+
+    width: 36px;
+    height: 20px;
+  
+  }
+
+  .ching-ui .toggle__track::after {
+
+    width: 16px;
+    height: 16px;
+  
+  }
+
+  .ching-ui .toggle input:checked + .toggle__track::after {
+
+    transform: translateX(16px);
   
   }
 
@@ -2097,9 +2426,10 @@
   
   }
 
-  .ching-ui:has(.inspector:not(.is-minimized)) .flat-view {
+  .ching-ui:has(.inspector:not(.is-minimized)) .flat-view,
+  .ching-ui:has(.controls:not(.is-minimized)) .flat-view {
 
-    bottom: 48vh;
+    bottom: 70vh;
   
   }
 
@@ -2164,10 +2494,14 @@
 
     top: auto;
     right: 12px;
-    bottom: 48px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     left: 12px;
     width: auto;
-    max-height: 46vh;
+    max-height: 68vh;
+    padding: 20px 14px 14px;
+    border-radius: 22px;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
   
   }
 
@@ -2217,8 +2551,8 @@
 
   .ching-ui .icon-btn {
 
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
 
   }
 
@@ -2245,11 +2579,11 @@
 
   .ching-ui .inspector.is-minimized {
 
-    top: 48px;
+    top: 60px;
     bottom: auto;
     left: auto;
     width: auto;
-    max-width: calc(100vw - 24px);
+    max-width: calc(100vw - 140px);
   
   }
 
@@ -2266,6 +2600,76 @@
   .ching-ui .inspector-compact__sub {
 
     display: none;
+  
+  }
+}
+
+/* Short wide screens (landscape phones): side drawers read better than bottom sheets. */
+@media (max-height: 500px) and (min-width: 781px) {
+
+  .ching-ui .sheet-grab {
+
+    display: none;
+  
+  }
+
+  .ching-ui .controls {
+
+    top: 60px;
+    right: auto;
+    bottom: 12px;
+    left: 12px;
+    width: 300px;
+    max-height: none;
+    padding: 12px 14px 14px;
+    border-radius: 16px;
+  
+  }
+
+  .ching-ui .controls.is-minimized {
+
+    bottom: auto;
+    width: auto;
+  
+  }
+
+  .ching-ui .inspector {
+
+    top: 60px;
+    right: 12px;
+    bottom: 12px;
+    left: auto;
+    width: 340px;
+    max-height: none;
+    padding: 16px 16px 18px;
+    border-radius: 16px;
+  
+  }
+
+  .ching-ui .inspector.is-minimized {
+
+    top: 60px;
+    bottom: auto;
+    width: auto;
+  
+  }
+
+  .ching-ui:has(.inspector:not(.is-minimized)) .flat-view,
+  .ching-ui:has(.controls:not(.is-minimized)) .flat-view {
+
+    bottom: 60px;
+  
+  }
+
+  .ching-ui:has(.controls:not(.is-minimized)) .flat-view {
+
+    left: 324px;
+  
+  }
+
+  .ching-ui:has(.inspector:not(.is-minimized)) .flat-view {
+
+    right: 364px;
   
   }
 }

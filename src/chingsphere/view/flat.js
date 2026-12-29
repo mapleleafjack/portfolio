@@ -395,7 +395,7 @@ export function createFlatView({ container, model, callbacks }) {
       for (const edge of model.mutationEdges) line(edge.a, edge.b, COLORS.allEdges, { width: 1, opacity: 0.22 });
     }
     const focus = vm.selected ?? vm.hovered;
-    if (focus && !transforming) {
+    if (focus && !transforming && vm.showNeighbours !== false) {
       for (const neighbour of focus.mutationNeighbours) {
         line(focus.id, neighbour.id, COLORS.mutation, { opacity: vm.selected ? 0.8 : 0.4, badge: String(neighbour.line) });
       }

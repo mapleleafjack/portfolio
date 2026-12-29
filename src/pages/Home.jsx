@@ -92,7 +92,10 @@ export default function Home() {
   return (
     <div
       className="flex flex-col justify-center"
-      style={{ height: navH ? `calc(100dvh - ${navH}px)` : '100dvh' }}
+      style={{
+        height: navH ? `calc(100dvh - ${navH}px)` : '100dvh',
+        touchAction: 'none',
+      }}
     >
       {/* Hero */}
       <div className="flex flex-col items-center text-center px-6">

@@ -63,6 +63,7 @@ export default function ChingSphereUI({ onClose }) {
     });
     controlsApi.current = createControls({
       container: controlsRef.current,
+      model: chingModel,
       dispatch: (action) => chingStore.dispatch(action),
       resetCamera: () => chingController.resetCamera?.(),
     });

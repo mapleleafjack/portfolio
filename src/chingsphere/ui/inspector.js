@@ -2,7 +2,7 @@
 // transformation explorer when a hexagram is selected. Pure DOM, rebuilt from
 // the view model (React port: this file's render functions become components).
 
-import { el, clear, glyphElement, lineElement } from './dom.js';
+import { el, clear, glyphElement, lineElement, sheetGrabber } from './dom.js';
 import { actions } from '../state/appState.js';
 import { COLORS, levelColor } from '../view/theme.js';
 
@@ -73,16 +73,27 @@ function factRow(label, value) {
   return el('div', { class: 'fact' }, el('span', { class: 'fact__label' }, label), el('span', { class: 'fact__value' }, value));
 }
 
-function renderOverview(state, dispatch) {
-  return [
+function renderTabs(ui) {
+  const tabButton = (tab, label) =>
     el(
-      'div',
-      { class: 'section__head' },
-      el('h3', { class: 'section__title' }, 'Hexagram inspector'),
-      minimizeButton(dispatch),
-    ),
-    el('p', { class: 'hint-inline' }, 'Select a hexagram in the visualization to inspect it and transform it by toggling its lines.'),
-  ];
+      'button',
+      {
+        class: 'inspector-tab',
+        type: 'button',
+        role: 'tab',
+        'data-tab': tab,
+        'aria-controls': `inspector-panel-${tab}`,
+        'aria-selected': ui.getTab() === tab ? 'true' : 'false',
+        onClick: () => ui.setTab(tab),
+      },
+      label,
+    );
+  return el(
+    'div',
+    { class: 'inspector-tabs', role: 'tablist', 'aria-label': 'Inspector sections' },
+    tabButton('transform', 'Transform'),
+    tabButton('details', 'Details'),
+  );
 }
 
 function renderRelationships(vm, model, dispatch) {
@@ -395,7 +406,7 @@ function renderPathPlayer(vm, state, model, dispatch, liveRef, getState) {
   );
 }
 
-function renderSelected(vm, state, model, dispatch, liveRef, getState) {
+function renderSelected(vm, state, model, dispatch, liveRef, getState, ui) {
   const hex = vm.selected;
   const facts = [
     ['Upper trigram', `${hex.upperTrigram.symbol} ${hex.upperTrigram.name} · ${hex.upperTrigram.image} ${hex.upperTrigram.imageChinese}`],
@@ -409,7 +420,40 @@ function renderSelected(vm, state, model, dispatch, liveRef, getState) {
     ],
   ];
 
+  // Primary action first; reference details (facts, relations) stay one tab away
+  // on mobile and below the fold on desktop.
+  const body = el(
+    'div',
+    { class: 'inspector__body' },
+    el(
+      'div',
+      { class: 'inspector-panel inspector-panel--transform', id: 'inspector-panel-transform', role: 'tabpanel' },
+      renderTransform(vm, state, model, dispatch, liveRef, getState),
+    ),
+    el(
+      'div',
+      { class: 'inspector-panel inspector-panel--details', id: 'inspector-panel-details', role: 'tabpanel' },
+      el(
+        'div',
+        { class: 'identity' },
+        glyphElement(hex.lines, { color: levelColor(hex.yangCount), className: 'glyph--lg' }),
+        el(
+          'div',
+          { class: 'identity__meta' },
+          el('div', { class: 'identity__placement' }, placementLabel(hex)),
+          el('div', { class: 'identity__keys' }, `King Wen #${hex.id} · structural key ${hex.key}`),
+          displayOffsetApplied(hex)
+            ? el('div', { class: 'identity__note' }, 'Display spread applied for independent access; conceptual position unchanged.')
+            : null,
+        ),
+      ),
+      el('div', { class: 'facts' }, facts.map(([label, value]) => factRow(label, value))),
+      vm.transforming ? null : section('Complementary · Reversed · Nuclear', renderRelationships(vm, model, dispatch)),
+    ),
+  );
+
   return [
+    sheetGrabber('Collapse inspector', () => dispatch(actions.toggleInspectorMinimized())),
     el(
       'div',
       { class: 'inspector__head' },
@@ -422,35 +466,16 @@ function renderSelected(vm, state, model, dispatch, liveRef, getState) {
         '✕',
       ),
     ),
-    el(
-      'div',
-      { class: 'identity' },
-      glyphElement(hex.lines, { color: levelColor(hex.yangCount), className: 'glyph--lg' }),
-      el(
-        'div',
-        { class: 'identity__meta' },
-        el('div', { class: 'identity__placement' }, placementLabel(hex)),
-        el('div', { class: 'identity__keys' }, `King Wen #${hex.id} · structural key ${hex.key}`),
-        displayOffsetApplied(hex)
-          ? el('div', { class: 'identity__note' }, 'Display spread applied for independent access; conceptual position unchanged.')
-          : null,
-      ),
-    ),
-    el('div', { class: 'facts' }, facts.map(([label, value]) => factRow(label, value))),
-    renderTransform(vm, state, model, dispatch, liveRef, getState),
-    vm.transforming ? null : section('Complementary · Reversed · Nuclear', renderRelationships(vm, model, dispatch)),
-  ].filter(Boolean);
+    renderTabs(ui),
+    body,
+  ];
 }
 
 function renderCompact(vm, dispatch) {
   const selected = vm.selected;
-  const title = selected ? `#${selected.id} · ${selected.name}` : 'Explore the sphere';
-  const sub = selected
-    ? `${selected.chinese} · ${selected.yangCount} Yang · ${selected.yinCount} Yin`
-    : '64 hexagrams · 192 mutation edges';
-  const icon = selected
-    ? glyphElement(selected.lines, { color: levelColor(selected.yangCount), className: 'glyph--xs' })
-    : el('span', { class: 'compact-orb', 'aria-hidden': 'true' });
+  const title = `#${selected.id} · ${selected.name}`;
+  const sub = `${selected.chinese} · ${selected.yangCount} Yang · ${selected.yinCount} Yin`;
+  const icon = glyphElement(selected.lines, { color: levelColor(selected.yangCount), className: 'glyph--xs' });
 
   return el(
     'button',
@@ -476,12 +501,36 @@ export function createInspector({ container, model, dispatch, getState }) {
   let lastBaseKey = null;
   let lastLiveKey = null;
   let lastSelectedId = null;
+  let activeTab = 'transform';
   const liveRef = { path: null };
+
+  function applyTab(tab) {
+    container.dataset.tab = tab;
+    for (const button of container.querySelectorAll('.inspector-tab')) {
+      const active = button.dataset.tab === tab;
+      button.setAttribute('aria-selected', active ? 'true' : 'false');
+      button.classList.toggle('is-active', active);
+    }
+  }
+
+  const ui = {
+    getTab: () => activeTab,
+    setTab: (tab) => {
+      if (activeTab === tab) return;
+      activeTab = tab;
+      applyTab(tab);
+      const body = container.querySelector('.inspector__body');
+      if (body) body.scrollTop = 0;
+    },
+  };
 
   function render(vm, state) {
     // Hover/level changes never affect the inspector; playback steps only patch
     // the path DOM in place so buttons stay clickable while a path is playing.
+    const hasSelection = state.selectedId != null && Boolean(vm.selected);
     container.classList.toggle('is-minimized', Boolean(state.inspectorMinimized));
+    // The inspector is a contextual panel: nothing to show until a hexagram is selected.
+    container.classList.toggle('is-empty', !hasSelection);
     const baseKey = [
       state.selectedId ?? '',
       state.inspectorMinimized ? 1 : 0,
@@ -505,19 +554,26 @@ export function createInspector({ container, model, dispatch, getState }) {
     lastBaseKey = baseKey;
     lastLiveKey = liveKey;
 
-    const sameSelection = state.selectedId === lastSelectedId;
-    const previousScroll = sameSelection ? container.scrollTop : 0;
-    lastSelectedId = state.selectedId;
+    const sameSelection = hasSelection && state.selectedId === lastSelectedId;
+    const previousScroll = sameSelection ? container.querySelector('.inspector__body')?.scrollTop ?? 0 : 0;
+    if (lastSelectedId == null) activeTab = 'transform';
     liveRef.path = null;
+
+    if (!hasSelection) {
+      lastSelectedId = null;
+      clear(container);
+      return;
+    }
+    lastSelectedId = state.selectedId;
 
     clear(container);
     const content = state.inspectorMinimized
       ? [renderCompact(vm, dispatch)]
-      : vm.selected
-        ? renderSelected(vm, state, model, dispatch, liveRef, getState)
-        : renderOverview(state, dispatch);
+      : renderSelected(vm, state, model, dispatch, liveRef, getState, ui);
     container.append(...content);
-    container.scrollTop = previousScroll;
+    applyTab(activeTab);
+    const body = container.querySelector('.inspector__body');
+    if (body) body.scrollTop = previousScroll;
   }
 
   return { render };

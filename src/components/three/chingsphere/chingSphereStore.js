@@ -8,12 +8,61 @@
 import { createSphereModel } from '../../../chingsphere/model/sphere.js';
 import { validateSphere } from '../../../chingsphere/model/validation.js';
 import { createStore } from '../../../chingsphere/state/store.js';
-import { appReducer, createInitialState, actions } from '../../../chingsphere/state/appState.js';
+import { appReducer, createInitialState, actions, ActionType } from '../../../chingsphere/state/appState.js';
 import { selectViewModel } from '../../../chingsphere/state/selectors.js';
 
 export const chingModel = createSphereModel();
-export const chingStore = createStore(appReducer, createInitialState());
 export const chingActions = actions;
+
+const MOBILE_QUERY = '(max-width: 780px), (max-height: 500px)';
+
+const rawStore = createStore(appReducer, createInitialState());
+
+function isMobileLayout() {
+  return typeof window !== 'undefined' && window.matchMedia(MOBILE_QUERY).matches;
+}
+
+function setPanelMinimized(panel, minimized) {
+  const current = rawStore.getState();
+  if (panel === 'inspector' && current.inspectorMinimized !== minimized) {
+    rawStore.dispatch(actions.toggleInspectorMinimized());
+  } else if (panel === 'controls' && current.controlsMinimized !== minimized) {
+    rawStore.dispatch(actions.toggleControlsMinimized());
+  }
+}
+
+/**
+ * Mobile sheet coordination: one sheet open at a time (expanding a panel
+ * collapses the other), the inspector opens as a sheet only for canvas picks
+ * (picker picks keep the controls sheet in charge and show the compact pill),
+ * and clearing the selection collapses the inspector before it hides.
+ */
+function dispatchForUI(action) {
+  if (isMobileLayout()) {
+    const current = rawStore.getState();
+    if (action.type === ActionType.SELECT && current.selectedId == null) {
+      if (action.source === 'canvas') {
+        setPanelMinimized('controls', true);
+        setPanelMinimized('inspector', false);
+      } else {
+        setPanelMinimized('inspector', true);
+      }
+    } else if (action.type === ActionType.CLEAR_SELECTION) {
+      setPanelMinimized('inspector', true);
+    } else if (action.type === ActionType.TOGGLE_CONTROLS_MINIMIZED && current.controlsMinimized && !current.inspectorMinimized) {
+      setPanelMinimized('inspector', true);
+    } else if (action.type === ActionType.TOGGLE_INSPECTOR_MINIMIZED && current.inspectorMinimized && !current.controlsMinimized) {
+      setPanelMinimized('controls', true);
+    }
+  }
+  return rawStore.dispatch(action);
+}
+
+export const chingStore = {
+  getState: rawStore.getState,
+  subscribe: rawStore.subscribe,
+  dispatch: dispatchForUI,
+};
 
 /** View model for the current store state. */
 export function selectChingViewModel(state = chingStore.getState()) {
@@ -50,5 +99,7 @@ export function handleChingClick(id) {
     return;
   }
   if (id == null) chingStore.dispatch(actions.clearSelection());
-  else chingStore.dispatch(actions.select(id));
+  // `source` is UI glue only: the mobile overlay opens the inspector sheet for
+  // canvas picks but leaves it collapsed when the controls picker selects.
+  else chingStore.dispatch({ ...actions.select(id), source: 'canvas' });
 }

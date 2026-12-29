@@ -155,6 +155,29 @@ test('roles mark selection, mutations, relations, target and path', () => {
   }
 });
 
+test('hiding the six nearest mutations removes neighbour roles but keeps relations', () => {
+  let state = run([actions.select(63)]);
+  const shown = selectViewModel(model, state);
+  assert.equal(shown.showNeighbours, true);
+  for (const neighbour of model.byId.get(63).mutationNeighbours) {
+    assert.equal(selectRoles(shown).get(neighbour.id).neighbour, true);
+  }
+
+  state = appReducer(state, actions.toggleShowNeighbours());
+  assert.equal(state.showNeighbours, false);
+  const hidden = selectViewModel(model, state);
+  assert.equal(hidden.showNeighbours, false);
+  const roles = selectRoles(hidden);
+  assert.equal(roles.get(63).selected, true);
+  assert.equal(roles.get(64).complement, true);
+  assert.equal(roles.get(64).reversed, true);
+  assert.equal(roles.get(64).nuclear, true);
+  for (const neighbour of model.byId.get(63).mutationNeighbours) {
+    assert.equal(roles.get(neighbour.id)?.neighbour, undefined);
+  }
+  assert.equal(appReducer(state, actions.toggleShowNeighbours()).showNeighbours, true);
+});
+
 test('switching views preserves the selection and transformation but clears stale hover', () => {
   const initial = run([actions.select(41), actions.toggleLine(0), actions.startPickTarget(), actions.hover(1)]);
   const flat = appReducer(initial, actions.setViewMode('2d'));

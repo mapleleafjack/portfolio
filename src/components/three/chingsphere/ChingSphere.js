@@ -586,6 +586,7 @@ export default class ChingSphere {
       vm.pathOrderIndex,
       vm.pathStep,
       state.showLabels ? 1 : 0,
+      state.showNeighbours ? 1 : 0,
       vm.paths.length,
     ].join('|');
     if (nextFocusKey !== this._focusKey) {
@@ -593,7 +594,7 @@ export default class ChingSphere {
       this._rebuildFocus(vm, state);
     }
 
-    const nextHoverKey = `${vm.hovered?.id ?? ''}|${vm.selected?.id ?? ''}`;
+    const nextHoverKey = `${vm.hovered?.id ?? ''}|${vm.selected?.id ?? ''}|${state.showNeighbours ? 1 : 0}`;
     if (nextHoverKey !== this._hoverKey) {
       this._hoverKey = nextHoverKey;
       this._rebuildHover(vm);
@@ -838,11 +839,13 @@ export default class ChingSphere {
       this._drawSubcube(vm.subcube);
     } else if (!transforming) {
       // Six single-line mutation edges with their changed line number.
-      for (const neighbour of selected.mutationNeighbours) {
-        const nPos = this._nodes.get(neighbour.id).world;
-        this._addBeam(this._focusGroup, sPos, nPos, { color: COLORS.mutation, radius: 0.023, opacity: 0.85 });
-        const mid = sPos.clone().add(nPos).multiplyScalar(0.5);
-        this._addBadge(this._focusGroup, String(neighbour.line), COLORS.mutation, mid);
+      if (state.showNeighbours) {
+        for (const neighbour of selected.mutationNeighbours) {
+          const nPos = this._nodes.get(neighbour.id).world;
+          this._addBeam(this._focusGroup, sPos, nPos, { color: COLORS.mutation, radius: 0.023, opacity: 0.85 });
+          const mid = sPos.clone().add(nPos).multiplyScalar(0.5);
+          this._addBadge(this._focusGroup, String(neighbour.line), COLORS.mutation, mid);
+        }
       }
 
       // Complementary — dashed straight line through the centre (antipodal).
@@ -920,7 +923,7 @@ export default class ChingSphere {
 
   _rebuildHover(vm) {
     this._clearGroup(this._hoverGroup);
-    if (vm.selected || !vm.hovered) {
+    if (vm.selected || !vm.hovered || vm.showNeighbours === false) {
       this._hoverGroup.visible = false;
       return;
     }

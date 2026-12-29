@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import GyroControls from '../interaction/GyroControls';
 
 const ZOOM_MIN = 2;
 const ZOOM_MAX = 12;
@@ -8,12 +9,14 @@ const DRAG_THRESHOLD = 4; // pixels before a press becomes a drag rather than a 
 const DAMPING = 0.075;
 
 /**
- * Manages all user input for the galaxy view: pointer tracking, left-drag
- * rotation, scroll-wheel zoom, and two-finger touch drag/pinch. Also handles
- * automatic drift and smooth lerp of all rotation and zoom values.
+ * Manages all user input for the galaxy view: pointer tracking, one-finger
+ * drag/left-drag rotation, scroll-wheel zoom, two-finger pinch zoom, and
+ * device tilt (gyro) when available. Also handles automatic drift and smooth
+ * lerp of all rotation and zoom values.
  *
  * Explore views hand orbiting to OrbitControls instead, so this class only
- * rotates while orbit input is enabled.
+ * rotates while orbit input is enabled. Touch gestures match OrbitControls:
+ * one finger rotates, two fingers zoom.
  *
  * Follows the same vanilla-JS-class pattern as GalaxyEffect / FlyingSaucer.
  */
@@ -57,13 +60,25 @@ export default class SceneCamera {
     this._lastDragTime = 0;
 
     // ── Touch state ─────────────────────────────────
-    this._lastTouch = { x: 0, y: 0 };
     this._lastSpread = 0;
+
+    // ── Gyro ────────────────────────────────────────
+    this._gyro = new GyroControls({
+      onChange: (delta) => {
+        if (!this._orbitEnabled) return;
+        this.sceneRotation.x += delta.x;
+        this.sceneRotation.y += delta.y;
+        this.userRotation.x += delta.x;
+        this.userRotation.y += delta.y;
+        this._lastDragTime = performance.now() / 1000;
+      },
+    });
 
     // ── Bind handlers (so we can remove them later) ─
     this._handlePointerMove = this._onPointerMove.bind(this);
     this._handlePointerDown = this._onPointerDown.bind(this);
     this._handlePointerUp = this._onPointerUp.bind(this);
+    this._handlePointerCancel = this._onPointerCancel.bind(this);
     this._handleDragMove = this._onDragMove.bind(this);
     this._handleAuxClick = this._onAuxClick.bind(this);
     this._handleMouseDown = this._onMouseDown.bind(this);
@@ -76,6 +91,7 @@ export default class SceneCamera {
     window.addEventListener('pointermove', this._handlePointerMove, { passive: true });
     window.addEventListener('pointerdown', this._handlePointerDown);
     window.addEventListener('pointerup', this._handlePointerUp);
+    window.addEventListener('pointercancel', this._handlePointerCancel);
     window.addEventListener('pointermove', this._handleDragMove, { passive: true });
     window.addEventListener('auxclick', this._handleAuxClick);
     window.addEventListener('mousedown', this._handleMouseDown);
@@ -112,6 +128,7 @@ export default class SceneCamera {
   setOrbitEnabled(enabled) {
     if (this._orbitEnabled === enabled) return;
     this._orbitEnabled = enabled;
+    this._gyro.reset();
     if (!enabled) {
       this.isDragging = false;
       this.touchDragging = false;
@@ -139,6 +156,7 @@ export default class SceneCamera {
     this.userRotation.y = 0;
     this.smoothUserRotation.x = 0;
     this.smoothUserRotation.y = 0;
+    this._gyro.reset();
   }
 
   /**
@@ -235,9 +253,11 @@ export default class SceneCamera {
   // ── Cleanup ──────────────────────────────────────────
 
   dispose() {
+    this._gyro.dispose();
     window.removeEventListener('pointermove', this._handlePointerMove);
     window.removeEventListener('pointerdown', this._handlePointerDown);
     window.removeEventListener('pointerup', this._handlePointerUp);
+    window.removeEventListener('pointercancel', this._handlePointerCancel);
     window.removeEventListener('pointermove', this._handleDragMove);
     window.removeEventListener('auxclick', this._handleAuxClick);
     window.removeEventListener('mousedown', this._handleMouseDown);
@@ -259,16 +279,20 @@ export default class SceneCamera {
     if (!this._orbitEnabled || e.button !== 0) return;
     if (this._isInteractiveTarget(e.target)) return;
 
+    // Touch screens can only expose gyro permission from a user gesture.
+    this._gyro.requestAccess();
+
     this._activePointers.add(e.pointerId);
     if (this._activePointers.size > 1) {
-      // Multi-touch gesture (two-finger drag/pinch handled by touch events).
+      // Second finger starts a pinch; touch handlers own zoom from here.
       this.isDragging = false;
       this._pointerMoved = true;
       return;
     }
 
-    // Left-drag rotates the galaxy; a press that never travels becomes a click
-    // on pointerup so selecting an object never fights orbiting.
+    // One-finger touch drag and left-drag rotate the galaxy; a press that
+    // never travels becomes a click on pointerup so selecting an object never
+    // fights orbiting.
     this._activePointerId = e.pointerId;
     this._downPos.x = e.clientX;
     this._downPos.y = e.clientY;
@@ -288,6 +312,16 @@ export default class SceneCamera {
     this._pointerMoved = false;
     this._lastDragTime = performance.now() / 1000;
     if (wasClick && this._orbitEnabled && this._onClick) this._onClick(e);
+  }
+
+  _onPointerCancel(e) {
+    this._activePointers.delete(e.pointerId);
+    if (this._activePointerId === null || e.pointerId === this._activePointerId) {
+      this.isDragging = false;
+      this._activePointerId = null;
+      this._pointerMoved = false;
+    }
+    if (this._activePointers.size < 2) this.touchDragging = false;
   }
 
   _onDragMove(e) {
@@ -341,13 +375,6 @@ export default class SceneCamera {
 
   // ── Touch helpers ────────────────────────────────────
 
-  _midpoint(touches) {
-    return {
-      x: (touches[0].clientX + touches[1].clientX) / 2,
-      y: (touches[0].clientY + touches[1].clientY) / 2,
-    };
-  }
-
   _spread(touches) {
     const dx = touches[0].clientX - touches[1].clientX;
     const dy = touches[0].clientY - touches[1].clientY;
@@ -356,49 +383,35 @@ export default class SceneCamera {
 
   _onTouchStart(e) {
     if (!this._orbitEnabled) return;
-    if (e.touches.length === 2) {
-      this.touchDragging = true;
-      const mid = this._midpoint(e.touches);
-      this._lastTouch.x = mid.x;
-      this._lastTouch.y = mid.y;
-      this._lastSpread = this._spread(e.touches);
-    }
+    if (e.touches.length !== 2) return;
+    if (this._isInteractiveTarget(e.target)) return;
+    this._gyro.requestAccess();
+    this.touchDragging = true;
+    this._lastSpread = this._spread(e.touches);
   }
 
   _onTouchMove(e) {
-    if (!this._orbitEnabled || !this.touchDragging || e.touches.length !== 2) return;
-    const mid = this._midpoint(e.touches);
-    const currentSpread = this._spread(e.touches);
-    const spreadDelta = Math.abs(currentSpread - this._lastSpread);
-    const midDelta = Math.sqrt(
-      (mid.x - this._lastTouch.x) ** 2 + (mid.y - this._lastTouch.y) ** 2
-    );
+    if (!this._orbitEnabled) return;
 
+    // Stop the browser from scrolling/cancelling a one-finger orbit drag.
+    if (e.touches.length === 1 && this.isDragging) {
+      e.preventDefault();
+      return;
+    }
+
+    if (e.touches.length !== 2 || !this.touchDragging) return;
     e.preventDefault();
 
-    // Pinch → zoom the camera
-    if (spreadDelta > 2) {
-      const zoomDelta = (currentSpread - this._lastSpread) * 0.012;
+    // Two fingers pinch → zoom, matching OrbitControls' mobile feel.
+    const spread = this._spread(e.touches);
+    const spreadDelta = spread - this._lastSpread;
+    if (spreadDelta !== 0) {
       this.targetZoom = Math.max(
         this.ZOOM_MIN,
-        Math.min(this.ZOOM_MAX, this.targetZoom - zoomDelta)
+        Math.min(this.ZOOM_MAX, this.targetZoom - spreadDelta * 0.012)
       );
+      this._lastSpread = spread;
     }
-
-    // Drag → rotate the scene (only when spread is mostly stable)
-    if (spreadDelta < midDelta * 0.8) {
-      const dxR = (mid.x - this._lastTouch.x) * 0.005;
-      const dyR = (mid.y - this._lastTouch.y) * 0.005;
-      this.sceneRotation.y += dxR;
-      this.sceneRotation.x += dyR;
-      this.userRotation.y += dxR;
-      this.userRotation.x += dyR;
-      this._lastDragTime = performance.now() / 1000;
-    }
-
-    this._lastTouch.x = mid.x;
-    this._lastTouch.y = mid.y;
-    this._lastSpread = currentSpread;
   }
 
   _onTouchEnd(e) {

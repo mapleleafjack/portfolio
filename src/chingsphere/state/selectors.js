@@ -59,6 +59,7 @@ export function selectViewModel(model, state) {
     pathNode,
     relationIds,
     neighbourIds,
+    showNeighbours: state.showNeighbours !== false,
   };
 }
 
@@ -75,7 +76,9 @@ export function selectRoles(vm) {
     // neighbours and relation partners step aside to avoid clutter.
     for (const id of vm.subcube?.intermediateIds ?? []) ensure(id).intermediate = true;
   } else {
-    for (const id of vm.neighbourIds) ensure(id).neighbour = true;
+    if (vm.showNeighbours !== false) {
+      for (const id of vm.neighbourIds) ensure(id).neighbour = true;
+    }
     if (vm.relationIds) {
       ensure(vm.relationIds.complement).complement = true;
       ensure(vm.relationIds.reversed).reversed = true;

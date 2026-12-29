@@ -47,3 +47,48 @@ export function glyphElement(lines, { color, className = '' } = {}) {
   for (let i = lines.length - 1; i >= 0; i -= 1) children.push(lineElement(lines[i]));
   return el('div', { class: `glyph ${className}`.trim(), style: color ? `--glyph-color:${color}` : undefined }, children);
 }
+
+/**
+ * Mobile bottom-sheet grabber: tap or swipe down collapses the sheet
+ * (iOS sheet grabber / Material drag-handle pattern). Hidden on desktop.
+ */
+export function sheetGrabber(label, onCollapse) {
+  let startY = null;
+  let suppressClick = false;
+  const grab = el(
+    'button',
+    {
+      class: 'sheet-grab',
+      type: 'button',
+      'aria-label': label,
+      title: label,
+      onClick: () => {
+        if (suppressClick) {
+          suppressClick = false;
+          return;
+        }
+        onCollapse();
+      },
+    },
+    el('span', { class: 'sheet-grab__bar', 'aria-hidden': 'true' }),
+  );
+  grab.addEventListener('pointerdown', (event) => {
+    startY = event.clientY;
+    suppressClick = false;
+    // Capture so the swipe is tracked even when the pointer leaves the handle.
+    grab.setPointerCapture?.(event.pointerId);
+  });
+  grab.addEventListener('pointerup', (event) => {
+    if (startY == null) return;
+    const dy = event.clientY - startY;
+    startY = null;
+    if (dy > 16) {
+      suppressClick = true;
+      onCollapse();
+    }
+  });
+  grab.addEventListener('pointercancel', () => {
+    startY = null;
+  });
+  return grab;
+}

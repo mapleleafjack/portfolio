@@ -18,6 +18,7 @@ export const ActionType = {
   SET_LEVEL_HOVER: 'SET_LEVEL_HOVER',
   SET_LEVEL_LOCK: 'SET_LEVEL_LOCK',
   TOGGLE_SHOW_ALL_EDGES: 'TOGGLE_SHOW_ALL_EDGES',
+  TOGGLE_SHOW_NEIGHBOURS: 'TOGGLE_SHOW_NEIGHBOURS',
   TOGGLE_SHOW_GUIDES: 'TOGGLE_SHOW_GUIDES',
   TOGGLE_SHOW_LABELS: 'TOGGLE_SHOW_LABELS',
   TOGGLE_AUTO_ROTATE: 'TOGGLE_AUTO_ROTATE',
@@ -39,6 +40,7 @@ export function createInitialState() {
     levelHover: null,
     levelLock: null,
     showAllEdges: false,
+    showNeighbours: true,
     showGuides: true,
     showLabels: true,
     autoRotate: false,
@@ -171,6 +173,8 @@ export function appReducer(state, action) {
     }
     case ActionType.TOGGLE_SHOW_ALL_EDGES:
       return { ...state, showAllEdges: !state.showAllEdges };
+    case ActionType.TOGGLE_SHOW_NEIGHBOURS:
+      return { ...state, showNeighbours: !state.showNeighbours };
     case ActionType.TOGGLE_SHOW_GUIDES:
       return { ...state, showGuides: !state.showGuides };
     case ActionType.TOGGLE_SHOW_LABELS:
@@ -207,6 +211,7 @@ export const actions = {
   setLevelHover: (level) => ({ type: ActionType.SET_LEVEL_HOVER, level }),
   setLevelLock: (level) => ({ type: ActionType.SET_LEVEL_LOCK, level }),
   toggleShowAllEdges: () => ({ type: ActionType.TOGGLE_SHOW_ALL_EDGES }),
+  toggleShowNeighbours: () => ({ type: ActionType.TOGGLE_SHOW_NEIGHBOURS }),
   toggleShowGuides: () => ({ type: ActionType.TOGGLE_SHOW_GUIDES }),
   toggleShowLabels: () => ({ type: ActionType.TOGGLE_SHOW_LABELS }),
   toggleAutoRotate: () => ({ type: ActionType.TOGGLE_AUTO_ROTATE }),
