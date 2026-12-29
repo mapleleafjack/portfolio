@@ -2,11 +2,14 @@
 // posture the phone was in when the first sample arrived, so enabling the gyro
 // never makes the scene jump.
 
-const RADIANS_PER_DEGREE = 0.012;
+const RADIANS_PER_DEGREE = 0.024;
 // Ignore large orientation jumps (e.g. the phone being flipped over).
 const MAX_STEP_DEGREES = 24;
 const MAX_RAW_JUMP_DEGREES = 60;
-const SMOOTHING = 0.25;
+const SMOOTHING = 0.35;
+// Still-phone tolerance: hand tremor and sensor noise below this much tilt
+// movement should not rotate the scene.
+const STILL_TOLERANCE_DEGREES = 0.8;
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
@@ -37,12 +40,21 @@ export function screenTilt(beta, gamma, screenAngle = 0) {
 
 /**
  * Rotation delta (radians) between two filtered tilt samples.
- * Horizontal tilt yaws the galaxy, vertical tilt pitches it.
+ * Horizontal tilt yaws the galaxy, vertical tilt pitches it. Movements
+ * within `tolerance` degrees are treated as the phone being still.
  */
-export function gyroRotationDelta(prev, next, sensitivity = RADIANS_PER_DEGREE) {
+export function gyroRotationDelta(
+  prev,
+  next,
+  sensitivity = RADIANS_PER_DEGREE,
+  tolerance = STILL_TOLERANCE_DEGREES,
+) {
   if (!prev || !next) return { x: 0, y: 0 };
-  const dx = clamp(next.x - prev.x, -MAX_STEP_DEGREES, MAX_STEP_DEGREES);
-  const dy = clamp(next.y - prev.y, -MAX_STEP_DEGREES, MAX_STEP_DEGREES);
+  const rawDx = next.x - prev.x;
+  const rawDy = next.y - prev.y;
+  if (Math.hypot(rawDx, rawDy) < tolerance) return { x: 0, y: 0 };
+  const dx = clamp(rawDx, -MAX_STEP_DEGREES, MAX_STEP_DEGREES);
+  const dy = clamp(rawDy, -MAX_STEP_DEGREES, MAX_STEP_DEGREES);
   return { x: dy * sensitivity, y: dx * sensitivity };
 }
 
@@ -56,6 +68,7 @@ export default class GyroControls {
     this._sensitivity = sensitivity;
     this._filtered = null;
     this._lastRaw = null;
+    this._anchor = null;
     this._listening = false;
     this._permissionPending = false;
     this._disposed = false;
@@ -110,6 +123,7 @@ export default class GyroControls {
   reset() {
     this._filtered = null;
     this._lastRaw = null;
+    this._anchor = null;
   }
 
   dispose() {
@@ -138,6 +152,7 @@ export default class GyroControls {
     if (!this._filtered) {
       this._filtered = tilt;
       this._lastRaw = tilt;
+      this._anchor = tilt;
       return;
     }
 
@@ -146,6 +161,7 @@ export default class GyroControls {
     if (rawJump > MAX_RAW_JUMP_DEGREES) {
       // Orientation discontinuity — start a fresh baseline instead of spinning.
       this._filtered = tilt;
+      this._anchor = tilt;
       return;
     }
 
@@ -156,9 +172,9 @@ export default class GyroControls {
     };
     this._filtered = next;
 
-    const delta = gyroRotationDelta(prev, next, this._sensitivity);
-    if ((delta.x !== 0 || delta.y !== 0) && this._onChange) {
-      this._onChange(delta);
-    }
+    const delta = gyroRotationDelta(this._anchor, next, this._sensitivity);
+    if (delta.x === 0 && delta.y === 0) return;
+    this._anchor = next;
+    if (this._onChange) this._onChange(delta);
   }
 }

@@ -56,6 +56,7 @@ export default class SceneCamera {
     this._activePointers = new Set();
     this._downPos = { x: 0, y: 0 };
     this._pointerMoved = false;
+    this._touchDragged = false;
     this._lastDrag = { x: 0, y: 0 };
     this._lastDragTime = 0;
 
@@ -63,6 +64,8 @@ export default class SceneCamera {
     this._lastSpread = 0;
 
     // ── Gyro ────────────────────────────────────────
+    this._gyroOffset = { x: 0, y: 0 };
+    this._lastGyroTime = 0;
     this._gyro = new GyroControls({
       onChange: (delta) => {
         if (!this._orbitEnabled) return;
@@ -70,7 +73,11 @@ export default class SceneCamera {
         this.sceneRotation.y += delta.y;
         this.userRotation.x += delta.x;
         this.userRotation.y += delta.y;
-        this._lastDragTime = performance.now() / 1000;
+        this._gyroOffset.x += delta.x;
+        this._gyroOffset.y += delta.y;
+        const now = performance.now() / 1000;
+        this._lastGyroTime = now;
+        this._lastDragTime = now;
       },
     });
 
@@ -129,10 +136,14 @@ export default class SceneCamera {
     if (this._orbitEnabled === enabled) return;
     this._orbitEnabled = enabled;
     this._gyro.reset();
+    this._gyroOffset.x = 0;
+    this._gyroOffset.y = 0;
+    this._lastGyroTime = 0;
     if (!enabled) {
       this.isDragging = false;
       this.touchDragging = false;
       this._pointerMoved = false;
+      this._touchDragged = false;
       this._activePointerId = null;
       this._activePointers.clear();
     }
@@ -156,6 +167,9 @@ export default class SceneCamera {
     this.userRotation.y = 0;
     this.smoothUserRotation.x = 0;
     this.smoothUserRotation.y = 0;
+    this._gyroOffset.x = 0;
+    this._gyroOffset.y = 0;
+    this._lastGyroTime = 0;
     this._gyro.reset();
   }
 
@@ -224,10 +238,29 @@ export default class SceneCamera {
    * @param {boolean} [applyZoom=true] — false while a zoom-out transition owns the camera
    */
   update(t, applyZoom = true) {
+    const now = performance.now() / 1000;
+
     // Gentle automatic drift (pauses while user is dragging)
     if (!this.isDragging && !this.touchDragging && this._driftEnabled !== false) {
       this.sceneRotation.y += 0.0008;
       this.sceneRotation.x += Math.sin(t * 0.15) * 0.00012;
+    }
+
+    // When the phone is still, ease the gyro contribution back to centre like
+    // the desktop idle return.
+    if (
+      this._orbitEnabled &&
+      now - this._lastGyroTime > RETURN_DELAY &&
+      (this._gyroOffset.x !== 0 || this._gyroOffset.y !== 0)
+    ) {
+      const backX = -this._gyroOffset.x * 0.03;
+      const backY = -this._gyroOffset.y * 0.03;
+      this.sceneRotation.x += backX;
+      this.sceneRotation.y += backY;
+      this._gyroOffset.x += backX;
+      this._gyroOffset.y += backY;
+      if (Math.abs(this._gyroOffset.x) < 1e-4) this._gyroOffset.x = 0;
+      if (Math.abs(this._gyroOffset.y) < 1e-4) this._gyroOffset.y = 0;
     }
 
     // Smoothly lerp scene rotation (with damping / inertia feel)
@@ -236,7 +269,6 @@ export default class SceneCamera {
 
     // Logo follows only user-driven rotation (no auto-drift)
     // Decay back to center after RETURN_DELAY seconds of no input
-    const now = performance.now() / 1000;
     if (!this.isDragging && !this.touchDragging && now - this._lastDragTime > RETURN_DELAY) {
       this.userRotation.x += (0 - this.userRotation.x) * 0.03;
       this.userRotation.y += (0 - this.userRotation.y) * 0.03;
@@ -279,9 +311,6 @@ export default class SceneCamera {
     if (!this._orbitEnabled || e.button !== 0) return;
     if (this._isInteractiveTarget(e.target)) return;
 
-    // Touch screens can only expose gyro permission from a user gesture.
-    this._gyro.requestAccess();
-
     this._activePointers.add(e.pointerId);
     if (this._activePointers.size > 1) {
       // Second finger starts a pinch; touch handlers own zoom from here.
@@ -299,6 +328,7 @@ export default class SceneCamera {
     this._lastDrag.x = e.clientX;
     this._lastDrag.y = e.clientY;
     this._pointerMoved = false;
+    this._touchDragged = false;
     this.isDragging = true;
   }
 
@@ -311,7 +341,12 @@ export default class SceneCamera {
     this._activePointerId = null;
     this._pointerMoved = false;
     this._lastDragTime = performance.now() / 1000;
-    if (wasClick && this._orbitEnabled && this._onClick) this._onClick(e);
+    if (wasClick) {
+      if (this._orbitEnabled && this._onClick) this._onClick(e);
+    } else if (e.pointerType !== 'touch') {
+      // Touch asks for gyro access on touchend (a reliable user gesture).
+      this._gyro.requestAccess();
+    }
   }
 
   _onPointerCancel(e) {
@@ -320,6 +355,7 @@ export default class SceneCamera {
       this.isDragging = false;
       this._activePointerId = null;
       this._pointerMoved = false;
+      this._touchDragged = false;
     }
     if (this._activePointers.size < 2) this.touchDragging = false;
   }
@@ -331,6 +367,7 @@ export default class SceneCamera {
       const travelled = Math.hypot(e.clientX - this._downPos.x, e.clientY - this._downPos.y);
       if (travelled < DRAG_THRESHOLD) return;
       this._pointerMoved = true;
+      this._touchDragged = true;
     }
     const dx = e.clientX - this._lastDrag.x;
     const dy = e.clientY - this._lastDrag.y;
@@ -385,7 +422,6 @@ export default class SceneCamera {
     if (!this._orbitEnabled) return;
     if (e.touches.length !== 2) return;
     if (this._isInteractiveTarget(e.target)) return;
-    this._gyro.requestAccess();
     this.touchDragging = true;
     this._lastSpread = this._spread(e.touches);
   }
@@ -415,6 +451,13 @@ export default class SceneCamera {
   }
 
   _onTouchEnd(e) {
-    if (e.touches.length < 2) this.touchDragging = false;
+    if (e.touches.length < 2) {
+      if (this.touchDragging) this._gyro.requestAccess();
+      this.touchDragging = false;
+    }
+    if (e.touches.length === 0) {
+      if (this._touchDragged) this._gyro.requestAccess();
+      this._touchDragged = false;
+    }
   }
 }

@@ -24,3 +24,8 @@ test('gyro deltas clamp abrupt orientation jumps', () => {
   assert.ok(Math.abs(delta.y - 0.24) < 1e-9);
   assert.ok(Math.abs(delta.x + 0.24) < 1e-9);
 });
+
+test('gyro ignores still-phone jitter inside the tolerance', () => {
+  const delta = gyroRotationDelta({ x: 0, y: 0 }, { x: 0.4, y: -0.4 }, 0.024);
+  assert.deepEqual(delta, { x: 0, y: 0 });
+});
