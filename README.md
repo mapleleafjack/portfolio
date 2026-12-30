@@ -97,5 +97,7 @@ paint; text routes (`/work`, `/about`, `/creative`) still boot React without the
 scene, and `src/utils/webgl.js` reads the probe result for the React tree.
 
 For AI tools and recruiters there are two static public files: `public/profile.md`
-(full Markdown professional profile) and `public/llms.txt` (short AI-readable index).
+(**Extended Professional Profile**) and `public/llms.txt` (**AI Resource Index**).
 They are linked from the page head, the static fallback, and the Work / About pages.
+Vite dev/preview and Netlify serve both as inline `text/plain; charset=utf-8` so they
+open directly instead of downloading or falling back to the SPA shell.

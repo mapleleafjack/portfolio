@@ -9,6 +9,24 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const PUBLIC_ROUTES = ['/', '/work', '/about', '/creative', '/chingsphere', '/torus', '/flyingsaucer']
 
+const STATIC_TEXT_FILES = new Map([
+  ['/profile.md', 'profile.md'],
+  ['/llms.txt', 'llms.txt'],
+])
+
+function serveStaticText(root) {
+  return (req, res, next) => {
+    const clean = req.url?.split('?')[0] || ''
+    const name = STATIC_TEXT_FILES.get(clean)
+    if (!name) return next()
+    const file = path.join(root, name)
+    if (!fs.existsSync(file)) return next()
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+    res.setHeader('Content-Disposition', 'inline')
+    fs.createReadStream(file).pipe(res)
+  }
+}
+
 export default defineConfig(({ mode }) => {
   // Site origin for canonical / og:url / og:image / sitemap.xml. Netlify exposes
   // URL and DEPLOY_PRIME_URL automatically; VITE_SITE_URL covers other hosts.
@@ -47,8 +65,25 @@ export default defineConfig(({ mode }) => {
     }
   }
 
+  const staticText = () => {
+    let outDir = path.join(__dirname, 'dist')
+    return {
+      name: 'static-text',
+      configResolved(config) {
+        outDir = path.resolve(config.root, config.build.outDir)
+      },
+      configureServer(server) {
+        server.middlewares.use(serveStaticText(path.join(__dirname, 'public')))
+      },
+      configurePreviewServer(server) {
+        server.middlewares.use(serveStaticText(outDir))
+      },
+    }
+  }
+
   return {
     plugins: [
+      staticText(),
       {
         name: 'static-html',
         configureServer(server) {
