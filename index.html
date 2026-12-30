@@ -10,6 +10,8 @@
     <title>Jack Musajo — Software Engineer & Creative Technologist</title>
     <meta name="description" content="Portfolio of Jack Musajo — Software Engineer & Creative Technologist. From healthcare to fintech, building software that matters." />
     <link rel="canonical" href="__SITE_URL__/" />
+    <link rel="alternate" type="application/json" href="/resume.json" title="Jack Musajo — structured profile" />
+    <link rel="alternate" type="text/markdown" href="/llms.txt" title="Jack Musajo — LLM-friendly profile" />
     <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta property="og:type" content="website" />
@@ -36,9 +38,279 @@
         } catch(e) {}
       })();
     </script>
+    <!-- WebGL probe: browsers without WebGL keep the static fallback visible. -->
+    <script>
+      (function() {
+        var available = false;
+        try {
+          if (typeof window.WebGLRenderingContext !== 'undefined') {
+            var canvas = document.createElement('canvas');
+            var gl = canvas.getContext('webgl2') || canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+            available = Boolean(gl);
+            if (gl && gl.getExtension) {
+              var lose = gl.getExtension('WEBGL_lose_context');
+              if (lose) lose.loseContext();
+            }
+          }
+        } catch (e) {}
+        window.__WEBGL_AVAILABLE__ = available;
+        document.documentElement.classList.toggle('has-webgl', available);
+        document.documentElement.classList.toggle('no-webgl', !available);
+      })();
+    </script>
+    <style>
+      /* ── Static fallback: shown when WebGL is off, JS is disabled or the app fails to boot. ── */
+      html { background: #ffffff; }
+      html.dark { background: #0a0a0a; }
+      body { margin: 0; }
+
+      #static-fallback {
+        --fb-bg: #ffffff;
+        --fb-text: #0a0a0a;
+        --fb-muted: #4b5563;
+        --fb-subtle: #6b7280;
+        --fb-card: #f9fafb;
+        --fb-card-hover: #ffffff;
+        --fb-border: rgba(0, 0, 0, 0.1);
+        --fb-border-strong: rgba(0, 0, 0, 0.18);
+        --fb-accent: #f0c830;
+        --fb-accent-text: #7a5c05;
+        --fb-accent-soft: rgba(240, 200, 48, 0.18);
+        --fb-pill: #f0f1f3;
+        --fb-pill-text: #374151;
+        min-height: 100dvh;
+        background:
+          radial-gradient(ellipse 70% 45% at 50% 0%, rgba(240, 200, 48, 0.1), transparent 70%),
+          var(--fb-bg);
+        color: var(--fb-text);
+        font-family: 'Oxanium', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+      html.dark #static-fallback {
+        --fb-bg: #0a0a0a;
+        --fb-text: #f5f5f5;
+        --fb-muted: #a1a1aa;
+        --fb-subtle: #71717a;
+        --fb-card: #151518;
+        --fb-card-hover: #1d1d21;
+        --fb-border: rgba(255, 255, 255, 0.1);
+        --fb-border-strong: rgba(255, 255, 255, 0.18);
+        --fb-accent-text: #f0c830;
+        --fb-accent-soft: rgba(240, 200, 48, 0.14);
+        --fb-pill: #27272a;
+        --fb-pill-text: #a1a1aa;
+      }
+      html.has-webgl #static-fallback { display: none; }
+      #static-fallback *, #static-fallback *::before, #static-fallback *::after { box-sizing: border-box; }
+      .fallback-shell { width: 100%; max-width: 980px; margin: 0 auto; padding: 0 1.5rem 2.5rem; }
+      .fallback-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; padding: 1.25rem 0; border-bottom: 1px solid var(--fb-border); }
+      .fallback-brand { display: inline-flex; align-items: center; gap: 0.6rem; color: inherit; text-decoration: none; font-weight: 700; font-size: 1rem; }
+      .fallback-nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-size: 0.88rem; }
+      .fallback-nav a, .fallback-footer a, .fallback-experiments a { color: inherit; text-decoration: none; border-bottom: 1px solid transparent; transition: color 0.2s ease, border-color 0.2s ease; }
+      .fallback-nav a:hover, .fallback-footer a:hover, .fallback-experiments a:hover { color: var(--fb-accent-text); border-color: currentColor; }
+      .fallback-hero { padding: 3.5rem 0 2.75rem; }
+      .fallback-eyebrow { margin: 0 0 0.75rem; color: var(--fb-accent-text); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; }
+      .fallback-hero h1 { margin: 0; font-size: clamp(2.6rem, 8vw, 4.75rem); font-weight: 700; line-height: 1.02; letter-spacing: -0.03em; }
+      .fallback-lede { max-width: 46rem; margin: 1.25rem 0 0; color: var(--fb-muted); font-size: 1.02rem; }
+      .fallback-notice { display: inline-block; margin: 1.25rem 0 0; padding: 0.35rem 0.75rem; border: 1px solid var(--fb-border); border-radius: 999px; background: var(--fb-card); color: var(--fb-subtle); font-size: 0.78rem; }
+      .fallback-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.5rem; }
+      .fallback-btn { display: inline-flex; align-items: center; border: 1px solid var(--fb-border-strong); border-radius: 0.55rem; padding: 0.55rem 0.95rem; color: inherit; font-size: 0.85rem; font-weight: 500; text-decoration: none; transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease; }
+      .fallback-btn:hover { border-color: var(--fb-accent); background: var(--fb-card-hover); transform: translateY(-1px); }
+      .fallback-btn--primary { border-color: var(--fb-accent); background: var(--fb-accent); color: #0a0a0a; font-weight: 600; }
+      .fallback-btn--primary:hover { background: var(--fb-accent); border-color: var(--fb-accent); }
+      .fallback-section { padding: 2.5rem 0 0; margin-top: 2.5rem; border-top: 1px solid var(--fb-border); }
+      .fallback-section h2 { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 1.25rem; color: var(--fb-subtle); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+      .fallback-section h2::before { content: ''; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--fb-accent); }
+      .fallback-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; }
+      .fallback-card { display: flex; flex-direction: column; padding: 1.05rem 1.1rem; border: 1px solid var(--fb-border); border-radius: 0.8rem; background: var(--fb-card); color: inherit; text-decoration: none; transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease; }
+      .fallback-card:hover { border-color: var(--fb-accent); background: var(--fb-card-hover); transform: translateY(-1px); }
+      .fallback-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin: 0 0 0.4rem; color: var(--fb-subtle); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+      .fallback-impact { padding: 0.12rem 0.4rem; border: 1px solid rgba(240, 200, 48, 0.35); border-radius: 0.35rem; background: var(--fb-accent-soft); color: var(--fb-accent-text); font-size: 0.67rem; letter-spacing: 0.02em; text-transform: none; }
+      .fallback-card h3 { margin: 0 0 0.35rem; font-size: 1rem; font-weight: 600; line-height: 1.3; }
+      .fallback-card p { margin: 0; color: var(--fb-muted); font-size: 0.83rem; line-height: 1.55; }
+      .fallback-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.85rem; }
+      .fallback-tags span { padding: 0.14rem 0.42rem; border-radius: 0.35rem; background: var(--fb-pill); color: var(--fb-pill-text); font-size: 0.68rem; }
+      .fallback-timeline { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+      .fallback-timeline li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--fb-border); font-size: 0.9rem; }
+      .fallback-timeline li:last-child { border-bottom: 0; }
+      .fallback-timeline strong { font-weight: 600; }
+      .fallback-role { color: var(--fb-muted); }
+      .fallback-role::before { content: '·'; margin: 0 0.4rem; color: var(--fb-border-strong); }
+      .fallback-period { color: var(--fb-subtle); font-size: 0.78rem; white-space: nowrap; }
+      .fallback-skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem 1.5rem; }
+      .fallback-skill-group h3 { margin: 0 0 0.3rem; color: var(--fb-subtle); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+      .fallback-skill-group p { margin: 0; color: var(--fb-muted); font-size: 0.84rem; line-height: 1.6; }
+      .fallback-experiments { display: grid; gap: 0.65rem; margin: 0; padding: 0; list-style: none; }
+      .fallback-experiments li { color: var(--fb-muted); font-size: 0.86rem; line-height: 1.55; }
+      .fallback-experiments a { color: var(--fb-text); font-weight: 600; }
+      .fallback-experiments a:hover { color: var(--fb-accent-text); }
+      .fallback-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.5rem; margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--fb-border); color: var(--fb-subtle); font-size: 0.78rem; }
+      @media (max-width: 640px) {
+        .fallback-shell { padding: 0 1rem 2rem; }
+        .fallback-hero { padding: 2.5rem 0 2rem; }
+        .fallback-section { margin-top: 2rem; padding-top: 2rem; }
+        .fallback-timeline li { flex-direction: column; gap: 0.1rem; }
+        .fallback-period { white-space: normal; }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="static-fallback" class="fallback">
+        <div class="fallback-shell">
+          <header class="fallback-header">
+            <a class="fallback-brand" href="/">Jack Musajo</a>
+            <nav class="fallback-nav" aria-label="Portfolio sections">
+              <a href="/work">Work</a>
+              <a href="/about">About</a>
+              <a href="/creative">Creative</a>
+              <a href="mailto:jack.musajo@gmail.com">Email</a>
+            </nav>
+          </header>
+
+          <main>
+            <section class="fallback-hero">
+              <p class="fallback-eyebrow">Software Engineer · Creative Technologist</p>
+              <h1>Jack Musajo</h1>
+              <p class="fallback-lede">
+                I build software that matters — from healthcare and fintech platforms to AI tools,
+                audio plugins and hardware experiments. I work across Python, TypeScript, C# and C++.
+              </p>
+              <p class="fallback-notice" role="status">
+                Simplified static portfolio — WebGL is unavailable in this browser, so the 3D view is switched off.
+              </p>
+              <div class="fallback-actions">
+                <a class="fallback-btn fallback-btn--primary" href="/work">View work</a>
+                <a class="fallback-btn" href="/about">About</a>
+                <a class="fallback-btn" href="mailto:jack.musajo@gmail.com">Email</a>
+                <a class="fallback-btn" href="https://github.com/mapleleafjack" target="_blank" rel="noopener noreferrer">GitHub</a>
+                <a class="fallback-btn" href="https://www.linkedin.com/in/chakri-musajo-somma" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+              </div>
+            </section>
+
+            <section class="fallback-section" aria-labelledby="fallback-work-heading">
+              <h2 id="fallback-work-heading">Selected work</h2>
+              <div class="fallback-grid">
+                <a class="fallback-card" href="/work/lpa-extractor">
+                  <p class="fallback-card-meta">BlackRock <span class="fallback-impact">6h → 1h per document</span></p>
+                  <h3>LPA Extractor</h3>
+                  <p>AI-powered legal document extraction using RAG chains and LLMs.</p>
+                  <div class="fallback-tags"><span>Python</span><span>LLM</span><span>RAG</span><span>Kubernetes</span></div>
+                </a>
+                <a class="fallback-card" href="/work/term-intelligence">
+                  <p class="fallback-card-meta">BlackRock</p>
+                  <h3>Term Intelligence</h3>
+                  <p>Fund term analysis product replacing a PowerBI prototype.</p>
+                  <div class="fallback-tags"><span>React</span><span>Python</span><span>GraphQL</span><span>Snowflake</span></div>
+                </a>
+                <a class="fallback-card" href="/work/contact-profiles">
+                  <p class="fallback-card-meta">BlackRock</p>
+                  <h3>Contact Profile System</h3>
+                  <p>Cross-MFE contact profiles across 6+ services in three languages.</p>
+                  <div class="fallback-tags"><span>React</span><span>Python</span><span>GraphQL</span><span>Module Federation</span></div>
+                </a>
+                <a class="fallback-card" href="/work/breadkit">
+                  <p class="fallback-card-meta">BlackRock</p>
+                  <h3>AI Dev Workflows</h3>
+                  <p>Reusable AI workflows for Jira, Bitbucket and Confluence.</p>
+                  <div class="fallback-tags"><span>Node.js</span><span>AI/LLM</span><span>MCP</span><span>REST APIs</span></div>
+                </a>
+                <a class="fallback-card" href="/work/housing-repairs">
+                  <p class="fallback-card-meta">Made Tech</p>
+                  <h3>Housing Repairs SaaS</h3>
+                  <p>First SaaS product for local councils, connecting suppliers and tenants.</p>
+                  <div class="fallback-tags"><span>Next.js</span><span>Python</span><span>GOV.UK</span></div>
+                </a>
+                <a class="fallback-card" href="/work/hackney-social-care">
+                  <p class="fallback-card-meta">Made Tech</p>
+                  <h3>Hackney Social Care</h3>
+                  <p>Rebuilt a critical public service after a cyberattack.</p>
+                  <div class="fallback-tags"><span>React</span><span>.NET</span><span>PostgreSQL</span></div>
+                </a>
+                <a class="fallback-card" href="/work/bio-pipeline">
+                  <p class="fallback-card-meta">Sano Genetics</p>
+                  <h3>Bio Pipeline Automation</h3>
+                  <p>Automated cloud workflows for bioengineering research.</p>
+                  <div class="fallback-tags"><span>Python</span><span>AWS</span><span>NextFlow</span><span>Terraform</span></div>
+                </a>
+                <a class="fallback-card" href="/work/dragon-platform">
+                  <p class="fallback-card-meta">Engage Hub</p>
+                  <h3>Dragon Platform</h3>
+                  <p>Enterprise comms automation for Bank of Ireland, Hermes and others.</p>
+                  <div class="fallback-tags"><span>JavaScript</span><span>Java</span><span>REST APIs</span></div>
+                </a>
+                <a class="fallback-card" href="/work/egc">
+                  <p class="fallback-card-meta">EGC</p>
+                  <h3>Grading Management System</h3>
+                  <p>End-to-end comic book grading platform replacing Excel workflows.</p>
+                  <div class="fallback-tags"><span>React 19</span><span>FastAPI</span><span>Supabase</span></div>
+                </a>
+              </div>
+            </section>
+
+            <section class="fallback-section" aria-labelledby="fallback-experience-heading">
+              <h2 id="fallback-experience-heading">Experience</h2>
+              <ul class="fallback-timeline">
+                <li><span><strong>EGC</strong><span class="fallback-role">Sole Developer</span></span><span class="fallback-period">Jun 2026 – Nov 2026</span></li>
+                <li><span><strong>BlackRock / Preqin</strong><span class="fallback-role">Senior Software Engineer</span></span><span class="fallback-period">Dec 2024 – Jun 2026</span></li>
+                <li><span><strong>Sano Genetics</strong><span class="fallback-role">Backend / Bio Engineer</span></span><span class="fallback-period">Aug 2023 – Oct 2024</span></li>
+                <li><span><strong>Made Tech</strong><span class="fallback-role">Senior Full-Stack Engineer</span></span><span class="fallback-period">Apr 2021 – Aug 2023</span></li>
+                <li><span><strong>Engage Hub</strong><span class="fallback-role">Frontend Engineer</span></span><span class="fallback-period">Jan 2017 – Apr 2021</span></li>
+                <li><span><strong>Sixs</strong><span class="fallback-role">Software Engineer</span></span><span class="fallback-period">Aug 2014 – Jan 2017</span></li>
+              </ul>
+            </section>
+
+            <section class="fallback-section" aria-labelledby="fallback-skills-heading">
+              <h2 id="fallback-skills-heading">Skills</h2>
+              <div class="fallback-skills">
+                <div class="fallback-skill-group">
+                  <h3>Languages</h3>
+                  <p>Python · JavaScript / TypeScript · C# · C++ · Java</p>
+                </div>
+                <div class="fallback-skill-group">
+                  <h3>Frameworks</h3>
+                  <p>React · FastAPI · GraphQL · .NET · Next.js · Module Federation · JUCE</p>
+                </div>
+                <div class="fallback-skill-group">
+                  <h3>Infrastructure</h3>
+                  <p>AWS · Terraform · Docker · Kubernetes · PostgreSQL · Supabase · Snowflake</p>
+                </div>
+                <div class="fallback-skill-group">
+                  <h3>AI &amp; Automation</h3>
+                  <p>RAG Pipelines · LLM Integration · MCP · AI Workflow Automation · OpenAI API</p>
+                </div>
+                <div class="fallback-skill-group">
+                  <h3>Hardware</h3>
+                  <p>Arduino / ESP32 · PCB Design (EasyEDA) · SMD Assembly · Addressable LEDs</p>
+                </div>
+              </div>
+            </section>
+
+            <section class="fallback-section" aria-labelledby="fallback-experiments-heading">
+              <h2 id="fallback-experiments-heading">Experiments &amp; side projects</h2>
+              <ul class="fallback-experiments">
+                <li><a href="https://github.com/mapleleafjack/EsPoi" target="_blank" rel="noopener noreferrer">EsPoi — LED Poi</a> — custom ESP32 LED juggling prop with gyro-reactive effects, BLE control and POV animation.</li>
+                <li><a href="https://www.slimechan.xyz/" target="_blank" rel="noopener noreferrer">SlimeChan</a> — LLM-powered interactive slime colony where each slime has its own personality.</li>
+                <li><a href="https://github.com/mapleleafjack/BMO" target="_blank" rel="noopener noreferrer">BMO</a> — autonomous AI companion on ESP32 with OLED display, GPT agent loop, Spotify control and RAG knowledge base.</li>
+                <li><a href="https://github.com/mapleleafjack/DnaVST" target="_blank" rel="noopener noreferrer">DnaVST</a> — audio-responsive DNA visualisation VST plugin built with C++ and JUCE.</li>
+                <li><a href="https://www.glypho.xyz/" target="_blank" rel="noopener noreferrer">Glypho</a> — creative web experiment exploring generative art and typography.</li>
+              </ul>
+            </section>
+          </main>
+
+          <footer class="fallback-footer">
+            <span>Jack Musajo — Software Engineer &amp; Creative Technologist</span>
+            <span>
+              <a href="mailto:jack.musajo@gmail.com">jack.musajo@gmail.com</a> ·
+              <a href="https://github.com/mapleleafjack" target="_blank" rel="noopener noreferrer">GitHub</a> ·
+              <a href="https://www.linkedin.com/in/chakri-musajo-somma" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+              · <a href="/llms.txt">llms.txt</a> · <a href="/resume.json">resume.json</a>
+            </span>
+          </footer>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

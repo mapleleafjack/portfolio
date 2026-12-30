@@ -2,9 +2,11 @@ import { Link } from 'react-router-dom';
 import { ALBUMS, HARDWARE_ITEMS, SIDE_PROJECTS } from '../data';
 import { Music, Fire, Cpu, Star } from 'pixelarticons/react';
 import { useTorus } from '../context/TorusContext';
+import { isWebGLAvailable } from '../utils/webgl';
 
 export default function Creative() {
   const { openTorus } = useTorus();
+  const webglAvailable = isWebGLAvailable();
   return (
     <div>
       {/* Header */}
@@ -77,9 +79,13 @@ export default function Creative() {
             return (
               <div key={p.name} className="text-sm pl-0 sm:pl-3 border-l-2 border-gray-100 hover:border-accent transition-colors">
                 {isTorus ? (
-                  <button onClick={openTorus} className="link-underline font-medium bg-transparent border-none cursor-pointer text-[length:inherit] p-0">
-                    {p.name}
-                  </button>
+                  webglAvailable ? (
+                    <button onClick={openTorus} className="link-underline font-medium bg-transparent border-none cursor-pointer text-[length:inherit] p-0">
+                      {p.name}
+                    </button>
+                  ) : (
+                    <span className="font-medium">{p.name}</span>
+                  )
                 ) : p.url ? (
                   <a href={p.url} target="_blank" rel="noopener noreferrer" className="link-underline font-medium">{p.name}</a>
                 ) : (

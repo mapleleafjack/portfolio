@@ -12,6 +12,7 @@ import { chingStore, chingActions } from './components/three/chingsphere/chingSp
 import { ACHIEVEMENTS, ACHIEVEMENT_COMPANIES } from './data/achievements';
 import { TorusProvider, useTorus } from './context/TorusContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { isTextRoute, isWebGLAvailable } from './utils/webgl';
 
 // Route pages and the Three.js scene load on demand so text routes don't wait
 // for three.js and the scene modules.
@@ -43,6 +44,7 @@ function AppContent() {
   const navigate = useNavigate();
   const location = useLocation();
   const pathname = location.pathname.replace(/\/+$/, '') || '/';
+  const webglAvailable = isWebGLAvailable();
 
   // ── Nav hover preview of a 3D galaxy object ──────
   const [previewTarget, setPreviewTarget] = useState(null);
@@ -120,10 +122,22 @@ function AppContent() {
 
   // ── Home/logo click: return to galaxy view ──────
   const handleHomeClick = useCallback(() => {
+    // Without WebGL the home route is the static fallback, so reload into it.
+    if (!webglAvailable) {
+      window.location.assign('/');
+      return;
+    }
     if (window.location.pathname !== '/') {
       navigate('/');
     }
-  }, [navigate]);
+  }, [navigate, webglAvailable]);
+
+  // 3D-only routes have no React UI without WebGL — send them to the fallback.
+  useEffect(() => {
+    if (!webglAvailable && !isTextRoute(pathname)) {
+      window.location.assign('/');
+    }
+  }, [webglAvailable, pathname]);
 
   // ── ESC key to exit torus focus / ching sphere explore / achievements ──────
   useEffect(() => {
@@ -169,30 +183,32 @@ function AppContent() {
   return (
     <>
       <ColorShift />
-      <Suspense fallback={null}>
-        <ThreeBackground
-          torusParams={torusParams}
-          torusFocused={torusFocused}
-          onTorusClick={openTorus}
-          onTorusParamsChange={handleEngineStateChange}
-          chingFocused={chingFocused}
-          onChingClick={openChingSphere}
-          saucerFocused={saucerFocused}
-          onSaucerEnter={enterSaucerCockpit}
-          onSaucerExit={exitSaucerCockpit}
-          achievementsFocused={achievementsFocused}
-          onAchievementsClick={openAchievements}
-          achievementTheme={achievementTheme}
-          achievementCompany={achievementCompany}
-          achievementSelected={achievementSelected}
-          achievementView={achievementView}
-          onAchievementThemeSelect={handleAchievementThemeSelect}
-          onAchievementCompanySelect={handleAchievementCompanySelect}
-          onAchievementSelect={handleAchievementSelect}
-          onAchievementBack={handleAchievementBack}
-          previewTarget={previewTarget}
-        />
-      </Suspense>
+      {webglAvailable && (
+        <Suspense fallback={null}>
+          <ThreeBackground
+            torusParams={torusParams}
+            torusFocused={torusFocused}
+            onTorusClick={openTorus}
+            onTorusParamsChange={handleEngineStateChange}
+            chingFocused={chingFocused}
+            onChingClick={openChingSphere}
+            saucerFocused={saucerFocused}
+            onSaucerEnter={enterSaucerCockpit}
+            onSaucerExit={exitSaucerCockpit}
+            achievementsFocused={achievementsFocused}
+            onAchievementsClick={openAchievements}
+            achievementTheme={achievementTheme}
+            achievementCompany={achievementCompany}
+            achievementSelected={achievementSelected}
+            achievementView={achievementView}
+            onAchievementThemeSelect={handleAchievementThemeSelect}
+            onAchievementCompanySelect={handleAchievementCompanySelect}
+            onAchievementSelect={handleAchievementSelect}
+            onAchievementBack={handleAchievementBack}
+            previewTarget={previewTarget}
+          />
+        </Suspense>
+      )}
       {/* Subtle vignette behind torus in explore mode */}
       <div style={{
         position: 'fixed', inset: 0, zIndex: 0,
@@ -208,7 +224,7 @@ function AppContent() {
         transition: 'opacity 0.35s',
         pointerEvents: (torusFocused || chingFocused || saucerFocused || achievementsFocused) ? 'none' : 'auto',
       }}>
-        <Nav onHomeClick={handleHomeClick} onPreview={setPreviewTarget} />
+        <Nav onHomeClick={handleHomeClick} onPreview={setPreviewTarget} webglAvailable={webglAvailable} />
       </div>
 
       {/* ── Torus Explore Overlays ────────────────────── */}

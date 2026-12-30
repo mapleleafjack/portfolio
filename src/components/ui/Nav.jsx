@@ -61,7 +61,7 @@ const GALAXY_ROUTES = new Set(['/', '/chingsphere', '/torus', '/flyingsaucer', '
 // Touch taps pause briefly so the scene can rotate the target into view first.
 const TAP_PREVIEW_MS = 550;
 
-export default function Nav({ onHomeClick, onPreview }) {
+export default function Nav({ onHomeClick, onPreview, webglAvailable = true }) {
   const { resolvedTheme, toggleTheme } = useTheme();
   const isDark = resolvedTheme === 'dark';
   const navigate = useNavigate();
@@ -129,58 +129,64 @@ export default function Nav({ onHomeClick, onPreview }) {
 
   return (
     <>
-      <nav className="px-4 sm:px-10 pt-4 sm:pt-6 pb-4 flex flex-wrap items-center gap-x-3 sm:gap-x-6 gap-y-2 text-sm">
-        {showBrand && (
-          <button onClick={onHomeClick} className="font-semibold link-underline mr-auto flex items-center gap-2 cursor-pointer">
-            <img src={isDark ? '/images/octopus_white.png' : '/images/octopus_bw.png'} alt="" className="w-5 h-5 opacity-70" />
-            Jack Musajo
+      <nav className="px-4 sm:px-10 pt-4 sm:pt-6 pb-4 text-sm">
+        <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-6 gap-y-2">
+          {showBrand && (
+            <button onClick={onHomeClick} className="font-semibold link-underline mr-auto flex items-center gap-2 cursor-pointer">
+              <img src={isDark ? '/images/octopus_white.png' : '/images/octopus_bw.png'} alt="" className="w-5 h-5 opacity-70" />
+              Jack Musajo
+            </button>
+          )}
+          <div className={`flex items-center gap-x-3 sm:gap-x-5${showBrand ? '' : ' ml-auto'}`}>
+            {webglAvailable && TOP_LINKS.map(({ to, label, short }) => (
+              <Link key={to} to={to} className="link-underline" title={label} {...linkHandlers(to)}>
+                <span className="sm:hidden">{short}</span>
+                <span className="hidden sm:inline">{label}</span>
+              </Link>
+            ))}
+          </div>
+          <button
+            onClick={(e) => {
+              if (handleTouchClick('theme', toggleTheme, e)) return;
+              toggleTheme();
+            }}
+            onPointerDown={handlePointerDown('theme')}
+            onMouseEnter={() => onPreview?.('theme')}
+            onMouseLeave={() => handlePreviewLeave('theme')}
+            onFocus={() => onPreview?.('theme')}
+            onBlur={() => handlePreviewLeave('theme')}
+            className="p-1.5 rounded-full transition-all duration-300 hover:bg-[var(--input-bg)]"
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            style={{ color: 'var(--text-muted)' }}
+          >
+            <span className="block transition-transform duration-500" style={{ transform: isDark ? 'rotate(180deg)' : 'rotate(0deg)' }}>
+              {isDark ? <Sun size={16} /> : <Moon size={16} />}
+            </span>
           </button>
-        )}
-        <div className={`flex items-center gap-x-3 sm:gap-x-5${showBrand ? '' : ' ml-auto'}`}>
-          {TOP_LINKS.map(({ to, label, short }) => (
-            <Link key={to} to={to} className="link-underline" title={label} {...linkHandlers(to)}>
-              <span className="sm:hidden">{short}</span>
-              <span className="hidden sm:inline">{label}</span>
-            </Link>
-          ))}
         </div>
-        <button
-          onClick={(e) => {
-            if (handleTouchClick('theme', toggleTheme, e)) return;
-            toggleTheme();
-          }}
-          onPointerDown={handlePointerDown('theme')}
-          onMouseEnter={() => onPreview?.('theme')}
-          onMouseLeave={() => handlePreviewLeave('theme')}
-          onFocus={() => onPreview?.('theme')}
-          onBlur={() => handlePreviewLeave('theme')}
-          className="p-1.5 rounded-full transition-all duration-300 hover:bg-[var(--input-bg)]"
-          aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          style={{ color: 'var(--text-muted)' }}
-        >
-          <span className="block transition-transform duration-500" style={{ transform: isDark ? 'rotate(180deg)' : 'rotate(0deg)' }}>
-            {isDark ? <Sun size={16} /> : <Moon size={16} />}
-          </span>
-        </button>
-      </nav>
-      <nav aria-label="3D experiences" className="corner-nav">
-        {CORNER_LINKS.map(({ to, label, Icon }) => {
-          const active = pathname === to;
-          return (
-            <Link
-              key={to}
-              to={to}
-              title={label}
-              aria-label={label}
-              aria-current={active ? 'page' : undefined}
-              className={`corner-nav-link${active ? ' corner-nav-link--active' : ''}`}
-              {...linkHandlers(to)}
-            >
-              <Icon size={18} strokeWidth={1.75} />
-            </Link>
-          );
-        })}
+        {webglAvailable && (
+          <div role="group" aria-label="3D experiences" className="mt-3 flex justify-end">
+            <div className="nav-dock">
+              {CORNER_LINKS.map(({ to, label, Icon }) => {
+                const active = pathname === to;
+                return (
+                  <Link
+                    key={to}
+                    to={to}
+                    title={label}
+                    aria-label={label}
+                    aria-current={active ? 'page' : undefined}
+                    className={`nav-dock-link${active ? ' nav-dock-link--active' : ''}`}
+                    {...linkHandlers(to)}
+                  >
+                    <Icon size={18} strokeWidth={1.75} />
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </nav>
     </>
   );

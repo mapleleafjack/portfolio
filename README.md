@@ -53,13 +53,16 @@ src/
 ├── styles/
 │   ├── chingSphere.css      # Scoped I Ching Sphere overlay styles
 │   └── achievements.css     # Scoped Achievements overlay styles
+├── utils/
+│   ├── webgl.js            # WebGL probe result + text-route detection
+│   └── machineReadable.js  # resume.json, llms.txt and JSON-LD builders
 └── data/                   # Static data
     ├── index.js             # Portfolio content (projects, brands, etc.)
     ├── achievements.js      # Themes, companies, skills/notions and highlights (Obsidian vault + KEY_PROJECTS)
     └── colors.json          # Colour palette
 ```
 
-The I Ching Sphere core lives in [`src/chingsphere/`](./src/chingsphere/README.md); the galaxy scene and the explore overlay import its pure model/state/adapters directly and the explore view opens at `/chingsphere` (click the floating sphere in the galaxy or use its bottom-corner dock icon). The torus knot core lives in [`src/torus/`](./src/torus/README.md) (presets, pure geometry, reducer/store; `TorusContext` bridges the store into React) and its explorer opens at `/torus`. The flying saucer cockpit is likewise addressable at `/flyingsaucer`. The three 3D experiences are reachable from the icon-only dock in the bottom corner. A floating black hole in the galaxy bends the backdrop with a screen-space gravitational lens and ignites its accretion disk on hover.
+The I Ching Sphere core lives in [`src/chingsphere/`](./src/chingsphere/README.md); the galaxy scene and the explore overlay import its pure model/state/adapters directly and the explore view opens at `/chingsphere` (click the floating sphere in the galaxy or use its top-nav dock icon). The torus knot core lives in [`src/torus/`](./src/torus/README.md) (presets, pure geometry, reducer/store; `TorusContext` bridges the store into React) and its explorer opens at `/torus`. The flying saucer cockpit is likewise addressable at `/flyingsaucer`. The three 3D experiences are reachable from the icon-only dock in the second row of the top nav. A floating black hole in the galaxy bends the backdrop with a screen-space gravitational lens and ignites its accretion disk on hover.
 
 The achievements mode at `/achievements` is an in-scene 3D knowledge graph: the tilted polyhedron preview (or the nav link) zooms into a graph distributed through 3D space inside a faceted icosahedron shell — a multidimensional polygon that reads distinctly from any orbit angle. Themes, achievements and skill/notion concepts are nodes in 3D volume; edges connect theme hubs to achievements, achievements to the skills/notions they use, and achievements to related work (curated pairs, shared-project highlights and shared skills/notions). A nested inner icosahedron and radial struts form the polyhedral grid, and each theme's constellation is wrapped in a 3D convex hull when focused. The remaining 7 polyhedron vertices carry large company logo badges (favicon logos reused from `BRANDS`) — the top of the visual hierarchy. Hovering or focusing a company traces its outcomes with tethers and opens a company card (period, role, themes, outcome list and site link); `CompanyBadgeLayer.js` renders the badges as accessible CSS2D buttons. Hover any node to trace its links, click a theme to focus its constellation, click a star for the extended detail card (or a link to the full project write-up where one exists); `Esc` steps back through detail → company → theme → galaxy. A Graph / Constellations switch swaps between an Obsidian-style 3D force-directed layout and a 3D star-chart layout of the same graph. The graph is built in `src/components/three/scene/AchievementGraph.js` from the deterministic layouts in `achievementGraphLayout.js`.
 
@@ -86,3 +89,14 @@ Without an origin the URL-dependent tags are dropped at build time.
 `ThreeBackground` and the route pages are `React.lazy` imports so text routes don't
 download three.js. `prefers-reduced-motion: reduce` disables camera drift, the torus
 auto-rotate, the ambient preview animation, the cursor trail and the rotating tagline.
+
+Browsers without WebGL (or with JavaScript disabled) get the static fallback markup
+embedded in `index.html` instead of a blank page. The inline probe runs before first
+paint; text routes (`/work`, `/about`, `/creative`) still boot React without the 3D
+scene, and `src/utils/webgl.js` reads the probe result for the React tree.
+
+For AI tools and crawlers the build also emits `/llms.txt` (Markdown summary) and
+`/resume.json` (full structured profile derived from `src/data/index.js`), and injects
+Schema.org `ProfilePage` JSON-LD into `index.html`. The dev server serves the same
+files via the `machine-readable-profile` Vite plugin; the paths are advertised through
+`<link rel="alternate">` tags in the page head.

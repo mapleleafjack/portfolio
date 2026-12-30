@@ -4,6 +4,11 @@ import tailwindcss from '@tailwindcss/vite'
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import {
+  renderJsonLd,
+  renderLlmsTxt,
+  renderResumeJson,
+} from './src/utils/machineReadable.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -47,6 +52,49 @@ export default defineConfig(({ mode }) => {
     }
   }
 
+  const machineReadable = () => {
+    let outDir = path.join(__dirname, 'dist')
+    const originFor = (host) => {
+      if (siteUrl) return siteUrl
+      return host ? `http://${host}` : ''
+    }
+
+    return {
+      name: 'machine-readable-profile',
+      configResolved(config) {
+        outDir = path.resolve(config.root, config.build.outDir)
+      },
+      transformIndexHtml(html) {
+        const jsonLd = renderJsonLd(siteUrl)
+        return html.replace(
+          '</head>',
+          `    <script type="application/ld+json">${jsonLd}</script>\n  </head>`,
+        )
+      },
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          const clean = req.url?.split('?')[0] || ''
+          const origin = originFor(req.headers.host)
+          if (clean === '/resume.json') {
+            res.setHeader('Content-Type', 'application/json; charset=utf-8')
+            res.end(renderResumeJson(origin))
+            return
+          }
+          if (clean === '/llms.txt') {
+            res.setHeader('Content-Type', 'text/markdown; charset=utf-8')
+            res.end(renderLlmsTxt(origin))
+            return
+          }
+          next()
+        })
+      },
+      closeBundle() {
+        fs.writeFileSync(path.join(outDir, 'resume.json'), renderResumeJson(siteUrl))
+        fs.writeFileSync(path.join(outDir, 'llms.txt'), renderLlmsTxt(siteUrl))
+      },
+    }
+  }
+
   return {
     plugins: [
       {
@@ -69,6 +117,7 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       seo(),
+      machineReadable(),
     ],
   }
 })
