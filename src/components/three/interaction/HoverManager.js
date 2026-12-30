@@ -1,5 +1,5 @@
 /**
- * HoverManager — raycaster-based hover detection across cubes, torus, ching sphere, saucer, theme toggle, and slime.
+ * HoverManager — raycaster-based hover detection across cubes, torus, ching sphere, saucer, theme toggle, slime, and black hole.
  *
  * Handles:
  *  - Shared raycaster hit-testing across all scene objects
@@ -8,6 +8,7 @@
  *  - Hover glow application on flying saucer (preview mode only)
  *  - Hover glow application on the sun/moon theme toggle (preview mode only)
  *  - Hover glow application on the floating slime (preview mode only)
+ *  - Hover activation on the black hole (preview mode only)
  *  - Cursor style management (pointer, grabbing, default)
  *
  * Does NOT own the raycaster (shared, created by orchestrator).
@@ -22,8 +23,9 @@ export default class HoverManager {
    * @param {import('./Slime').default} [slime]
    * @param {import('../scene/AchievementGraph').default} [achievementGraph]
    * @param {import('../scene/ThemeToggle').default} [themeToggle]
+   * @param {import('../scene/BlackHole').default} [blackHole]
    */
-  constructor(raycaster, cubeField, torusKnot, saucer, chingSphere = null, slime = null, achievementGraph = null, themeToggle = null) {
+  constructor(raycaster, cubeField, torusKnot, saucer, chingSphere = null, slime = null, achievementGraph = null, themeToggle = null, blackHole = null) {
     this._raycaster = raycaster;
     this._cubeField = cubeField;
     this._torusKnot = torusKnot;
@@ -32,6 +34,7 @@ export default class HoverManager {
     this._slime = slime;
     this._achievementGateway = achievementGraph;
     this._themeToggle = themeToggle;
+    this._blackHole = blackHole;
   }
 
   /**
@@ -43,7 +46,7 @@ export default class HoverManager {
    * @param {boolean} isCockpitActive — whether cockpit mode is active
    * @param {string|null} [previewTarget] — key of an object previewed from the nav
    *   ('/chingsphere', '/torus', '/flyingsaucer' or 'theme')
-   * @returns {{ hoveredCube: THREE.Object3D|null, hitTorus: boolean, hitChing: boolean, hitSaucer: boolean, hitToggle: boolean, hitSlime: boolean, hitAchievements: boolean }}
+   * @returns {{ hoveredCube: THREE.Object3D|null, hitTorus: boolean, hitChing: boolean, hitSaucer: boolean, hitToggle: boolean, hitSlime: boolean, hitAchievements: boolean, hitBlackHole: boolean }}
    */
   update(pointer, camera, isFocused, isMarkerDragging, isCockpitActive, previewTarget = null) {
     this._raycaster.setFromCamera(pointer, camera);
@@ -53,6 +56,7 @@ export default class HoverManager {
     const chingTargets = this._chingSphere ? this._chingSphere.getRayTargets() : [];
     const slimeTargets = this._slime ? this._slime.getRayTargets() : [];
     const achievementTargets = this._achievementGateway ? this._achievementGateway.getRayTargets() : [];
+    const blackHoleTargets = this._blackHole ? this._blackHole.getRayTargets() : [];
     const rayTargets = [
       ...visibleCubes,
       ...this._torusKnot.getRayTargets(),
@@ -61,6 +65,7 @@ export default class HoverManager {
       ...toggleTargets,
       ...slimeTargets,
       ...achievementTargets,
+      ...blackHoleTargets,
     ];
     const intersects = this._raycaster.intersectObjects(rayTargets);
     const firstHit = intersects.length > 0 ? intersects[0].object : null;
@@ -71,7 +76,8 @@ export default class HoverManager {
     const hitToggle = this._themeToggle ? toggleTargets.includes(firstHit) : false;
     const hitSlime = this._slime && slimeTargets.includes(firstHit);
     const hitAchievements = achievementTargets.includes(firstHit);
-    const hoveredCube = !hitTorus && !hitChing && !hitSaucer && !hitToggle && !hitSlime && !hitAchievements && firstHit
+    const hitBlackHole = this._blackHole ? this._blackHole.isHit(firstHit) : false;
+    const hoveredCube = !hitTorus && !hitChing && !hitSaucer && !hitToggle && !hitSlime && !hitAchievements && !hitBlackHole && firstHit
       ? firstHit
       : null;
 
@@ -82,6 +88,7 @@ export default class HoverManager {
     const activeToggle = (hitToggle || previewTarget === 'theme') && !isFocused && !isCockpitActive;
     const activeSlime = (hitSlime || previewTarget === '/slime') && !isFocused && !isCockpitActive;
     const activeAchievements = (hitAchievements || previewTarget === '/achievements') && !isFocused && !isCockpitActive;
+    const activeBlackHole = hitBlackHole && !isFocused && !isCockpitActive;
 
     this._torusKnot.applyHover(activeTorus);
     if (this._chingSphere) this._chingSphere.applyHover(activeChing);
@@ -89,6 +96,7 @@ export default class HoverManager {
     if (this._themeToggle) this._themeToggle.applyHover(activeToggle);
     if (this._slime) this._slime.applyHover(activeSlime);
     if (this._achievementGateway) this._achievementGateway.applyHover(activeAchievements);
+    if (this._blackHole) this._blackHole.applyHover(activeBlackHole);
 
     // Cursor management (pointer hits only so a keyboard-focused nav link
     // doesn't change the cursor)
@@ -116,6 +124,7 @@ export default class HoverManager {
       hitToggle: activeToggle,
       hitSlime: activeSlime,
       hitAchievements: activeAchievements,
+      hitBlackHole: activeBlackHole,
     };
   }
 }

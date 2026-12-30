@@ -3,11 +3,16 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import BlackHoleEffect from './BlackHoleEffect';
 
 /**
  * PostProcessing — renders the bloom scene through EffectComposer.
  * Does NOT handle overlay compositing — that's done explicitly in
  * ThreeBackground so the render pipeline is easy to reason about.
+ *
+ * Pass order: scene → bloom → black hole lensing → output. Running the black
+ * hole last keeps its event horizon truly black (bloom doesn't bleed over it),
+ * and it still reads the scene depth for foreground occlusion.
  */
 export default class PostProcessing {
   /**
@@ -21,6 +26,8 @@ export default class PostProcessing {
     this._camera = camera;
 
     this._composer = new EffectComposer(renderer);
+    this._addDepthTextures();
+
     this._composer.addPass(new RenderPass(bloomScene, camera));
 
     this._bloomPass = new UnrealBloomPass(
@@ -31,7 +38,20 @@ export default class PostProcessing {
     );
     this._composer.addPass(this._bloomPass);
 
+    this.blackHole = new BlackHoleEffect();
+    this._composer.addPass(this.blackHole);
+
     this._composer.addPass(new OutputPass());
+  }
+
+  _addDepthTextures() {
+    for (const target of [this._composer.renderTarget1, this._composer.renderTarget2]) {
+      target.depthTexture = new THREE.DepthTexture(
+        target.width,
+        target.height,
+        THREE.UnsignedIntType,
+      );
+    }
   }
 
   /**
@@ -65,7 +85,9 @@ export default class PostProcessing {
   /** @param {number} t — luminance threshold (0–1) */
   setBloomThreshold(t) { this._bloomPass.threshold = t; }
 
-  dispose() {}
+  dispose() {
+    this.blackHole.dispose();
+  }
 }
 
 

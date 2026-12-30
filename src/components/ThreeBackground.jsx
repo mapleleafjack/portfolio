@@ -30,6 +30,7 @@ import HoverManager from './three/interaction/HoverManager';
 import LabelManager from './three/interaction/LabelManager';
 import CompanyBadgeLayer from './three/interaction/CompanyBadgeLayer';
 import ThemeToggle from './three/scene/ThemeToggle';
+import BlackHole from './three/scene/BlackHole';
 import { useTheme } from '../context/ThemeContext';
 import useThreeScene from '../hooks/useThreeScene';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion';
@@ -198,6 +199,7 @@ export default function ThreeBackground({
     const galaxyManager = new GalaxyManager(galaxyGroup);
     const saucer = new FlyingSaucer(galaxyGroup, cubeField.getCubes(), galaxyManager);
     const themeToggle = new ThemeToggle(galaxyGroup, () => toggleThemeRef.current?.());
+    const blackHole = new BlackHole(galaxyGroup, postProcessing.blackHole);
     const achievementGraph = new AchievementGraph(sceneGroup, camera);
     const previewObjects = {
       '/chingsphere': chingSphere.group,
@@ -285,7 +287,7 @@ export default function ThreeBackground({
     });
     chingSphere.applyState(_chingVm, _chingState);
 
-    window.__chingDebug = { chingSphere, achievementGraph, orbitControls, camera, sceneGroup, getSceneCamera: () => sceneCamera };
+    window.__chingDebug = { chingSphere, achievementGraph, orbitControls, camera, sceneGroup, blackHole, getSceneCamera: () => sceneCamera };
     chingController.resetCamera = () => {
       if (!chingFocusedRef.current) return;
       const center = chingSphere.getWorldPosition();
@@ -294,8 +296,8 @@ export default function ThreeBackground({
       orbitControls.update();
     };
 
-    const hoverManager = new HoverManager(raycaster, cubeField, torusKnot, saucer, chingSphere, null, achievementGraph, themeToggle);
-    const labelManager = new LabelManager(torusKnot, saucer, scene, camera, chingSphere, null, achievementGraph, themeToggle);
+    const hoverManager = new HoverManager(raycaster, cubeField, torusKnot, saucer, chingSphere, null, achievementGraph, themeToggle, blackHole);
+    const labelManager = new LabelManager(torusKnot, saucer, scene, camera, chingSphere, null, achievementGraph, themeToggle, blackHole);
 
     // Register labels for the achievement graph nodes.
     const themeLabelKeys = ACHIEVEMENT_GROUPS.map((group) => themeLabelKey(group.id));
@@ -860,6 +862,8 @@ export default function ThreeBackground({
         themeToggle.group.visible = false; // hide in cockpit
         themeToggle.update(dt);
         achievementGraph.update(dt);
+        blackHole.applyHover(false);
+        blackHole.update(camera, dt, { animate: !reducedMotionRef.current });
 
         // Render with shake + bloom
         postProcessing.render(galaxyManager.getShake());
@@ -946,7 +950,7 @@ export default function ThreeBackground({
       logoTrio.group.visible = !focused && !chingFocused && !achievementsFocused;
 
       // ── Hover detection ──
-      const { hoveredCube, hitTorus, hitChing, hitSaucer, hitToggle, hitSlime, hitAchievements } = hoverManager.update(
+      const { hoveredCube, hitTorus, hitChing, hitSaucer, hitToggle, hitSlime, hitAchievements, hitBlackHole } = hoverManager.update(
         sceneCamera.pointer, camera, focused || chingFocused || achievementsFocused, _markerDragging, cockpit.isActive, previewKey,
       );
 
@@ -976,7 +980,7 @@ export default function ThreeBackground({
         labelManager.update({ activeKeys }, dt, false);
       } else {
         labelManager.update(
-          { hitTorus, hitChing, hitSaucer, hitToggle, hitSlime, hitAchievements },
+          { hitTorus, hitChing, hitSaucer, hitToggle, hitSlime, hitAchievements, hitBlackHole },
           dt,
           focused || chingFocused || cockpit.isActive,
         );
@@ -1028,6 +1032,7 @@ export default function ThreeBackground({
           reducedMotion,
         });
       }
+      blackHole.update(camera, dt, { animate: !ambientPaused });
       const badgeVisible = achievementsFocused && achievementGraph.modeProgress > 0.55;
       const hoveredCompanyId = companyBadges.hoveredId;
       const activeCompanyId = badgeVisible
@@ -1100,6 +1105,7 @@ export default function ThreeBackground({
       labelManager.dispose();
       companyBadges.dispose();
       themeToggle.dispose();
+      blackHole.dispose();
       clearTimeout(_chingWarmTimer);
       if (_themeCleanup) _themeCleanup();
       if (_scoreEl) { _scoreEl.remove(); _scoreEl = null; }

@@ -55,6 +55,12 @@ const LABEL_DEFS = [
     offsetY: -0.40,
     dotColor: null,
   },
+  {
+    key: 'blackHole',
+    name: 'Black Hole',
+    offsetY: -0.42,
+    dotColor: 0xff8a3d,
+  },
 ];
 
 // ── Small shared geometries ─────────────────────────────
@@ -117,8 +123,9 @@ export default class LabelManager {
    * @param {import('./Slime').default} [slime]
    * @param {import('../scene/AchievementGraph').default} [achievementGraph]
    * @param {import('../scene/ThemeToggle').default} [themeToggle]
+   * @param {import('../scene/BlackHole').default} [blackHole]
    */
-  constructor(torusKnot, saucer, mainScene, camera, chingSphere = null, slime = null, achievementGraph = null, themeToggle = null) {
+  constructor(torusKnot, saucer, mainScene, camera, chingSphere = null, slime = null, achievementGraph = null, themeToggle = null, blackHole = null) {
     this._torusKnot = torusKnot;
     this._saucer = saucer;
     this._mainScene = mainScene;
@@ -135,6 +142,7 @@ export default class LabelManager {
       toggle: themeToggle,
       slime,
       achievements: achievementGraph,
+      blackHole,
     };
 
     // ── Per-label runtime state ───────────────────────
@@ -232,7 +240,7 @@ export default class LabelManager {
   // ═══════════════════════════════════════════════════════
 
   /**
-   * @param {{ hitTorus: boolean, hitChing?: boolean, hitSaucer: boolean, hitToggle?: boolean, hitSlime?: boolean }} hoverState
+   * @param {{ hitTorus: boolean, hitChing?: boolean, hitSaucer: boolean, hitToggle?: boolean, hitSlime?: boolean, hitAchievements?: boolean, hitBlackHole?: boolean }} hoverState
    * @param {number} dt — delta time in seconds
    * @param {boolean} hideAll — force-hide all labels (explore mode / cockpit)
    */
@@ -244,6 +252,7 @@ export default class LabelManager {
       toggle: hoverState.hitToggle,
       slime: hoverState.hitSlime,
       achievements: hoverState.hitAchievements,
+      blackHole: hoverState.hitBlackHole,
     };
     const activeKeys = hoverState.activeKeys || null;
 
