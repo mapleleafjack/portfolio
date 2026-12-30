@@ -1,0 +1,29 @@
+# Jack Musajo
+
+> Software Engineer & Creative Technologist with 12+ years of experience building backend, frontend, AI and creative systems.
+
+## Professional resources
+
+- [Extended professional profile](https://jackmusajo.it/profile.md)
+- [Interactive portfolio](https://jackmusajo.it/)
+- [GitHub](https://github.com/mapleleafjack)
+- [LinkedIn](https://www.linkedin.com/in/chakri-musajo-somma)
+- [Email](mailto:jack.musajo@gmail.com)
+
+## Quick profile
+
+- **Also known as:** Chakri Musajo Somma
+- **Experience:** 12+ years in healthcare, fintech, public-sector and communications software, plus hardware and creative projects.
+- **Recent roles:** BlackRock / Preqin (Senior Software Engineer), Sano Genetics (Backend / Bio Engineer), Made Tech (Senior Full-Stack Engineer), Engage Hub (Frontend Engineer), Sixs (Software Engineer), EGC (Sole Developer).
+- **Core skills:** Python, JavaScript / TypeScript, C#, C++, Java, React, FastAPI, GraphQL, .NET, Next.js, AWS, Terraform, Docker, Kubernetes, PostgreSQL, Snowflake, RAG, LLM integration, MCP, ESP32 and PCB design.
+- **Selected impact:** reduced legal document extraction from 6 hours to 1 hour per document; owned a contact profile system across 6+ services; built an Atlassian MCP integration and 8+ reusable AI workflows; launched a first SaaS product for local councils; helped restore Hackney Council's Social Care service after a cyberattack.
+
+## Portfolio sections
+
+- [Work](https://jackmusajo.it/work) — project case studies and technical details
+- [About](https://jackmusajo.it/about) — skills, strengths and working style
+- [Creative](https://jackmusajo.it/creative) — music, performance, hardware and experiments
+
+## For AI agents
+
+Read [profile.md](https://jackmusajo.it/profile.md) for the full Markdown profile with professional summary, technical skills, employment history, project case studies, achievements and availability. This file is the short index.

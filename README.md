@@ -13,6 +13,8 @@ public/                 # Static files copied verbatim into the build
 ├── egc/, egcdemo/      # Static EGC review pages
 ├── poi/                # Poi controller design review app
 ├── models/             # glTF models
+├── profile.md          # Extended professional profile for recruiters and AI tools
+├── llms.txt            # AI-readable index of profile and portfolio resources
 └── robots.txt
 src/
 ├── main.jsx              # Entry point
@@ -54,8 +56,7 @@ src/
 │   ├── chingSphere.css      # Scoped I Ching Sphere overlay styles
 │   └── achievements.css     # Scoped Achievements overlay styles
 ├── utils/
-│   ├── webgl.js            # WebGL probe result + text-route detection
-│   └── machineReadable.js  # resume.json, llms.txt and JSON-LD builders
+│   └── webgl.js            # WebGL probe result + text-route detection
 └── data/                   # Static data
     ├── index.js             # Portfolio content (projects, brands, etc.)
     ├── achievements.js      # Themes, companies, skills/notions and highlights (Obsidian vault + KEY_PROJECTS)
@@ -95,8 +96,6 @@ embedded in `index.html` instead of a blank page. The inline probe runs before f
 paint; text routes (`/work`, `/about`, `/creative`) still boot React without the 3D
 scene, and `src/utils/webgl.js` reads the probe result for the React tree.
 
-For AI tools and crawlers the build also emits `/llms.txt` (Markdown summary) and
-`/resume.json` (full structured profile derived from `src/data/index.js`), and injects
-Schema.org `ProfilePage` JSON-LD into `index.html`. The dev server serves the same
-files via the `machine-readable-profile` Vite plugin; the paths are advertised through
-`<link rel="alternate">` tags in the page head.
+For AI tools and recruiters there are two static public files: `public/profile.md`
+(full Markdown professional profile) and `public/llms.txt` (short AI-readable index).
+They are linked from the page head, the static fallback, and the Work / About pages.

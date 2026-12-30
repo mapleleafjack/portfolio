@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { BRANDS, KEY_PROJECTS, SIDE_PROJECTS } from '../data';
 import { Briefcase, Folder, Building, ExternalLink, Close } from 'pixelarticons/react';
+import ProfileLinks from '../components/ui/ProfileLinks';
 
 const normTech = (t) => (t === 'React 19' ? 'React' : t);
 
@@ -257,6 +258,7 @@ export default function Work() {
         </section>
       )}
 
+      <ProfileLinks />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { Briefcase, User, Zap } from 'pixelarticons/react';
 import { SKILLS, STRENGTHS, TRANSVERSAL_SKILLS } from '../data';
+import ProfileLinks from '../components/ui/ProfileLinks';
 
 export default function About() {
   return (
@@ -61,6 +62,8 @@ export default function About() {
           ))}
         </div>
       </section>
+
+      <ProfileLinks />
     </div>
   );
 }
