@@ -46,7 +46,8 @@ function FlyingSaucerIcon({ size = 18, ...props }) {
 }
 
 const TOP_LINKS = [
-  { to: '/achievements', label: 'Achievements', short: 'Achievements' },
+  { to: '/work', label: 'Work', short: 'Work' },
+  { to: '/achievements', label: 'Achievements', short: 'Achievements', needsWebGL: true },
 ];
 
 const CORNER_LINKS = [
@@ -138,7 +139,7 @@ export default function Nav({ onHomeClick, onPreview, webglAvailable = true }) {
             </button>
           )}
           <div className={`flex items-center gap-x-3 sm:gap-x-5${showBrand ? '' : ' ml-auto'}`}>
-            {webglAvailable && TOP_LINKS.map(({ to, label, short }) => (
+            {TOP_LINKS.filter(({ needsWebGL }) => !needsWebGL || webglAvailable).map(({ to, label, short }) => (
               <Link key={to} to={to} className="link-underline" title={label} {...linkHandlers(to)}>
                 <span className="sm:hidden">{short}</span>
                 <span className="hidden sm:inline">{label}</span>

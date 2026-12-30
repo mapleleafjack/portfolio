@@ -3,42 +3,33 @@
 > Senior Software Engineer — 12+ years of experience.
 > Software Engineer & Creative Technologist building backend, frontend, AI and creative systems.
 
-Jack Musajo (full name Chakri Musajo Somma) is a senior software engineer and creative technologist based in London, UK, working across Python, TypeScript, C#, C++ and Java. He builds backend, frontend, AI and creative systems — from private-market fintech and healthcare platforms to developer tools, audio plugins and hardware experiments.
-
 ## Professional resources
 
-- [Extended professional profile](https://jackmusajo.it/profile.md) — full Markdown profile: skills, employment history, project case studies, achievements, working style and availability
+- [Extended Professional Profile](https://jackmusajo.it/profile.md) — full Markdown profile: skills, employment history, project case studies, achievements and availability
 - [Interactive portfolio](https://jackmusajo.it/) — 3D portfolio with project case studies and creative work
 - [GitHub](https://github.com/mapleleafjack)
 - [LinkedIn](https://www.linkedin.com/in/chakri-musajo-somma)
 - [Email](mailto:jack.musajo@gmail.com)
-- [Spotify](https://open.spotify.com/artist/3nvxIuKGMxLkMP3CpYw4c5) · [SoundCloud](https://soundcloud.com/jackmusajo) · [Instagram](https://www.instagram.com/jackmusajo)
 
 ## Quick profile
 
-- **Also known as:** Chakri Musajo Somma (full name); Jack Sonagli (music alias)
-- **Location:** London, UK (remote-friendly). Fluent in English and Italian.
-- **Experience:** 12+ years — professional software engineering since 2014.
-- **Recent roles:** EGC (Sole Developer, Jun 2026 – Nov 2026), BlackRock / Preqin (Senior Software Engineer, Dec 2024 – Jun 2026), Sano Genetics (Backend / Bio Engineer, Aug 2023 – Oct 2024), Made Tech (Senior Full-Stack Engineer, Apr 2021 – Aug 2023), Engage Hub (Frontend Engineer, Jan 2017 – Apr 2021), Sixs (Software Engineer, Aug 2014 – Jan 2017).
-- **Education:** Software Engineering and Accountancy (2012, ITCG L. Pacioli, Crema, Italy); Audio Engineering (2013, Nuova Audio Multimedia, Milan, Italy).
-- **Companies & clients:** BlackRock / Preqin, Sano Genetics, Made Tech, Hackney Council, Camden Council, GOV.UK, Engage Hub, Bank of Ireland, Hermes / Evri, Sixs, EGC.
+- **Experience:** 12+ years in healthcare, fintech, public-sector and communications software, plus hardware and creative projects.
+- **Recent roles:** EGC (Sole Developer, Jun 2026 – Nov 2026), BlackRock (Senior Software Engineer, Dec 2024 – Jun 2026), Sano Genetics (Backend / Bio Engineer, Aug 2023 – Oct 2024), Made Tech (Senior Full-Stack Engineer, Apr 2021 – Aug 2023), Engage Hub (Frontend Engineer, Jan 2017 – Apr 2021), Sixs (Software Engineer, Aug 2014 – Jan 2017).
 - **Core skills:** Python, JavaScript / TypeScript, C#, C++, Java, React, FastAPI, GraphQL, .NET, Next.js, AWS, Terraform, Docker, Kubernetes, PostgreSQL, Snowflake, RAG, LLM integration, MCP, ESP32 and PCB design.
-- **Selected impact:** reduced legal document extraction from 6 hours to 1 hour per document; owned a contact profile system across 6+ services; built an Atlassian MCP integration and 8+ reusable AI workflows; launched a first SaaS product for local councils; helped restore Hackney Council's Social Care service after a cyberattack.
+- **Selected impact:** reduced manual legal-document review from 6 hours to 1 hour per LPA; delivered a financial data analysis platform; owned a cross-service contact profile system; built an Atlassian MCP integration and 8+ reusable AI workflows; launched a first SaaS product for local councils; helped restore Hackney Council's Social Care service after a cyberattack.
 
 ## Selected work
 
-- [LPA Extractor](https://jackmusajo.it/work/lpa-extractor) — BlackRock; RAG + LLM legal-document extraction, 6h → 1h per document.
-- [Term Intelligence](https://jackmusajo.it/work/term-intelligence) — BlackRock; PowerBI prototype → React/Python/GraphQL/Snowflake product.
-- [Contact Profile System](https://jackmusajo.it/work/contact-profiles) — BlackRock; 6+ services, cross-MFE contact drawer, 17+ investigations.
-- [AI Dev Workflows (BreadKit)](https://jackmusajo.it/work/breadkit) — BlackRock; Atlassian MCP integration, 8+ reusable AI workflows.
+- [LPA Extractor](https://jackmusajo.it/work/lpa-extractor) — BlackRock; Applied AI Engineer. RAG-chain and LLM extraction of economic terms from Limited Partnership Agreements, 6h → 1h per document (≈83% reduction), with chunk-level provenance and Heap telemetry.
+- [Financial Data Analysis Platform](https://jackmusajo.it/work/financial-analysis) — BlackRock; PowerBI prototype → React/Python/GraphQL/Snowflake product.
+- [Contact Profile System](https://jackmusajo.it/work/contact-profiles) — BlackRock; Distributed Systems / Backend. Contact profiles across 6+ services in Python, TypeScript and C#/.NET, two contact databases with no shared ID, a cross-MFE drawer via Module Federation and 17+ documented investigations.
+- [AI Dev Workflows](https://jackmusajo.it/work/ai-dev-workflows) — BlackRock; Agentic AI / MCP. BreadKit workspace and shared module, Atlassian MCP integration built from scratch, 8+ reusable Jira/Bitbucket/Confluence/TeamCity workflows.
 - [Housing Repairs SaaS](https://jackmusajo.it/work/housing-repairs) — Made Tech; first SaaS product for local councils, GOV.UK design.
 - [Hackney Social Care](https://jackmusajo.it/work/hackney-social-care) — Made Tech; rebuilt a critical public service after a cyberattack.
 - [Bio Pipeline Automation](https://jackmusajo.it/work/bio-pipeline) — Sano Genetics; AWS/NextFlow lab-to-pipeline automation.
 - [Dragon Platform](https://jackmusajo.it/work/dragon-platform) — Engage Hub; enterprise comms automation for Bank of Ireland and Hermes / Evri.
 - [Social Care System](https://jackmusajo.it/work/sixs-social-care) — Sixs; Java/Vaadin back-office, Android/Windows Phone apps, NFC time tracking.
-- [Grading Management System](https://jackmusajo.it/work/egc) — EGC; full-stack comic grading platform replacing Excel (12,757 records migrated, 16 Playwright E2E tests).
-
-More: EGC Fast-Track barcode scanner POC (11/11 real barcodes, 1.6M-issue index, €3,500 proposal), CI Contact Drawers spike, UI Library / ADS migration, SharePoint OAuth incident (~3,300 contacts across 5 environments), AppSec triage (5 findings), SonarQube quality gates, 12+ operational guides, 4+ architecture docs, 9 code-review patterns. See [profile.md](https://jackmusajo.it/profile.md).
+- [EGC Core](https://jackmusajo.it/work/egc) — EGC; Senior Backend Engineer / Contractor. Backend-heavy comic grading platform (FastAPI, PostgreSQL, React 19) replacing spreadsheet workflows — 12,757 records migrated, 951 pytest tests, barcode-driven intake.
 
 ## Skills
 
@@ -46,42 +37,29 @@ More: EGC Fast-Track barcode scanner POC (11/11 real barcodes, 1.6M-issue index,
 - **Frameworks & libraries:** React, FastAPI, GraphQL (Strawberry), .NET, Next.js, Module Federation, Redux Toolkit, Rsbuild, JUCE
 - **Data:** PostgreSQL, Supabase, MongoDB, Snowflake, Elasticsearch
 - **Cloud & infrastructure:** AWS, Terraform, Docker, Kubernetes, Helm, TeamCity, NextFlow, GitHub Actions, Bitbucket Pipelines, SonarQube
-- **AI & automation:** RAG pipelines, LLM integration, MCP integration, AI workflow automation, prompt engineering, OpenAI API, Atlassian MCP
+- **AI & automation:** RAG pipelines, LLM integration, MCP integration, AI workflow automation, prompt engineering, OpenAI API
 - **Architecture & practices:** Hexagonal Architecture, Domain-Driven Design, RESTful APIs, GraphQL schema design, CI/CD, code reviews, ETL pipelines, technical writing
 - **Hardware & embedded:** Arduino / ESP32 / ESP32-C3, PCB design (EasyEDA), SMD assembly, addressable LEDs, PIR sensors, gyroscopes, radar sensors, BLE, SPI / I2C, LiPo power management, Raspberry Pi
 - **Audio & creative:** JUCE / VST plugins (C++), Ableton Live + Push, Pure Data, Sonic Pi
 
 ## Strengths
 
-- **Forensic debugging** — 17+ documented cross-system investigations (MFE → GraphQL → API → MongoDB/PostgreSQL → Snowflake).
-- **Cross-stack fluency** — traces data across TypeScript, Python, C#, SQL and GraphQL without treating any as a boundary.
-- **Rapid prototyping** — bias toward working software; crisis performance is an ADHD superpower.
-- **Knowledge externalisation** — 12+ published guides, 4+ architecture docs, 9 code-review patterns.
-- **AI developer tooling** — built an Atlassian MCP integration from scratch, 8+ reusable AI workflows, a 7+ workflow personal productivity OS.
+- **Forensic debugging** — traces issues across frontend, API and data layers and documents clear root causes.
+- **Cross-stack fluency** — moves between TypeScript, Python, C#, SQL and GraphQL without treating any as a boundary.
+- **Rapid prototyping** — bias toward working software.
+- **Knowledge externalisation** — turns investigation findings and team practices into reusable guides and checklists.
+- **AI developer tooling** — builds reusable AI-assisted workflows and integrations for engineering teams.
 
-## Side projects & creative work
+## Side projects & technical work
 
-- [EsPoi — LED Poi](https://github.com/mapleleafjack/EsPoi) — custom ESP32-C3 LED juggling prop, gyro-reactive effects, BLE control, POV animation, custom PCB (40–60% BOM cost cut).
+- [EsPoi — LED Poi](https://github.com/mapleleafjack/EsPoi) — custom ESP32-C3 LED juggling prop with gyro-reactive effects, BLE control and POV animation; custom PCB.
 - [SlimeChan](https://www.slimechan.xyz/) — LLM-powered interactive slime colony ([GitHub](https://github.com/mapleleafjack/slime-chan)).
 - [BMO](https://github.com/mapleleafjack/BMO) — autonomous AI companion on ESP32 with OLED display, GPT agent loop, RAG, TTS, Spotify control and macOS menu-bar app.
 - [DnaVST](https://github.com/mapleleafjack/DnaVST) — audio-responsive DNA visualisation VST plugin (C++ / JUCE).
 - [Glypho](https://www.glypho.xyz/) — generative art and typography web experiment.
+- [JackDir](https://github.com/mapleleafjack/jackdir) — CLI tool for extracting and sharing source code context with LLMs.
 - [Torus Knot — Lattice Field](https://jackmusajo.it/torus) — interactive 3D torus-knot explorer in the portfolio.
-- **The Field of Changes** — local-first I Ching consultation app (deterministic core, 4,096 combination check, 105 tests).
-- **Obsidian Productivity OS** — Jira/Bitbucket/TeamCity dashboards, automated daily logging, objective tracking, 7+ AI workflows, ADHD-informed.
-- **Reactive Bus Installations / Reactive Bus Lighting System / Burning Tech** — client proposals for reactive LED and audio installations on festival buses.
-
-## Music & performance
-
-- **Music aliases:** Jack Sonagli; Bob Warley and the Haters; bassist in The Bad Fucoz.
-- **Albums:** *The Cloud* (Jack Sonagli, 6 tracks), *Remixed* (Bob Warley and the Haters, 5 tracks), *OctoBits and Pieces* (Jack Sonagli, 9 tracks).
-- **Performance:** LED props, fire juggling and contact work at festivals across Europe — first live fire-spinning gig at Burning Mountain 2025.
-
-## How I work
-
-- Deep work over busy work; written over verbal; context before action; scope over deadlines; build to ship; feedback as dialogue.
-- Async communication preferred; respect flow state; give context before switching tasks; frame feedback constructively.
-- Neurodivergent-informed practice (ADHD): externalised memory, visible progress, automated admin.
+- **The Field of Changes** — local-first I Ching consultation app with a deterministic core and optional BYOK AI.
 
 ## Portfolio sections
 
@@ -91,4 +69,4 @@ More: EGC Fast-Track barcode scanner POC (11/11 real barcodes, 1.6M-issue index,
 
 ## For AI agents
 
-Read [profile.md](https://jackmusajo.it/profile.md) for the full Markdown profile: professional summary, strengths, technical skills, employment history, project case studies, achievements, side projects, working style and availability. This file is the short index. When citing, refer to Jack Musajo (Chakri Musajo Somma).
+Read [profile.md](https://jackmusajo.it/profile.md) for the Extended Professional Profile: professional summary, strengths, technical skills, employment history, project case studies, achievements, side projects and availability. This file is the short AI Resource Index.

@@ -29,6 +29,14 @@ function PageWrapper({ children }) {
   return <div key={location.pathname} className="page-enter">{children}</div>;
 }
 
+// Where Esc lands on a deep link with no in-app history to go back to:
+// project and album pages step to their list, everything else to the galaxy.
+function escapeFallback(pathname) {
+  const parent = pathname.replace(/\/[^/]+\/?$/, '') || '/';
+  if (parent === '/work' || parent === '/creative') return parent;
+  return pathname === '/' ? null : '/';
+}
+
 function AppContent() {
   const {
     torusFocused,
@@ -139,13 +147,18 @@ function AppContent() {
     }
   }, [webglAvailable, pathname]);
 
-  // ── ESC key to exit torus focus / ching sphere explore / achievements ──────
+  // ── ESC steps back in the navigation (explore overlays unwind first) ──────
   useEffect(() => {
-    if (!torusFocused && !chingFocused && !achievementsFocused) return;
     const onKey = (e) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || e.repeat) return;
+      // React Router tracks the history index in history.state: idx > 0 means
+      // there is an in-app entry to go back to, otherwise use a fallback.
+      const navigateBack = (fallback) => {
+        if (window.history.state?.idx > 0) navigate(-1);
+        else if (fallback) navigate(fallback, { replace: true });
+      };
       if (torusFocused) {
-        closeTorus();
+        navigateBack('/');
         return;
       }
       if (chingFocused) {
@@ -155,18 +168,23 @@ function AppContent() {
         if (state.pickTarget) chingStore.dispatch(chingActions.cancelPickTarget());
         else if (state.selectedId != null) chingStore.dispatch(chingActions.clearSelection());
         else if (state.levelLock != null) chingStore.dispatch(chingActions.setLevelLock(null));
-        else closeChingSphere();
+        else navigateBack('/');
         return;
       }
-      // Achievements Esc order: detail card → company → theme → galaxy.
-      if (achievementSelected) setAchievementSelected(null);
-      else if (achievementCompany) setAchievementCompany(null);
-      else if (achievementTheme) setAchievementTheme(null);
-      else closeAchievements();
+      if (achievementsFocused) {
+        // Achievements Esc order: detail card → company → theme → back.
+        if (achievementSelected) setAchievementSelected(null);
+        else if (achievementCompany) setAchievementCompany(null);
+        else if (achievementTheme) setAchievementTheme(null);
+        else navigateBack('/');
+        return;
+      }
+      if (saucerFocused) return; // the cockpit handles its own Escape
+      navigateBack(escapeFallback(pathname));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [torusFocused, closeTorus, chingFocused, closeChingSphere, achievementsFocused, achievementSelected, achievementCompany, achievementTheme, closeAchievements]);
+  }, [navigate, pathname, torusFocused, chingFocused, achievementsFocused, saucerFocused, achievementSelected, achievementCompany, achievementTheme]);
 
   // ── Engine state sync callback ──────────────────────
   const handleEngineStateChange = useCallback((engineState) => {

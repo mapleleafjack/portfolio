@@ -1,6 +1,7 @@
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, ExternalLink, Briefcase, Calendar, ChevronRight } from 'pixelarticons/react';
+import { ArrowLeft, ExternalLink, Briefcase, Calendar, ChevronRight, Target } from 'pixelarticons/react';
 import { KEY_PROJECTS } from '../data';
+import ArchitectureDiagram from '../components/ui/ArchitectureDiagram';
 
 const SECTION_ICONS = {
   'The Problem': '🔍',
@@ -11,27 +12,35 @@ const SECTION_ICONS = {
   'My Approach': '🧭',
   'Architecture': '📐',
   'Impact': '📈',
+  'Results & Impact': '📈',
   'Key Technical Decisions': '⚙️',
   'Team Leadership': '👥',
   'What I Learned': '💡',
+  'What I Took Forward': '💡',
+  'Reliability & Incidents': '🛡',
+  'Quality & Knowledge': '📚',
   'Workflows Created': '⚡',
   'Infrastructure': '🏗',
 };
 
-const HIGHLIGHT_SECTIONS = new Set(['Impact', 'The Problem', 'The Situation']);
+const HIGHLIGHT_SECTIONS = new Set(['Impact', 'Results & Impact', 'The Problem', 'The Situation']);
+
+const findProject = (slug) =>
+  KEY_PROJECTS.flatMap((group) => group.projects.map((project) => ({ group, project }))).find(
+    ({ project }) => project.slug === slug || (project.legacySlugs || []).includes(slug),
+  );
 
 export default function Project() {
   const { slug } = useParams();
 
-  const group = KEY_PROJECTS.find((g) =>
-    g.projects.some((p) => p.slug === slug)
-  );
-  const project = group?.projects.find((p) => p.slug === slug);
+  const found = findProject(slug);
+  const group = found?.group;
+  const project = found?.project;
 
   if (!project || !project.detail) {
     return (
       <div>
-        <p className="text-sm text-gray-400">Project not found.</p>
+        <p className="text-sm text-(--text-subtle)">Project not found.</p>
         <p className="text-sm mt-2"><Link to="/work" className="inline-flex items-center gap-1"><ArrowLeft width={14} height={14} /> Back</Link></p>
       </div>
     );
@@ -42,14 +51,14 @@ export default function Project() {
   return (
     <div>
       {/* Back nav with company context */}
-      <Link to="/work" className="inline-flex items-center gap-1.5 text-sm text-gray-400 hover:text-gray-600 transition-colors mb-8">
+      <Link to="/work" className="inline-flex items-center gap-1.5 text-sm text-(--text-subtle) hover:text-(--text) transition-colors mb-8">
         <ArrowLeft width={14} height={14} />
         <span>{group.company} — Work</span>
       </Link>
 
       {/* Hero */}
       <h1 className="text-3xl font-bold mb-2 tracking-tight">{project.name}</h1>
-      <p className="text-sm text-gray-500 mb-4">{detail.subtitle}</p>
+      <p className="text-sm text-(--text-muted) mb-4">{detail.subtitle}</p>
 
       {/* Metadata bar */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-5">
@@ -59,6 +68,11 @@ export default function Project() {
         <span className="detail-meta">
           <Calendar className="text-accent" width={12} height={12} /> {detail.period}
         </span>
+        {detail.focus && (
+          <span className="detail-meta detail-meta--focus">
+            <Target className="text-accent" width={12} height={12} /> {detail.focus}
+          </span>
+        )}
       </div>
 
       {/* Tech pills */}
@@ -82,7 +96,30 @@ export default function Project() {
       )}
 
       {/* Overview */}
-      <p className="text-base leading-relaxed text-gray-700 mb-10">{detail.overview}</p>
+      <p className="text-base leading-relaxed text-(--text-secondary) mb-7">{detail.overview}</p>
+
+      {/* Key metrics */}
+      {detail.metrics?.length > 0 && (
+        <div className="metrics-grid">
+          {detail.metrics.map((metric) => (
+            <div key={metric.label} className="metric-card">
+              <span className="metric-card__value">{metric.value}</span>
+              <span className="metric-card__label">{metric.label}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Architecture */}
+      {detail.diagram && (
+        <section className="mb-9">
+          <h2 className="section-label mb-3">
+            <span>📐</span>
+            Architecture
+          </h2>
+          <ArchitectureDiagram diagram={detail.diagram} />
+        </section>
+      )}
 
       {/* Sections */}
       {detail.sections.map((section) => {
@@ -99,10 +136,10 @@ export default function Project() {
               {section.title}
             </h2>
             {section.content && (
-              <p className="text-sm leading-relaxed text-gray-600">{section.content}</p>
+              <p className="text-sm leading-relaxed text-(--text-muted)">{section.content}</p>
             )}
             {section.items && (
-              <ul className="text-sm text-gray-600 space-y-2.5 list-none p-0">
+              <ul className="text-sm text-(--text-muted) space-y-2.5 list-none p-0">
                 {section.items.map((item, i) => (
                   <li key={i} className="flex items-start gap-2">
                     <ChevronRight className="text-accent mt-0.5 shrink-0" width={14} height={14} />

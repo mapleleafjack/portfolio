@@ -130,8 +130,8 @@ test('achievement links form a connected graph across curated, shared-project an
   }
 
   // Highlights from the same project are linked.
-  assert.ok(ACHIEVEMENT_LINKS.some(([a, b]) => [a, b].includes('sharepoint-oauth-incident') && [a, b].includes('contact-profiles')));
-  assert.ok(ACHIEVEMENT_LINKS.some(([a, b]) => [a, b].includes('appsec-quality-gates') && [a, b].includes('contact-profiles')));
+  assert.ok(ACHIEVEMENT_LINKS.some(([a, b]) => [a, b].includes('credential-expiry-incident') && [a, b].includes('contact-profiles')));
+  assert.ok(ACHIEVEMENT_LINKS.some(([a, b]) => [a, b].includes('security-quality-gates') && [a, b].includes('contact-profiles')));
 
   // Inline (non-project) achievements still link into the graph.
   for (const achievement of ACHIEVEMENTS.filter((item) => !item.projectPage)) {

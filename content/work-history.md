@@ -2,18 +2,15 @@
 
 ## Professional Experience
 
-### BlackRock (Current)
-**Role:** Software Engineer (Associate 3), ALADDIN Product Engineering — Private Markets — Preqin Engineering
+### BlackRock
+**Role:** Senior Software Engineer
 
-- Developed an LPA Extractor solution using LLM (RAG Chain) — reduced time for extracting economic terms from **6 hours to 1 hour** per LPA for lawyers
-- Migrated software solutions from PowerBI to React/Python (Term Intelligence) with focus on clean code and tests — delivered a polished end-user product replacing a temporary PowerBI solution
-- Owned the full Contact Profile System spanning 6+ services across Python, TypeScript, and C#/.NET — two separate contact databases, cross-MFE drawer via Module Federation, 17+ documented investigations
-- Handled SharePoint OAuth Expiry production incident (~3,300 stuck contacts, credential rotation across 5 environments)
-- Adapted BlackRock's internal AI framework (BreadKit) for Preqin — built Atlassian MCP integration from scratch, published 8+ reusable AI workflows, created team workspace and shared module
-- Published 12+ operational guides and 4+ architecture docs to Confluence — deploy guides, log checking, database access, feature flags, toast notifications architecture
-- Authored team PR checklist, team ways of working doc, code review lessons (9 patterns with examples)
-- Early adopter and power user of AI tooling — daily Windsurf usage, custom deploy automation, investigation saver, objective evidence tracking
-- Active participation in team dynamics, deciding technology and code guidelines
+- Built an AI-assisted document extraction pipeline — reduced manual review time from **6 hours to 1 hour** per document
+- Delivered a financial data analysis platform with a React frontend, GraphQL API and Snowflake data layer, replacing a temporary PowerBI prototype
+- Contributed to a contact profile system across multiple frontend and backend services in Python, TypeScript and C#/.NET
+- Built reusable AI-assisted developer workflows and integrations, with setup and contribution documentation
+- Improved testing, observability and engineering documentation across services
+- Authored team PR checklists, ways-of-working docs and code-review lessons
 
 ---
 
@@ -94,10 +91,10 @@
 
 ## Strengths
 
-- **Forensic Debugging** — 17+ documented investigations tracing issues across 5–6 services in Python, C#, and TypeScript in a single session
-- **Cross-Stack Fluency** — routinely trace data across MFE → GraphQL → REST API → MongoDB/PostgreSQL → Snowflake without treating any language or system as a boundary
-- **Rapid Prototyping** — default to building; crisis performance is an ADHD superpower
-- **Knowledge Externalisation** — 12+ published guides, 4+ architecture docs, 9 code review patterns — institutional memory that outlives any ticket
+- **Forensic Debugging** — traces issues across services and data layers, documenting clear root causes
+- **Cross-Stack Fluency** — traces data across frontend, API, database and warehouse layers without treating any language or system as a boundary
+- **Rapid Prototyping** — default to building; working prototypes surface problems early
+- **Knowledge Externalisation** — turns investigation findings and team practices into reusable guides, checklists and code-review patterns
 
 ## Transversal Skills
 
@@ -106,7 +103,7 @@
 - **Stakeholder Translation** — turn engineering complexity into decision frameworks non-technical readers can act on
 - **Process Codification** — turn informal team practices into explicit, referenceable standards
 - **Migration-Aware Architecture** — hold both current-state and target-state simultaneously
-- **Cognitive Workflow Design** — entire productivity system designed around neurodivergent needs
+- **Cognitive Workflow Design** — productivity systems that externalise memory and reduce overhead
 
 ---
 
@@ -129,7 +126,7 @@
 - Autonomous AI companion — ESP32 hardware with OLED display, GPT agent loop, Spotify control, RAG knowledge base, TTS, and macOS menu bar app
 
 ### Obsidian Productivity OS
-- Full developer productivity system — live Jira/Bitbucket/TeamCity dashboard, automated daily logging via AI, objective tracking for performance reviews, 7+ custom AI workflows, and ADHD-informed design principles
+- Developer productivity system — live Jira/Bitbucket/TeamCity dashboard, automated daily logging via AI, objective tracking and 7+ custom AI workflows
 
 ---
 
@@ -137,11 +134,10 @@
 
 | Achievement | Impact |
 |---|---|
-| LPA Extractor (BlackRock) | Reduced extraction time from **6 hours → 1 hour** per document for lawyers |
-| Term Intelligence (BlackRock) | Replaced temporary PowerBI solution with polished React/Python product |
-| Contact Profile System (BlackRock) | Owned cross-MFE contact system spanning 6+ services, 17+ investigations |
-| AI Dev Workflows (BlackRock) | 8+ reusable AI workflows, MCP integration, team-wide adoption |
-| SharePoint OAuth Incident (BlackRock) | Production incident response — 3,300 contacts, 5 environments |
+| LPA Extractor (BlackRock) | Reduced manual review of LPAs from **6 hours → 1 hour** per document (≈83%) |
+| Financial Data Analysis Platform (BlackRock) | Replaced temporary PowerBI prototype with production React/Python product |
+| Contact Profile System (BlackRock) | Owned contact profiles across 6+ services and 2 contact databases with no shared ID; 17+ investigations |
+| AI Dev Workflows (BlackRock) | BreadKit workspace, Atlassian MCP integration from scratch, 8+ reusable workflows |
 | Housing Repairs SaaS (Made Tech) | First SaaS product — removed barriers between suppliers and tenants |
 | Hackney Social Care Restore (Made Tech) | Rebuilt critical public service after cyberattack |
 | Bio Pipeline Automation (Sano) | Replaced manual local scripts with automated cloud workflows |

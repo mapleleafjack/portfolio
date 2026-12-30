@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { isTextRoute, isWebGLAvailable } from '../webgl.js';
 
 test('isTextRoute recognises routes that render without the 3D scene', () => {
-  for (const path of ['/work', '/work/', '/work/lpa-extractor', '/about', '/creative', '/creative/the-cloud']) {
+  for (const path of ['/work', '/work/', '/work/lpa-extractor', '/work/contact-profiles', '/about', '/creative', '/creative/the-cloud']) {
     assert.equal(isTextRoute(path), true, path);
   }
   for (const path of ['/', '/chingsphere', '/torus', '/flyingsaucer', '/achievements', '/workbench']) {

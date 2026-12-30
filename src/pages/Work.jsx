@@ -58,15 +58,15 @@ function ProjectCard({ p, company, logo }) {
             loading="lazy"
           />
         )}
-        <span className="text-[0.72rem] uppercase tracking-wider text-gray-500 font-medium truncate">{company}</span>
+        <span className="text-[0.72rem] uppercase tracking-wider text-(--text-subtle) font-medium truncate">{company}</span>
       </div>
       <div className="flex items-center gap-2 mb-1.5">
-        <span className="font-semibold text-[0.95rem] text-gray-900 truncate">{p.name}</span>
+        <span className="font-semibold text-[0.95rem] text-(--text) truncate">{p.name}</span>
         {p.impact && (
           <span className="impact-badge">{p.impact}</span>
         )}
       </div>
-      <p className="text-[0.84rem] text-gray-600 leading-relaxed line-clamp-2 mb-3">{p.description}</p>
+      <p className="text-[0.84rem] text-(--text-muted) leading-relaxed line-clamp-2 mb-3">{p.description}</p>
       <div className="flex flex-wrap gap-1.5">
         {p.tech.slice(0, 3).map((t) => (
           <span key={t} className="tech-pill">{t}</span>
@@ -156,7 +156,7 @@ export default function Work() {
 
           {CROSS_TECH.length > 0 && (
             <>
-              <span className="text-gray-200 select-none mx-0.5">·</span>
+              <span className="text-(--border-strong) select-none mx-0.5">·</span>
               {CROSS_TECH.map((t) => {
                 const isActive = selectedTech.has(t);
                 const isDimmed = hasFilters && !isActive;
@@ -179,7 +179,7 @@ export default function Work() {
           const staticBrands = BRANDS.filter((b) => !BRAND_TO_COMPANIES.has(b.name));
           if (staticBrands.length === 0) return null;
           return (
-            <p className="text-xs text-gray-400 mt-3">
+            <p className="text-xs text-(--text-subtle) mt-3">
               Also worked with{' '}
               {staticBrands.map((b, i) => (
                 <span key={b.name}>
@@ -195,12 +195,12 @@ export default function Work() {
       {/* Active filter bar */}
       {hasFilters && (
         <div className="flex items-center gap-2 mb-6">
-          <span className="text-xs text-gray-400">
+          <span className="text-xs text-(--text-subtle)">
             {filteredProjects.length} project{filteredProjects.length !== 1 ? 's' : ''}
           </span>
           <button
             onClick={clearFilters}
-            className="inline-flex items-center gap-1 text-xs text-gray-400 hover:text-gray-600 transition-colors ml-auto"
+            className="inline-flex items-center gap-1 text-xs text-(--text-subtle) hover:text-(--text) transition-colors ml-auto"
           >
             <Close width={12} height={12} />
             Clear filters
@@ -217,7 +217,7 @@ export default function Work() {
 
         {filteredProjects.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-sm text-gray-400 mb-3">No projects match these filters.</p>
+            <p className="text-sm text-(--text-subtle) mb-3">No projects match these filters.</p>
             <button onClick={clearFilters} className="text-sm text-accent hover:underline">
               Clear filters
             </button>
@@ -248,10 +248,10 @@ export default function Work() {
                 className="side-project-card group"
               >
                 <div className="flex items-center gap-2 mb-1.5">
-                  <span className="font-semibold text-[0.95rem] text-gray-900">{p.name}</span>
-                  {p.url && <ExternalLink className="text-gray-300 group-hover:text-accent shrink-0 transition-colors" width={14} height={14} />}
+                  <span className="font-semibold text-[0.95rem] text-(--text)">{p.name}</span>
+                  {p.url && <ExternalLink className="side-project-card__ext shrink-0" width={14} height={14} />}
                 </div>
-                <p className="text-[0.84rem] text-gray-600 leading-relaxed">{p.description}</p>
+                <p className="text-[0.84rem] text-(--text-muted) leading-relaxed">{p.description}</p>
               </a>
             ))}
           </div>

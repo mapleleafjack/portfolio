@@ -60,18 +60,18 @@ const HIGHLIGHTS = [
   {
     slug: 'lpa-extractor',
     theme: 'ai-automation',
-    metric: '6h → 1h',
+    metric: '6h → 1h per LPA',
     skills: ['python', 'llm-rag', 'cloud-iac', 'automation'],
     summary:
-      'Built a RAG + LLM extraction pipeline for limited partnership agreements, cutting legal review time from 6 hours to about 1 hour per document. Now part of the legal team\'s standard workflow.',
+      'Built a RAG-chain and LLM extraction pipeline for Limited Partnership Agreements, reducing manual economic-term review from about 6 hours to about 1 hour per document.',
   },
   {
-    slug: 'breadkit',
+    slug: 'ai-dev-workflows',
     theme: 'ai-automation',
-    metric: '8+ MCP workflows',
+    metric: '8+ reusable workflows',
     skills: ['llm-rag', 'api-data', 'automation', 'mentoring', 'knowledge'],
     summary:
-      'Adapted BlackRock\'s BreadKit AI development framework for the Jira/Bitbucket team — built the Atlassian MCP integration from scratch and published 8+ reusable workflows plus setup and contribution guides.',
+      'Adapted BlackRock\'s BreadKit AI development framework for Preqin, built the Atlassian MCP integration from scratch and published 8+ reusable Jira, Bitbucket, Confluence and TeamCity workflows.',
   },
   {
     slug: 'bio-pipeline',
@@ -92,11 +92,11 @@ const HIGHLIGHTS = [
     tech: ['Obsidian', 'Windsurf', 'DataviewJS', 'REST APIs', 'Jira', 'Bitbucket', 'TeamCity'],
     skills: ['automation', 'llm-rag', 'knowledge', 'ownership', 'api-data'],
     summary:
-      'Built a personal productivity OS on Obsidian + Windsurf: live Jira/Bitbucket/TeamCity dashboards, AI-logged daily notes, objective-evidence tracking, 7+ custom AI workflows and ADHD-informed design principles.',
+      'Built a developer productivity system on Obsidian and Windsurf: live dashboards, AI-logged daily notes, objective tracking and 7+ custom AI workflows.',
     detail: {
       subtitle: 'Independent — Obsidian & AI Developer Workflow System',
       overview:
-        'Designed and documented a second-brain system for engineering work: Obsidian as working memory, Windsurf/Cascade as automated scribe, and REST APIs pulling live Jira, Bitbucket and TeamCity data. The system was designed around ADHD but codified as a reusable developer workflow guide.',
+        'Designed and documented a second-brain system for engineering work: Obsidian as working memory, Windsurf/Cascade as automated scribe, and REST APIs pulling live development data into dashboards.',
       sections: [
         {
           title: 'The System',
@@ -116,10 +116,10 @@ const HIGHLIGHTS = [
           ],
         },
         {
-          title: 'ADHD-Informed Design',
+          title: 'Workflow Design',
           items: [
             'Externalise memory, automate friction, structure starts, make work visible and reduce daily decisions',
-            'ADHD Toolbox anchors, warning signs and reset protocol embedded in the daily template',
+            'Reusable templates and reset protocols embedded in the daily workflow',
             'Written as an onboarding-friendly guide for other developers, not just a personal setup',
           ],
         },
@@ -133,12 +133,12 @@ const HIGHLIGHTS = [
   },
 
   {
-    slug: 'term-intelligence',
+    slug: 'financial-analysis',
     theme: 'product-delivery',
     metric: 'PowerBI → product',
     skills: ['python', 'react', 'api-data', 'product', 'modernisation', 'knowledge'],
     summary:
-      'Took Term Intelligence from a standalone PowerBI prototype to a polished platform feature — React micro-frontend, GraphQL and Snowflake, with asset-class filters and chart components. Handed over with full data-flow docs.',
+      'Moved a financial analysis prototype from PowerBI into a production web platform with a React frontend, GraphQL API and Snowflake data layer.',
   },
   {
     slug: 'egc',
@@ -146,7 +146,7 @@ const HIGHLIGHTS = [
     metric: '12,757 records',
     skills: ['react', 'api-data', 'automation', 'product', 'ownership', 'modernisation', 'testing', 'knowledge'],
     summary:
-      'Sole developer on EGC Core, a comic grading platform replacing spreadsheet operations — 12,757 ODS records migrated, 7-table PostgreSQL schema, FastAPI, React 19, unified search, audit trail and 16 Playwright E2E tests.',
+      'Sole developer on EGC Core, a comic grading platform replacing spreadsheet operations — 12,757 ODS records migrated, 10-table PostgreSQL schema across 23 migrations, FastAPI, React 19, unified search, audit trail, 951 pytest tests and Playwright E2E specs.',
   },
   {
     id: 'egc-fast-track',
@@ -275,177 +275,172 @@ const HIGHLIGHTS = [
   },
   {
     id: 'contact-drawers-spike',
-    title: 'CI Contact Drawers Spike',
+    title: 'Profile Drawer Feasibility Spike',
     theme: 'product-delivery',
     metric: '3-day spike',
     company: 'BlackRock',
     role: 'Senior Software Engineer',
     period: 'Dec 2024 – Jun 2026',
-    tech: ['React', 'TypeScript', 'GraphQL', 'MongoDB', 'PostgreSQL'],
+    tech: ['React', 'TypeScript', 'GraphQL'],
     skills: ['investigations', 'product', 'api-data', 'knowledge', 'proposals'],
     summary:
-      'Ran a 3-day timeboxed spike on bringing profile drawers to CI Key Contacts and Executives — comparing both contact systems, privacy models and data gaps, estimating effort and recommending an architecture with a clear Foundation migration path.',
+      'Ran a 3-day feasibility spike on expanding profile drawers to additional user segments, comparing data models, privacy constraints and effort before recommending a phased approach.',
     detail: {
-      subtitle: 'BlackRock / Preqin — CI Contact Profile Drawers Feasibility Spike',
+      subtitle: 'BlackRock — Profile Drawer Feasibility Spike',
       overview:
-        'Could Preqin expand the Contact Profile Drawer beyond Firm Contacts to CI Key Contacts and Executives? I spent three days answering that with evidence: two contact systems compared, data gaps quantified, effort split by layer, and a recommendation product and engineering could act on.',
+        'Evaluated whether to expand profile drawers to additional user segments. I compared data models, privacy constraints and delivery effort, then recommended an approach with a clear migration path.',
       sections: [
         {
           title: 'The Question',
           items: [
-            'Two contact systems with no shared identifier: CI Key Contacts (PostgreSQL, .NET) and Firm Contacts (MongoDB, Python GraphQL)',
-            'Privacy enforced server-side for Firm Contacts but consumer-enforced for CI contacts',
-            'Foundation/Hasura was expected to replace custom resolvers — was it worth building now?',
+            'How do the available data models compare across user segments?',
+            'Which privacy constraints apply to each segment?',
+            'Should the feature be built now, or deferred until a planned platform migration?',
           ],
         },
         {
           title: 'What I Investigated',
           items: [
-            'Data coverage gaps and field-by-field comparison across both systems',
-            'Effort estimate split into backend resolver, frontend drawer and design dependencies',
-            'Architecture options and migration implications for the Foundation target',
-            'Risk analysis of building a new resolver that would later be replaced',
+            'Data coverage and field-by-field comparison across sources',
+            'Effort estimate split into backend, frontend and design dependencies',
+            'Architecture options and migration implications',
+            'Risk analysis of building something that may later be replaced',
           ],
         },
         {
           title: 'The Deliverable',
           items: [
-            'A decision framework published to Confluence (SPPIP-264): comparison tables, effort estimates and numbered recommendations',
-            'Recommended building the drawer now with a "swap the data source later, leave the frontend untouched" migration path',
-            'Reusable spike-note structure adopted for later investigations',
+            'A decision framework with comparison tables, effort estimates and recommendations',
+            'A recommendation to build the drawer with a data-source migration path that leaves the frontend untouched',
+            'A reusable spike-note structure adopted for later investigations',
           ],
         },
         {
           title: 'Outcome',
           content:
-            'Gave product and engineering a clear, timeboxed answer instead of an open-ended debate, and became a reusable spike-note template for the team.',
+            'Gave product and engineering a clear, timeboxed answer instead of an open-ended debate.',
         },
       ],
     },
   },
   {
     id: 'design-system-migration',
-    title: 'UI Library & ADS Migration',
+    title: 'UI Library Upgrade & Design System Migration',
     theme: 'product-delivery',
-    metric: 'UI upgrade + ADS map',
+    metric: 'UI upgrade + migration plan',
     company: 'BlackRock',
     role: 'Senior Software Engineer',
     period: 'Dec 2024 – Jun 2026',
-    tech: ['React', 'TypeScript', 'Storybook', 'Module Federation', 'SCSS'],
+    tech: ['React', 'TypeScript', 'Module Federation', 'SCSS'],
     skills: ['react', 'product', 'modernisation', 'knowledge', 'ownership'],
     summary:
-      'Resolved a breaking UI library upgrade across the Service Provider frontend — root cause, failing test fixes and a working Olive QA environment — and mapped the Aladdin Design System and Foundation migration path from Preqin\'s current stack.',
+      'Resolved a breaking shared UI-library upgrade and documented a migration path from a legacy frontend stack to a modern design system.',
     detail: {
-      subtitle: 'BlackRock / Preqin — Frontend Platform & Design System Migration',
+      subtitle: 'BlackRock — Frontend Platform & Design System Migration',
       overview:
-        'Worked at the seam between Preqin\'s legacy frontend and BlackRock\'s target platform: fixed a breaking component-library upgrade, and documented how Preqin Pro moves from its current data/UI stack to the Aladdin Design System and Foundation.',
+        'Fixed a breaking component-library upgrade and documented how the legacy frontend would move to the target design system.',
       sections: [
         {
           title: 'UI Library Upgrade',
           items: [
             'Identified the root cause of breaking changes in the shared component library upgrade',
-            'Fixed failing tests and produced a working Olive QA environment',
+            'Fixed failing tests and restored a working staging environment',
             'Supported the team through the component-library transition without blocking delivery',
           ],
         },
         {
-          title: 'ADS Migration',
+          title: 'Design System Migration',
           items: [
-            'Documented the migration from Preqin\'s Bootstrap-based ui-library and custom SCSS to BlackRock\'s Aladdin Design System',
-            'Mapped the ADS deliverables: Storybook, NPM packages and demo pages complete; Artifactory connectivity pending in Phase 5 (Jun 2026)',
-            'Described the impact on pro-service-providers-mfe, the web container shell and legacy MFEs',
+            'Documented the migration from a custom component library and SCSS to the target design system',
+            'Mapped component, documentation and packaging deliverables',
+            'Described the impact on the main frontend shell and legacy micro-frontends',
           ],
         },
         {
           title: 'Architecture & Migration Awareness',
           items: [
-            'Captured Preqin Pro\'s current → Foundation target architecture: EDP Snowflake → Ingestion → Postgres → Hasura GraphQL → MFEs and Broker (Iris)',
-            'Identified legacy risks: out-of-support Elasticsearch, MongoDB and NeoSearch drivers; redundant CRM; duplicated identity transforms',
-            'Connected the Foundation data migration with the ADS frontend migration as one full-stack modernisation',
+            'Captured current and target data-flow architecture',
+            'Identified legacy risks and areas of duplicated logic',
+            'Connected the data migration and frontend migration into one full-stack modernisation plan',
           ],
         },
       ],
     },
   },
-
   {
     slug: 'contact-profiles',
     theme: 'reliability',
-    metric: '6+ services',
+    metric: '6+ services · 2 DBs',
     skills: ['python', 'react', 'api-data', 'ownership', 'mentoring', 'knowledge', 'investigations'],
     summary:
-      'Owned the contact profile system end to end across Python, TypeScript and C#/.NET — two contact databases, a cross-MFE drawer via Module Federation and 17+ documented investigations.',
+      'Owned a contact profile system across 6+ services in Python, TypeScript and C#/.NET — two contact databases with no shared ID and a cross-MFE drawer via Module Federation.',
   },
   {
-    id: 'sharepoint-oauth-incident',
+    id: 'credential-expiry-incident',
     slug: 'contact-profiles',
-    title: 'SharePoint OAuth Incident',
+    title: 'Credential Expiry Incident',
     theme: 'reliability',
-    metric: '3,300 contacts',
+    metric: 'Production incident',
     skills: ['incident-response', 'security-quality', 'ownership', 'investigations', 'knowledge'],
     summary:
-      'Resolved a production incident where expired SharePoint OAuth secrets blocked ~3,300 contact records across 5 environments; wrote the token-renewal runbook now used for the 180-day rotation.',
+      'Resolved a production incident where expired OAuth credentials blocked contact records; documented a token-renewal runbook for scheduled credential rotation.',
   },
   {
-    id: 'appsec-quality-gates',
+    id: 'security-quality-gates',
     slug: 'contact-profiles',
-    title: 'AppSec Triage & SonarQube',
+    title: 'Security Triage & Quality Gates',
     theme: 'reliability',
-    metric: '5 findings triaged',
+    metric: 'Security findings triaged',
     skills: ['cloud-iac', 'incident-response', 'security-quality', 'ownership', 'mentoring', 'testing'],
     summary:
-      'Led triage of 5 AI-flagged AppSec findings in the .NET contact API — IDOR, data integrity, DbContext concurrency and identity claims — and onboarded the service onto SonarQube quality gates via Terraform.',
+      'Led triage of security findings in a backend API, submitted fixes and added automated quality gates to the delivery pipeline.',
   },
   {
     id: 'forensic-investigations',
-    title: 'Forensic Investigations',
+    title: 'Cross-System Debugging',
     theme: 'reliability',
-    metric: '17+ investigations',
+    metric: 'Repeatable investigation practice',
     company: 'BlackRock',
     role: 'Senior Software Engineer',
     period: 'Dec 2024 – Jun 2026',
-    tech: ['Python', 'C#/.NET', 'TypeScript', 'GraphQL', 'MongoDB', 'PostgreSQL', 'SharePoint'],
+    tech: ['Python', 'C#/.NET', 'TypeScript', 'GraphQL'],
     skills: ['investigations', 'api-data', 'knowledge', 'security-quality'],
     summary:
-      'Documented 17+ cross-system investigations across React micro-frontends, GraphQL, .NET APIs, MongoDB, PostgreSQL, SharePoint and Snowflake — including the ~3,300-contact OAuth expiry and the 255-character SharePoint path limit behind the flagging sync failure.',
+      'Documented repeatable cross-system investigations across frontend, API and data layers, turning each fix into a reusable diagnostic note.',
     detail: {
-      subtitle: 'BlackRock / Preqin — Cross-System Investigation Practice',
+      subtitle: 'BlackRock — Cross-System Investigation Practice',
       overview:
-        'Debugged production incidents and data-flow mysteries across five or more services and four languages. Every investigation followed the same loop — observe → hypothesise → isolate → verify independently → document — turning each fix into a reusable diagnostic asset.',
+        'Debugged production incidents and data-flow issues across multiple services and languages. Each investigation followed the same loop — observe → hypothesise → isolate → verify independently → document — turning each fix into a reusable diagnostic asset.',
       sections: [
         {
           title: 'The Method',
           items: [
             'Observe → hypothesise → isolate → verify independently → document',
-            'Reproduce failures outside the application (e.g. manual Azure AD token request) rather than trusting in-app symptoms',
-            'Correlate timelines (14 Nov failure vs 14 Oct deploy) and separate environment-specific behaviour from systemic faults',
-            'Write timeboxed wrap-ups readable by non-technical stakeholders: what is broken, what was tried, what is blocked, the single unblocking action',
+            'Reproduce failures outside the application rather than trusting in-app symptoms',
+            'Correlate timelines and separate environment-specific behaviour from systemic faults',
+            'Write concise wrap-ups: what is broken, what was tried, what is blocked and the unblocking action',
           ],
         },
         {
-          title: 'Notable Investigations',
+          title: 'Representative Work',
           items: [
-            'SharePoint OAuth Expiry — ~3,300 contacts blocked across 5 environments; proved expired credential rotation was the root cause and coordinated the fix',
-            'Flagging Sync Failure — proved the SharePoint 255-character path limit by testing 255 vs 280 chars, correlated all 8 failing rows to one pentest session, improved logging and fixed a GraphQL Accept header plus a missing runtime certificate',
-            'Contacts Tab Olive Debug — traced MFE → GraphQL → Profile API → MongoDB and escalated with a complete diagnostic path',
-            'gp-contact-data-api — production log analysis separating two independent pipeline issues',
-            'CI Contact Visibility Rules — mapped visibility enforcement across .NET/PostgreSQL queries, DTO mapping and frontend rendering',
-            'Toast Notifications across MFEs — documented the notistack singleton pattern across 4 repositories',
-            'Portfolio Company Profile Olive crash, SP Contacts double-render, white/staging deploy missing, primary industry field and saved search investigations',
+            'Investigated production incidents and data inconsistencies across service boundaries',
+            'Mapped data flow across frontend, API and data layers to isolate root causes',
+            'Documented findings and next actions for technical and non-technical stakeholders',
           ],
         },
         {
           title: 'Deliverables',
           items: [
-            '17+ documented investigations, each with evidence and next actions',
-            '5-scenario end-to-end test plan for the flagged-contact sync flow that found and fixed two bugs pre-release',
-            'Runbooks for SharePoint token renewal (180-day rotation), production log checking and MongoDB access',
+            'Investigation notes with evidence and next actions',
+            'Test plans for incident fixes',
+            'Runbooks for recurring operational tasks',
           ],
         },
         {
           title: 'Impact',
           content:
-            'Shorter diagnosis time on cross-service issues, fixation on systemic causes instead of symptoms, and durable institutional memory for the team.',
+            'Shorter diagnosis time on cross-service issues and durable institutional memory for the team.',
         },
       ],
     },
@@ -454,48 +449,47 @@ const HIGHLIGHTS = [
     id: 'engineering-knowledge',
     title: 'Engineering Knowledge Base',
     theme: 'reliability',
-    metric: '12+ guides · 9 patterns',
+    metric: 'Guides + standards',
     company: 'BlackRock',
     role: 'Senior Software Engineer',
     period: 'Dec 2024 – Jun 2026',
-    tech: ['Confluence', 'Markdown', 'Obsidian', 'DataviewJS'],
+    tech: ['Markdown', 'Obsidian', 'DataviewJS'],
     skills: ['knowledge', 'mentoring', 'investigations', 'api-data'],
     summary:
-      'Turned investigation findings and team practice into durable knowledge assets — 12+ operational guides, architecture docs, a team PR checklist, 9 code-review patterns and GraphQL naming conventions — published on Confluence.',
+      'Turned investigation findings and team practices into durable knowledge assets — operational guides, architecture docs, PR checklists and code-review patterns.',
     detail: {
-      subtitle: 'BlackRock / Preqin — Operational Knowledge & Engineering Standards',
+      subtitle: 'BlackRock — Operational Knowledge & Engineering Standards',
       overview:
-        'Built the team\'s reference shelf: architecture and domain docs, runbooks, onboarding guides and codified engineering standards. Most started as a ticket or investigation and were extracted into reusable, linkable knowledge.',
+        'Built the team reference shelf: architecture and domain docs, runbooks, onboarding guides and codified engineering standards.',
       sections: [
         {
           title: 'Architecture & Domain Docs',
           items: [
-            'Preqin Pro current → Foundation target architecture, plus the Foundation EDP → Ingestion → Postgres → Hasura GraphQL pipeline',
-            'Profile Type & Category data flow; Contact data sources at Preqin; Contacts ordering logic; MongoDB firm-type & visibility model; Portfolio Company data architecture',
-            'Toast Notifications across MFEs (4 repositories); GraphQL naming conventions',
+            'Documented current and target architecture and data flows',
+            'Documented domain models, ordering rules and visibility behaviour',
+            'Maintained cross-repository integration notes',
           ],
         },
         {
           title: 'Operational Runbooks',
           items: [
-            '12+ guides: deploy & release with DB migration strategy, production log checking, MongoDB & Kubernetes, SharePoint token renewal, QA deploy to Olive',
-            'Feature flags, TeamCity API, creating release tags, dev environment reference, Backstage dev portal and local MFE testing',
-            'Service overview, known issues and debugging guide for preqin-pro-contactdata',
+            'Deployment, release and database-migration guides',
+            'Production logging, debugging and maintenance runbooks',
+            'Feature-flag, release-tagging and local development references',
           ],
         },
         {
           title: 'Team Standards',
           items: [
-            'Authored the team PR checklist: pre-code, pre-PR, description template, reviewer guidance and team norms',
-            'Documented Team Ways of Working: small stacked PRs, BE/FE split, scope management, 500+ line pair review, naming conventions',
-            'Maintained 9 code-review lessons with C#/Python examples — exception handling, return values over mutation, semantic naming, null-check hygiene and more',
-            'BreadKit setup, workspace and contribution guides published to Confluence',
+            'Authored a team PR checklist covering pre-code, pre-PR and review guidance',
+            'Documented ways of working: small PRs, scope management and naming conventions',
+            'Maintained code-review lessons with examples',
           ],
         },
         {
           title: 'Impact',
           content:
-            'Adopted by the team for onboarding and debugging, published cross-team docs on Confluence, and reduced repeated questions and lost context.',
+            'Adopted by the team for onboarding and debugging, reducing repeated questions and lost context.',
         },
       ],
     },
@@ -508,43 +502,42 @@ const HIGHLIGHTS = [
     company: 'BlackRock',
     role: 'Senior Software Engineer',
     period: 'Dec 2024 – Jun 2026',
-    tech: ['pytest', 'MyPy', 'SonarQube', 'Terraform', 'TeamCity', 'Apollo', 'Heap'],
+    tech: ['pytest', 'MyPy', 'Terraform', 'CI/CD'],
     skills: ['testing', 'cloud-iac', 'security-quality'],
     summary:
-      'Moved testing and observability into the delivery pipeline: repo-level coverage tests in CI and review, SonarQube quality gates via Terraform, strict typing and Apollo–Heap telemetry for proactive post-deploy issue detection.',
+      'Improved testing and observability in the delivery pipeline with coverage gates, static checks and post-deploy telemetry.',
     detail: {
-      subtitle: 'BlackRock / Preqin — Engineering Quality & Observability',
+      subtitle: 'BlackRock — Engineering Quality & Observability',
       overview:
-        'Made release confidence measurable: coverage gates, static checks, security quality gates and post-deploy telemetry across the Service Provider backend and frontend.',
+        'Made release confidence measurable: coverage gates, static checks, automated quality gates and post-deploy telemetry across backend and frontend services.',
       sections: [
         {
           title: 'Testing in the Pipeline',
           items: [
-            'Shipped repo-level coverage tests in CI and brought coverage into the review flow',
-            'Created and maintained pytest suites and strict MyPy typing across feature packages',
-            'Designed a 5-scenario end-to-end test plan for the flagged-contact SharePoint sync flow, finding and fixing two bugs before release',
-            'Wrote the local MFE testing guide as an onboarding and comms asset',
+            'Shipped repository-level coverage tests in CI and brought coverage into the review flow',
+            'Created and maintained pytest suites with strict typing across feature packages',
+            'Designed end-to-end test plans for critical sync flows',
           ],
         },
         {
           title: 'Quality Gates',
           items: [
-            'Onboarded preqin-pro-contactdata onto Terraform-defined ApplicationPipelines with SonarQube quality gates on pull requests',
-            'Fed AppSec triage fixes (IDOR, data integrity, DbContext concurrency, weak identity claims) back into tests and PR checks',
+            'Onboarded services onto Terraform-defined CI pipelines with automated quality gates',
+            'Fed security triage fixes back into tests and PR checks',
             'Contributed to the team PR checklist and pre-review standards',
           ],
         },
         {
           title: 'Post-Deploy Telemetry',
           items: [
-            'Implemented Apollo–Heap telemetry for proactive issue detection after deployment',
-            'Used Heap analytics in the LPA Extractor to spot UX bottlenecks and adoption behaviour',
+            'Implemented post-deploy telemetry for proactive issue detection',
+            'Used product analytics to spot UX bottlenecks and adoption behaviour',
           ],
         },
         {
           title: 'Impact',
           content:
-            'Earlier detection of regressions, fewer escaped defects and a shared quality baseline across backend and frontend repositories.',
+            'Earlier detection of regressions, fewer escaped defects and a shared quality baseline across repositories.',
         },
       ],
     },
@@ -986,14 +979,14 @@ for (const company of ACHIEVEMENT_COMPANIES) {
 
 // Hand-picked cross-theme connections.
 const RELATED_PAIRS = [
-  ['lpa-extractor', 'term-intelligence'],
+  ['lpa-extractor', 'financial-analysis'],
   ['lpa-extractor', 'contact-profiles'],
-  ['breadkit', 'appsec-quality-gates'],
-  ['term-intelligence', 'contact-profiles'],
+  ['ai-dev-workflows', 'security-quality-gates'],
+  ['financial-analysis', 'contact-profiles'],
   ['egc', 'housing-repairs'],
   ['hackney-social-care', 'contact-profiles'],
-  ['forensic-investigations', 'sharepoint-oauth-incident'],
-  ['engineering-knowledge', 'breadkit'],
+  ['forensic-investigations', 'credential-expiry-incident'],
+  ['engineering-knowledge', 'ai-dev-workflows'],
   ['bmo', 'productivity-os'],
   ['field-of-changes', 'egc'],
   ['av-installations', 'bus-lighting'],
@@ -1002,7 +995,7 @@ const RELATED_PAIRS = [
   ['dragon-platform', 'sixs-social-care'],
   ['dragon-platform', 'housing-repairs'],
   ['sixs-social-care', 'hackney-social-care'],
-  ['quality-observability', 'appsec-quality-gates'],
+  ['quality-observability', 'security-quality-gates'],
   ['espoi', 'bmo'],
   ['espoi', 'av-installations'],
   ['quality-observability', 'contact-profiles'],

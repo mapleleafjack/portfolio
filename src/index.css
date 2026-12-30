@@ -466,6 +466,15 @@ a:hover {
   color: inherit;
 }
 
+.side-project-card__ext {
+  color: var(--text-subtle);
+  transition: color 0.2s ease;
+}
+
+.side-project-card:hover .side-project-card__ext {
+  color: var(--accent);
+}
+
 /* ============================================
    Detail page — metadata & CTA
    ============================================ */
@@ -519,6 +528,124 @@ a:hover {
   background: var(--surface-alt);
   border-radius: 0.75rem;
   padding: 1rem 1.15rem;
+}
+
+.detail-meta--focus {
+  color: var(--text);
+  border: 1px solid rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.45);
+  background: rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.1);
+}
+
+/* ============================================
+   Project metrics & architecture diagram
+   ============================================ */
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+
+.metric-card {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 0.75rem;
+  background: var(--bg-card);
+}
+
+.metric-card__value {
+  display: block;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+
+.metric-card__label {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--text-subtle);
+}
+
+.arch-diagram {
+  margin: 0;
+  padding: 1.1rem 1rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--surface-alt);
+}
+
+.arch-diagram__scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.arch-diagram svg {
+  display: block;
+  width: 100%;
+  min-width: 680px;
+  height: auto;
+  font-family: 'Oxanium', sans-serif;
+}
+
+.arch-diagram__column-label {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  fill: var(--text-subtle);
+}
+
+.arch-diagram__node rect {
+  fill: var(--bg-card);
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.arch-diagram__node--accent rect {
+  fill: rgba(var(--accent-r), var(--accent-g), var(--accent-b), 0.12);
+  stroke: var(--accent);
+}
+
+.arch-diagram__node-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  fill: var(--text);
+}
+
+.arch-diagram__node-sub {
+  font-size: 10px;
+  fill: var(--text-muted);
+}
+
+.arch-diagram__edge {
+  fill: none;
+  stroke: var(--text-subtle);
+  stroke-width: 1.25;
+}
+
+.arch-diagram__edge--dashed {
+  stroke-dasharray: 4 4;
+}
+
+.arch-diagram__arrow {
+  fill: var(--text-subtle);
+}
+
+.arch-diagram__edge-label {
+  font-size: 9px;
+  fill: var(--text-subtle);
+}
+
+.arch-diagram__caption {
+  margin-top: 0.75rem;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--text-subtle);
 }
 
 /* ============================================
