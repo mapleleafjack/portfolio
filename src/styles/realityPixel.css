@@ -1,0 +1,96 @@
+/*
+ * Scoped styles for the Reality Pixel explore overlay. Every selector is
+ * scoped under `.reality-ui`, matching the other explore overlays.
+ */
+
+.reality-ui {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+  color-scheme: dark;
+  --text-faint: #66768e;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+.reality-ui__back {
+  position: fixed;
+  top: 12px;
+  left: 16px;
+  z-index: 125;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--overlay-bg);
+  color: var(--overlay-text);
+  font-family: 'Oxanium', sans-serif;
+  font-size: 11px;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: all 0.2s;
+  pointer-events: auto;
+}
+
+.reality-ui__back:hover {
+  background: var(--overlay-bg-hover);
+  color: var(--overlay-text-hover);
+}
+
+.reality-ui__title {
+  position: absolute;
+  top: 52px;
+  left: 16px;
+  z-index: 4;
+  text-align: left;
+  pointer-events: none;
+}
+
+.reality-ui__title h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 22px;
+  letter-spacing: 0.02em;
+  color: #f2f5fb;
+}
+
+.reality-ui__title p {
+  margin: 4px 0 0;
+  max-width: 260px;
+  font-size: 9.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.reality-ui__hint {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  z-index: 4;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 40px);
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(130, 160, 210, 0.1);
+  background: rgba(6, 9, 16, 0.55);
+  backdrop-filter: blur(8px);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+@media (max-width: 780px), (max-height: 500px) {
+  .reality-ui__title {
+    display: none;
+  }
+
+  .reality-ui__hint {
+    display: none;
+  }
+}

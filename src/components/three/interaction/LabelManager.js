@@ -61,6 +61,12 @@ const LABEL_DEFS = [
     offsetY: -0.42,
     dotColor: 0xff8a3d,
   },
+  {
+    key: 'realityPixel',
+    name: 'Reality Pixel',
+    offsetY: -0.42,
+    dotColor: 0xffc46b,
+  },
 ];
 
 // ── Small shared geometries ─────────────────────────────
@@ -124,8 +130,10 @@ export default class LabelManager {
    * @param {import('../scene/AchievementGraph').default} [achievementGraph]
    * @param {import('../scene/ThemeToggle').default} [themeToggle]
    * @param {import('../scene/BlackHole').default} [blackHole]
+   * @param {{ get group(): THREE.Object3D }} [realityPixel] — label anchor (the
+   *   currently hovered Reality Pixel copy)
    */
-  constructor(torusKnot, saucer, mainScene, camera, chingSphere = null, slime = null, achievementGraph = null, themeToggle = null, blackHole = null) {
+  constructor(torusKnot, saucer, mainScene, camera, chingSphere = null, slime = null, achievementGraph = null, themeToggle = null, blackHole = null, realityPixel = null) {
     this._torusKnot = torusKnot;
     this._saucer = saucer;
     this._mainScene = mainScene;
@@ -143,6 +151,7 @@ export default class LabelManager {
       slime,
       achievements: achievementGraph,
       blackHole,
+      realityPixel,
     };
 
     // ── Per-label runtime state ───────────────────────
@@ -240,7 +249,7 @@ export default class LabelManager {
   // ═══════════════════════════════════════════════════════
 
   /**
-   * @param {{ hitTorus: boolean, hitChing?: boolean, hitSaucer: boolean, hitToggle?: boolean, hitSlime?: boolean, hitAchievements?: boolean, hitBlackHole?: boolean }} hoverState
+   * @param {{ hitTorus: boolean, hitChing?: boolean, hitSaucer: boolean, hitToggle?: boolean, hitSlime?: boolean, hitAchievements?: boolean, hitBlackHole?: boolean, hitRealityPixel?: boolean }} hoverState
    * @param {number} dt — delta time in seconds
    * @param {boolean} hideAll — force-hide all labels (explore mode / cockpit)
    */
@@ -253,6 +262,7 @@ export default class LabelManager {
       slime: hoverState.hitSlime,
       achievements: hoverState.hitAchievements,
       blackHole: hoverState.hitBlackHole,
+      realityPixel: hoverState.hitRealityPixel,
     };
     const activeKeys = hoverState.activeKeys || null;
 

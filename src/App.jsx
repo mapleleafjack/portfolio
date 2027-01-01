@@ -8,6 +8,7 @@ import TorusInfoPanel from './components/ui/TorusInfoPanel';
 import TorusControlsPanel from './components/ui/TorusControlsPanel';
 import ChingSphereUI from './components/ui/ChingSphereUI';
 import AchievementsUI from './components/ui/AchievementsUI';
+import RealityPixelUI from './components/ui/RealityPixelUI';
 import { chingStore, chingActions } from './components/three/chingsphere/chingSphereStore';
 import { ACHIEVEMENTS, ACHIEVEMENT_COMPANIES } from './data/achievements';
 import { TorusProvider, useTorus } from './context/TorusContext';
@@ -69,6 +70,11 @@ function AppContent() {
   const saucerFocused = pathname === '/flyingsaucer';
   const enterSaucerCockpit = useCallback(() => navigate('/flyingsaucer'), [navigate]);
   const exitSaucerCockpit = useCallback(() => navigate('/'), [navigate]);
+
+  // ── Reality Pixel explore is addressable at /realitypixel ──
+  const realityPixelFocused = pathname === '/realitypixel';
+  const openRealityPixel = useCallback(() => navigate('/realitypixel'), [navigate]);
+  const closeRealityPixel = useCallback(() => navigate('/'), [navigate]);
 
   // ── Achievements mode is addressable at /achievements ──
   const achievementsFocused = pathname === '/achievements';
@@ -171,6 +177,10 @@ function AppContent() {
         else navigateBack('/');
         return;
       }
+      if (realityPixelFocused) {
+        navigateBack('/');
+        return;
+      }
       if (achievementsFocused) {
         // Achievements Esc order: detail card → company → theme → back.
         if (achievementSelected) setAchievementSelected(null);
@@ -184,7 +194,7 @@ function AppContent() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [navigate, pathname, torusFocused, chingFocused, achievementsFocused, saucerFocused, achievementSelected, achievementCompany, achievementTheme]);
+  }, [navigate, pathname, torusFocused, chingFocused, achievementsFocused, realityPixelFocused, saucerFocused, achievementSelected, achievementCompany, achievementTheme]);
 
   // ── Engine state sync callback ──────────────────────
   const handleEngineStateChange = useCallback((engineState) => {
@@ -223,6 +233,8 @@ function AppContent() {
             onAchievementCompanySelect={handleAchievementCompanySelect}
             onAchievementSelect={handleAchievementSelect}
             onAchievementBack={handleAchievementBack}
+            realityPixelFocused={realityPixelFocused}
+            onRealityPixelClick={openRealityPixel}
             previewTarget={previewTarget}
           />
         </Suspense>
@@ -231,16 +243,16 @@ function AppContent() {
       <div style={{
         position: 'fixed', inset: 0, zIndex: 0,
         background: 'radial-gradient(ellipse at center, var(--vignette-from) 0%, var(--vignette-to) 70%)',
-        opacity: (torusFocused || chingFocused || achievementsFocused) ? 1 : 0,
+        opacity: (torusFocused || chingFocused || achievementsFocused || realityPixelFocused) ? 1 : 0,
         transition: 'opacity 0.35s',
         pointerEvents: 'none',
       }} />
 
       <CursorTrail />
       <div style={{
-        opacity: (torusFocused || chingFocused || saucerFocused || achievementsFocused) ? 0 : 1,
+        opacity: (torusFocused || chingFocused || saucerFocused || achievementsFocused || realityPixelFocused) ? 0 : 1,
         transition: 'opacity 0.35s',
-        pointerEvents: (torusFocused || chingFocused || saucerFocused || achievementsFocused) ? 'none' : 'auto',
+        pointerEvents: (torusFocused || chingFocused || saucerFocused || achievementsFocused || realityPixelFocused) ? 'none' : 'auto',
       }}>
         <Nav onHomeClick={handleHomeClick} onPreview={setPreviewTarget} webglAvailable={webglAvailable} />
       </div>
@@ -307,6 +319,9 @@ function AppContent() {
       {/* ── I Ching Sphere Explore Overlay ────────────── */}
       {chingFocused && <ChingSphereUI onClose={closeChingSphere} />}
 
+      {/* ── Reality Pixel Explore Overlay ─────────────── */}
+      {realityPixelFocused && <RealityPixelUI onClose={closeRealityPixel} />}
+
       {/* ── Achievements Overlay ──────────────────────── */}
       {achievementsFocused && (
         <AchievementsUI
@@ -323,9 +338,9 @@ function AppContent() {
       )}
 
       <div style={{
-        opacity: (torusFocused || chingFocused || saucerFocused || achievementsFocused) ? 0 : 1,
+        opacity: (torusFocused || chingFocused || saucerFocused || achievementsFocused || realityPixelFocused) ? 0 : 1,
         transition: 'opacity 0.35s',
-        pointerEvents: (torusFocused || chingFocused || saucerFocused || achievementsFocused) ? 'none' : 'auto',
+        pointerEvents: (torusFocused || chingFocused || saucerFocused || achievementsFocused || realityPixelFocused) ? 'none' : 'auto',
       }}>
         <Suspense fallback={null}>
         <Routes>
@@ -334,6 +349,7 @@ function AppContent() {
         <Route path="/torus" element={<PageWrapper><Home /></PageWrapper>} />
         <Route path="/flyingsaucer" element={<PageWrapper><Home /></PageWrapper>} />
         <Route path="/achievements" element={<PageWrapper><Home /></PageWrapper>} />
+        <Route path="/realitypixel" element={<PageWrapper><Home /></PageWrapper>} />
         <Route path="/work" element={<main className="max-w-5xl mx-auto px-6 py-8 sm:py-12"><PageWrapper><Work /></PageWrapper></main>} />
         <Route path="/work/:slug" element={<main className="max-w-5xl mx-auto px-6 py-8 sm:py-12"><PageWrapper><Project /></PageWrapper></main>} />
         <Route path="/about" element={<main className="max-w-5xl mx-auto px-6 py-8 sm:py-12"><PageWrapper><About /></PageWrapper></main>} />

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-const PUBLIC_ROUTES = ['/', '/work', '/about', '/creative', '/chingsphere', '/torus', '/flyingsaucer']
+const PUBLIC_ROUTES = ['/', '/work', '/about', '/creative', '/chingsphere', '/torus', '/flyingsaucer', '/realitypixel']
 
 const STATIC_TEXT_FILES = new Map([
   ['/profile.md', 'profile.md'],

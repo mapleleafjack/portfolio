@@ -45,6 +45,27 @@ function FlyingSaucerIcon({ size = 18, ...props }) {
   );
 }
 
+function RealityPixelIcon({ size = 18, ...props }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M12 2.8l8.4 4.85v9.7L12 21.2l-8.4-3.85v-9.7z" />
+      <path d="M12 2.8v9.3m0 0v9.1m0-9.1L3.6 7.65M12 12.1l8.4-4.45" />
+      <path d="M3.6 17.35L12 12.1l8.4 5.25" />
+    </svg>
+  );
+}
+
 const TOP_LINKS = [
   { to: '/work', label: 'Work', short: 'Work' },
   { to: '/achievements', label: 'Achievements', short: 'Achievements', needsWebGL: true },
@@ -54,10 +75,11 @@ const CORNER_LINKS = [
   { to: '/chingsphere', label: 'I Ching Sphere', Icon: ChingSphereIcon },
   { to: '/torus', label: 'Torus', Icon: TorusIcon },
   { to: '/flyingsaucer', label: 'Flying Saucer', Icon: FlyingSaucerIcon },
+  { to: '/realitypixel', label: 'Reality Pixel', Icon: RealityPixelIcon },
 ];
 
 // The galaxy routes all render Home, whose wordmark is the brand.
-const GALAXY_ROUTES = new Set(['/', '/chingsphere', '/torus', '/flyingsaucer', '/achievements']);
+const GALAXY_ROUTES = new Set(['/', '/chingsphere', '/torus', '/flyingsaucer', '/achievements', '/realitypixel']);
 
 // Touch taps pause briefly so the scene can rotate the target into view first.
 const TAP_PREVIEW_MS = 550;
